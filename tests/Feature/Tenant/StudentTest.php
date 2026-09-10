@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Tenant\StudentController;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Stancl\Tenancy\Contracts\Tenant;
 
 uses(RefreshDatabase::class);
 
@@ -88,4 +91,58 @@ test('student promotion properly updates academic year and class', function () {
     expect($student->academic_year_id)->toBe($year2026->id)
         ->and($student->class_id)->toBe($class10->id)
         ->and($student->status)->toBe('active');
+});
+
+test('student details page renders with login info and wrapping tabs', function () {
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $studentUser = TenantUser::create([
+        'name' => 'Kavya Verma',
+        'email' => 'kavya@wishcraft.student',
+        'password' => Hash::make('ADM-2026-003'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $tenant = App\Models\Tenant::withoutEvents(fn () => App\Models\Tenant::create([
+        'id' => 'wishcraft',
+        'school_name' => 'Wishcraft Academy',
+        'email' => 'info@wishcraft.test',
+        'per_student_rate' => 150.00,
+    ]));
+
+    app()->instance(Tenant::class, $tenant);
+    Auth::guard('tenant')->login($admin);
+
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-2026-003',
+        'sr_number' => 'SR-303',
+        'first_name' => 'Kavya',
+        'last_name' => 'Verma',
+        'first_name_hi' => 'काव्या',
+        'last_name_hi' => 'वर्मा',
+        'gender' => 'female',
+        'status' => 'active',
+    ]);
+
+    $controller = app(StudentController::class);
+    $response = $controller->show($student);
+
+    expect($response->getName())->toBe('tenant.students.show')
+        ->and($response->getData()['student']->id)->toBe($student->id);
+
+    $html = $response->render();
+    expect($html)->toContain('Kavya Verma')
+        ->and($html)->toContain('ADM-2026-003')
+        ->and($html)->toContain('Portal Login Info')
+        ->and($html)->toContain('kavya@wishcraft.student')
+        ->and($html)->toContain('Documents')
+        ->and($html)->toContain('Login & Access');
 });

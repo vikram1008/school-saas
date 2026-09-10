@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Blocks parents from accessing staff/teacher/admin-facing routes.
- * Allows school_admin, teacher, accountant, librarian, etc.
+ * Blocks parents and students from accessing staff/teacher/admin-facing routes.
+ * Allows school_admin, teacher, accountant, librarian, receptionist, etc.
  */
 class EnsureNotParent
 {
@@ -16,8 +16,8 @@ class EnsureNotParent
     {
         $user = Auth::guard('tenant')->user();
 
-        if (! $user || $user->isParent()) {
-            abort(403, 'Parents cannot access this area.');
+        if (! $user || $user->isParent() || $user->isStudent()) {
+            abort(403, 'You are not authorized to access this area.');
         }
 
         return $next($request);

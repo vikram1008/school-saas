@@ -11,6 +11,23 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::guard('tenant')->user();
+
+        if ($user?->isStudent()) {
+            return redirect()->route('tenant.student.dashboard');
+        }
+
+        if ($user?->isParent()) {
+            return redirect()->route('tenant.parent-portal.dashboard');
+        }
+
+        if ($user?->isStaff()) {
+            return redirect()->route('tenant.staff.dashboard');
+        }
+
+        if ($user && ! $user->isSchoolAdmin()) {
+            abort(403, 'Unauthorized access to school management dashboard.');
+        }
+
         $school = tenant();
 
         // Consolidated live user stats from tenant DB in a single query

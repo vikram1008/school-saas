@@ -60,4 +60,9 @@ class TimetableSlot extends Model
             6 => 'Sat',
         ];
     }
+
+    public function getNameAttribute(): string
+    {
+        return $this->period_name ?: ('Period '.$this->period_number);
+    }
 }

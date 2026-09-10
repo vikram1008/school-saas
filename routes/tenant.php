@@ -88,14 +88,27 @@ Route::middleware([
         // Dashboard — role-based routing
         Route::get('/dashboard', function () {
             $user = Auth::guard('tenant')->user();
-            if ($user && $user->isParent()) {
+            if (! $user) {
+                return redirect()->route('tenant.login');
+            }
+
+            if ($user->isStudent()) {
+                return redirect()->route('tenant.student.dashboard');
+            }
+
+            if ($user->isParent()) {
                 return redirect()->route('tenant.parent-portal.dashboard');
             }
-            if ($user && $user->isStaff()) {
+
+            if ($user->isStaff()) {
                 return redirect()->route('tenant.staff.dashboard');
             }
 
-            return app(DashboardController::class)->index();
+            if ($user->isSchoolAdmin()) {
+                return app(DashboardController::class)->index();
+            }
+
+            return redirect()->route($user->getDashboardRoute());
         })->name('tenant.dashboard');
 
         // Staff Dashboard

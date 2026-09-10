@@ -4,898 +4,1119 @@
 @endphp
 @extends('layouts.tenant')
 
-@section('title', $student->full_name)
+@section('title', $student->full_name . ' - Student Profile')
 
 @section('page-style')
-    @vite(['resources/assets/vendor/scss/pages/page-user-view.scss'])
-@endsection
-
-@section('page-script')
-    @vite(['resources/assets/js/app-user-view.js'])
+<style>
+/* Prevent horizontal overflow and ensure clean tab wrapping */
+.student-tabs-wrapper {
+    overflow-x: visible !important;
+}
+.student-detail-nav {
+    display: flex;
+    flex-wrap: wrap !important;
+    gap: 0.5rem;
+}
+.student-detail-nav .nav-link {
+    border-radius: 0.65rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+.student-detail-nav .nav-link.active {
+    box-shadow: 0 4px 12px rgba(105, 108, 255, 0.25);
+}
+.info-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    color: #8592a3;
+    margin-bottom: 0.2rem;
+}
+.info-value {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #384551;
+    margin-bottom: 0;
+}
+.credential-box {
+    background: linear-gradient(145deg, #f8f9fa 0%, #eef1f6 100%);
+    border: 1px solid #e0e5ed;
+    border-radius: 0.85rem;
+}
+</style>
 @endsection
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Breadcrumb --}}
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb breadcrumb-style1">
-            <li class="breadcrumb-item">
-                <a href="{{ route('tenant.dashboard') }}">Home</a>
-            </li>
-            <li class="breadcrumb-item">
-                <a href="{{ route('tenant.students.index') }}">Students</a>
-            </li>
-            <li class="breadcrumb-item active">{{ $student->full_name }}</li>
-        </ol>
-    </nav>
+    {{-- Breadcrumb & Quick Actions Header --}}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb breadcrumb-style1 mb-1">
+                    <li class="breadcrumb-item">
+                        <a href="{{ route('tenant.dashboard') }}">Home</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{{ route('tenant.students.index') }}">Students</a>
+                    </li>
+                    <li class="breadcrumb-item active">{{ $student->full_name }}</li>
+                </ol>
+            </nav>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h4 class="fw-bold mb-0 text-dark">
+                    {{ $student->full_name }}
+                    @if($student->first_name_hi)
+                        <span class="text-muted fw-normal fs-6">({{ $student->first_name_hi }} {{ $student->last_name_hi }})</span>
+                    @endif
+                </h4>
+                <span class="badge bg-label-primary px-2.5 py-1">
+                    {{ $student->class_section }}
+                </span>
+                <span class="badge bg-label-secondary px-2 py-1">
+                    Adm: <strong>{{ $student->admission_number }}</strong>
+                </span>
+            </div>
+        </div>
 
-    {{-- Alerts --}}
+        {{-- Top Action Toolbar --}}
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-sm btn-primary">
+                <i class="ti tabler-edit me-1"></i> Edit Profile
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+                <i class="ti tabler-printer me-1"></i> Print
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
+                <i class="ti tabler-refresh me-1"></i> Status
+            </button>
+            @if(auth('tenant')->user()?->isSchoolAdmin())
+                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                    <i class="ti tabler-key me-1"></i> Login Credentials
+                </button>
+                <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="ti tabler-certificate me-1"></i> Issue TC
+                </a>
+            @endif
+        </div>
+    </div>
+
+    {{-- Session Flash Alerts --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible mb-4">
-            <i class="icon-base ti tabler-circle-check me-1"></i>
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="alert alert-success alert-dismissible d-flex align-items-center mb-4" role="alert">
+            <i class="ti tabler-circle-check fs-4 me-2"></i>
+            <div>{{ session('success') }}</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
     @if(session('error'))
-        <div class="alert alert-danger alert-dismissible mb-4">
-            <i class="icon-base ti tabler-alert-circle me-1"></i>
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <div class="alert alert-danger alert-dismissible d-flex align-items-center mb-4" role="alert">
+            <i class="ti tabler-alert-circle fs-4 me-2"></i>
+            <div>{{ session('error') }}</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
-    @if($errors->any())
-        <div class="alert alert-danger alert-dismissible mb-4">
-            <i class="icon-base ti tabler-alert-circle me-1"></i>
-            {{ $errors->first() }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    @if(isset($errors) && $errors->any())
+        <div class="alert alert-danger alert-dismissible d-flex align-items-center mb-4" role="alert">
+            <i class="ti tabler-alert-circle fs-4 me-2"></i>
+            <div>{{ $errors->first() }}</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
     <div class="row g-4">
 
-        {{-- LEFT SIDEBAR --}}
-        <div class="col-xl-4 col-lg-5 col-md-5">
+        {{-- LEFT COLUMN: PROFILE CARD & LOGIN DETAILS --}}
+        <div class="col-xl-4 col-lg-5 col-md-12">
 
-            {{-- Profile Card --}}
-            <div class="card mb-4">
+            {{-- Main Student Profile Card --}}
+            <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-body pt-4">
-                    <div class="user-avatar-section text-center mb-3">
-                        @if($student->photo)
-                            <img src="{{ Storage::url($student->photo) }}"
-                                 class="img-fluid rounded-circle mb-3"
-                                 width="110" height="110"
-                                 style="object-fit:cover; border: 4px solid var(--bs-primary-bg-subtle)">
-                        @else
-                            <div class="avatar avatar-xl mx-auto mb-3">
-                                <span class="avatar-initial rounded-circle bg-label-primary"
-                                      style="font-size:2rem;">
-                                    {{ strtoupper(substr($student->first_name, 0, 1)) }}
-                                </span>
-                            </div>
-                        @endif
-                        <div class="user-info">
-                            <h5 class="mb-0 fw-bold">{{ $student->full_name }}</h5>
-                            @if($student->first_name_hi)
-                                <p class="text-muted mb-1 small">{{ $student->full_name_hi }}</p>
+                    {{-- Avatar & Identity --}}
+                    <div class="text-center mb-3">
+                        <div class="position-relative d-inline-block mb-3">
+                            @if($student->photo)
+                                <img src="{{ Storage::url($student->photo) }}"
+                                     class="rounded-circle shadow-sm border border-3 border-light"
+                                     width="110" height="110"
+                                     style="object-fit:cover;"
+                                     alt="{{ $student->full_name }}">
+                            @else
+                                <div class="avatar avatar-xl mx-auto shadow-sm" style="width: 100px; height: 100px;">
+                                    <span class="avatar-initial rounded-circle bg-label-primary fs-1 fw-bold border border-2 border-primary border-opacity-25">
+                                        {{ strtoupper(substr($student->first_name, 0, 1)) }}{{ strtoupper(substr($student->last_name ?? '', 0, 1)) }}
+                                    </span>
+                                </div>
                             @endif
-                            <span class="badge bg-label-info mt-1">
-                                {{ $student->class_section }}
+                        </div>
+
+                        <h5 class="mb-1 fw-bold text-dark">{{ $student->full_name }}</h5>
+                        @if($student->first_name_hi)
+                            <p class="text-muted mb-1 small">{{ $student->first_name_hi }} {{ $student->last_name_hi }}</p>
+                        @endif
+
+                        @php
+                            $statusBadgeClass = match($student->status) {
+                                'active'      => 'bg-success',
+                                'inactive'    => 'bg-secondary',
+                                'graduated'   => 'bg-info',
+                                'transferred' => 'bg-warning',
+                                'dropped'     => 'bg-danger',
+                                default       => 'bg-secondary',
+                            };
+                        @endphp
+                        <div class="d-flex align-items-center justify-content-center gap-2 mt-2">
+                            <span class="badge rounded-pill {{ $statusBadgeClass }} px-3 py-1 text-uppercase fw-semibold" style="font-size: 0.72rem;">
+                                &bull; {{ ucfirst($student->status) }}
+                            </span>
+                            <span class="badge bg-label-primary rounded-pill px-2.5 py-1" style="font-size: 0.75rem;">
+                                {{ $student->academicYear?->name ?? 'Academic Year' }}
                             </span>
                         </div>
                     </div>
 
-                    {{-- Status Badge --}}
-                    <div class="text-center mb-3">
-                        @php
-                            $statusColor = match($student->status) {
-                                'active'      => 'success',
-                                'inactive'    => 'secondary',
-                                'graduated'   => 'primary',
-                                'transferred' => 'warning',
-                                'dropped'     => 'danger',
-                                default       => 'secondary',
-                            };
-                        @endphp
-                        <span class="badge bg-{{ $statusColor }} fs-6 px-3 py-2">
-                            <i class="icon-base ti tabler-circle me-1"
-                               style="font-size:8px"></i>
-                            {{ ucfirst($student->status) }}
-                        </span>
+                    {{-- Quick Counter Badges --}}
+                    <div class="row g-2 text-center py-2 px-1 mb-3 bg-light rounded-3">
+                        <div class="col-4 border-end">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
+                            <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
+                            <small class="text-muted d-block" style="font-size: 0.65rem;">days</small>
+                        </div>
+                        <div class="col-4 border-end">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
+                            <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
+                                ₹{{ number_format($feeBalance ?? 0) }}
+                            </span>
+                            <small class="text-muted d-block" style="font-size: 0.65rem;">balance</small>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">DOCS</small>
+                            <span class="fw-bold text-primary fs-6">
+                                {{ $student->documents->where('is_verified', true)->count() }}/{{ $student->documents->count() }}
+                            </span>
+                            <small class="text-muted d-block" style="font-size: 0.65rem;">verified</small>
+                        </div>
                     </div>
 
-                    <hr>
-
-                    {{-- Key Info --}}
-                    <div class="info-container">
-                        <ul class="list-unstyled mb-0">
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Admission No:
-                                </span>
-                                <span class="text-muted">{{ $student->admission_number }}</span>
-                            </li>
-                            @if($student->sr_number)
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    SR Number:
-                                </span>
-                                <span class="text-muted">{{ $student->sr_number }}</span>
-                            </li>
-                            @endif
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Gender:
-                                </span>
-                                <span class="text-muted">{{ ucfirst($student->gender ?? '—') }}</span>
-                            </li>
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Date of Birth:
-                                </span>
-                                <span class="text-muted">
+                    <div class="border-top pt-3">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="info-label">Admission No</div>
+                                <div class="info-value font-monospace text-primary">{{ $student->admission_number }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">SR Number</div>
+                                <div class="info-value">{{ $student->sr_number ?: '—' }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Class & Section</div>
+                                <div class="info-value">{{ $student->class_section }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Roll Number</div>
+                                <div class="info-value">{{ $student->roll_number ?? '—' }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Gender</div>
+                                <div class="info-value text-capitalize">{{ $student->gender ?? '—' }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Blood Group</div>
+                                <div class="info-value">
+                                    @if($student->blood_group)
+                                        <span class="badge bg-label-danger rounded-pill">{{ $student->blood_group }}</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Date of Birth</div>
+                                <div class="info-value">
                                     {{ $student->date_of_birth?->format('d M Y') ?? '—' }}
-                                </span>
-                            </li>
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Blood Group:
-                                </span>
-                                <span class="badge bg-label-danger">
-                                    {{ $student->blood_group ?? '—' }}
-                                </span>
-                            </li>
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Category:
-                                </span>
-                                <span class="badge bg-label-secondary">
-                                    {{ strtoupper($student->category ?? '—') }}
-                                </span>
-                            </li>
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Mobile:
-                                </span>
-                                <span class="text-muted">{{ $student->phone ?? '—' }}</span>
-                            </li>
-                            @if($student->whatsapp)
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    WhatsApp:
-                                </span>
-                                <span class="text-muted">{{ $student->whatsapp }}</span>
-                            </li>
+                                    @if($student->date_of_birth)
+                                        <small class="text-muted fw-normal d-block">({{ $student->date_of_birth->age }} yrs)</small>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Category</div>
+                                <div class="info-value">
+                                    <span class="badge bg-label-secondary">{{ strtoupper($student->category ?? 'GEN') }}</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">Mobile</div>
+                                <div class="info-value">
+                                    @if($student->phone)
+                                        <a href="tel:{{ $student->phone }}" class="text-dark text-decoration-none">
+                                            <i class="ti tabler-phone text-muted me-1"></i>{{ $student->phone }}
+                                        </a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="info-label">WhatsApp</div>
+                                <div class="info-value">
+                                    @if($student->whatsapp)
+                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $student->whatsapp) }}" target="_blank" class="text-success text-decoration-none">
+                                            <i class="ti tabler-brand-whatsapp me-1"></i>{{ $student->whatsapp }}
+                                        </a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Social Tags --}}
+                        <div class="d-flex align-items-center flex-wrap gap-1 mt-3">
+                            @if($student->minority_status)
+                                <span class="badge bg-label-info rounded-pill small">Minority</span>
                             @endif
-                            <li class="mb-3 d-flex align-items-center">
-                                <span class="fw-semibold me-2 text-nowrap" style="min-width:130px">
-                                    Admission Date:
-                                </span>
-                                <span class="text-muted">
-                                    {{ $student->admission_date?->format('d M Y') ?? '—' }}
-                                </span>
-                            </li>
-                            <li class="d-flex align-items-center flex-wrap gap-1">
-                                @if($student->minority_status)
-                                    <span class="badge bg-label-info">Minority</span>
-                                @endif
-                                @if($student->bpl_status)
-                                    <span class="badge bg-label-warning">BPL</span>
-                                @endif
-                                @if($student->cwsn_type)
-                                    <span class="badge bg-label-danger"
-                                          title="{{ $student->cwsn_type }}">CWSN</span>
-                                @endif
-                            </li>
-                        </ul>
+                            @if($student->bpl_status)
+                                <span class="badge bg-label-warning rounded-pill small">BPL / EWS</span>
+                            @endif
+                            @if($student->cwsn_type)
+                                <span class="badge bg-label-danger rounded-pill small" title="{{ $student->cwsn_type }}">CWSN</span>
+                            @endif
+                        </div>
                     </div>
 
-                    <hr>
-
-                    {{-- Action Buttons --}}
-                    <div class="d-flex flex-column gap-2">
-                        <a href="{{ route('tenant.students.edit', $student) }}"
-                           class="btn btn-primary">
-                            <i class="icon-base ti tabler-edit me-1"></i>
-                            Edit Student
+                    {{-- Actions List --}}
+                    <div class="border-top pt-3 mt-3 d-grid gap-2">
+                        <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="ti tabler-edit me-1"></i> Edit Student Record
                         </a>
-                        <button type="button"
-                                class="btn btn-outline-secondary"
-                                onclick="window.print()">
-                            <i class="icon-base ti tabler-printer me-1"></i>
-                            Print Profile
-                        </button>
-                        <button type="button"
-                                class="btn btn-outline-warning"
-                                data-bs-toggle="modal"
-                                data-bs-target="#changeStatusModal">
-                            <i class="icon-base ti tabler-refresh me-1"></i>
-                            Change Status
-                        </button>
-                        @if(auth('tenant')->user()?->isSchoolAdmin())
-                        <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}"
-                           class="btn btn-outline-primary">
-                            <i class="icon-base ti tabler-certificate me-1"></i>
-                            Issue TC / स्थानांतरण प्रमाण पत्र
-                        </a>
-                        <button type="button"
-                                class="btn btn-outline-info"
-                                data-bs-toggle="modal"
-                                data-bs-target="#resetPasswordModal">
-                            <i class="icon-base ti tabler-key me-1"></i>
-                            Reset Password
-                        </button>
-                        @endif
-                        <button type="button"
-                                class="btn btn-outline-danger suspend-user">
-                            <i class="icon-base ti tabler-user-off me-1"></i>
-                            Deactivate Student
+                        <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
+                            <i class="ti tabler-refresh me-1"></i> Change Enrollment Status
                         </button>
                     </div>
                 </div>
             </div>
 
+            {{-- ═══════════════════════════════════════════════════ --}}
+            {{-- STUDENT PORTAL LOGIN INFORMATION CARD (REQUESTED)    --}}
+            {{-- ═══════════════════════════════════════════════════ --}}
+            <div class="card mb-4 border-0 shadow-xs" style="border-left: 4px solid #696cff !important;">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                            <i class="ti tabler-lock-square-rounded"></i>
+                        </span>
+                        <h6 class="card-title mb-0 fw-semibold text-dark">Portal Login Info</h6>
+                    </div>
+                    @if($student->user)
+                        <span class="badge rounded-pill {{ $student->user->is_active ? 'bg-label-success' : 'bg-label-danger' }}">
+                            {{ $student->user->is_active ? 'Active' : 'Disabled' }}
+                        </span>
+                    @else
+                        <span class="badge bg-label-warning rounded-pill">Not Linked</span>
+                    @endif
+                </div>
+
+                <div class="card-body p-3">
+                    @if($student->user)
+                        <div class="p-3 mb-3 credential-box">
+                            <div class="mb-2">
+                                <span class="info-label d-block">Login Username / Email</span>
+                                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
+                                    <code class="text-primary fw-bold fs-6" id="studentLoginEmail">{{ $student->user->email }}</code>
+                                    <button type="button" class="btn btn-xs btn-icon btn-outline-secondary" onclick="navigator.clipboard.writeText('{{ $student->user->email }}'); alert('Email copied!');" title="Copy Email">
+                                        <i class="ti tabler-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <span class="info-label d-block">Portal Role</span>
+                                <span class="badge bg-white text-dark border small">Student (Portal Access)</span>
+                            </div>
+                            <div>
+                                <span class="info-label d-block">Initial Default Password</span>
+                                <small class="text-muted d-block">
+                                    Admission number: <code class="text-dark">{{ $student->admission_number }}</code>
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                                <i class="ti tabler-key me-1"></i> Reset Password
+                            </button>
+                        </div>
+                    @else
+                        <div class="alert alert-warning small mb-3">
+                            <i class="ti tabler-alert-triangle me-1"></i>
+                            No login account is currently linked to this student record.
+                        </div>
+                        <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="password" value="{{ $student->admission_number }}">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="ti tabler-user-plus me-1"></i> Generate Login Account
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Linked Parent Portal Accounts --}}
+            @if($student->parents && $student->parents->count() > 0)
+                <div class="card mb-4 border-0 shadow-xs">
+                    <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
+                                <i class="ti tabler-users"></i>
+                            </span>
+                            <h6 class="card-title mb-0 fw-semibold text-dark">Linked Parent Accounts</h6>
+                        </div>
+                        <span class="badge bg-label-info rounded-pill small">{{ $student->parents->count() }}</span>
+                    </div>
+                    <div class="card-body p-3">
+                        <ul class="list-unstyled mb-0">
+                            @foreach($student->parents as $parent)
+                                <li class="pb-2 mb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <strong class="d-block text-dark small">{{ $parent->first_name }} {{ $parent->last_name }}</strong>
+                                            <small class="text-muted text-capitalize">{{ $parent->pivot?->relationship ?? 'Parent' }}</small>
+                                            @if($parent->user)
+                                                <code class="d-block small text-primary mt-1">{{ $parent->user->email }}</code>
+                                            @endif
+                                        </div>
+                                        <div>
+                                            @if($parent->user)
+                                                <span class="badge bg-label-success small rounded-pill">Portal Active</span>
+                                            @else
+                                                <span class="badge bg-label-secondary small rounded-pill">No Login</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
         </div>
 
-        {{-- RIGHT CONTENT --}}
-        <div class="col-xl-8 col-lg-7 col-md-7">
+        {{-- RIGHT COLUMN: TABBED PROFILE SECTIONS --}}
+        <div class="col-xl-8 col-lg-7 col-md-12 student-tabs-wrapper">
 
-            {{-- Nav Tabs --}}
-            <div class="nav-align-top">
-                <ul class="nav nav-pills flex-column flex-md-row mb-4 gap-2 gap-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="#personal" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-user-circle me-1"></i>
-                            Personal
-                        </a>
+            {{-- WRAPPING NAV PILLS (NO HORIZONTAL OVERFLOW) --}}
+            <div class="bg-white p-2 rounded-3 shadow-xs mb-4 border">
+                <ul class="nav nav-pills student-detail-nav" id="studentDetailTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-personal" data-bs-toggle="pill" data-bs-target="#pane-personal" type="button" role="tab">
+                            <i class="ti tabler-user me-1"></i> Personal
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#family" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-users me-1"></i>
-                            Family
-                        </a>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-family" data-bs-toggle="pill" data-bs-target="#pane-family" type="button" role="tab">
+                            <i class="ti tabler-users me-1"></i> Family
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#address" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-map-pin me-1"></i>
-                            Address
-                        </a>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-address" data-bs-toggle="pill" data-bs-target="#pane-address" type="button" role="tab">
+                            <i class="ti tabler-map-pin me-1"></i> Address
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#academic" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-school me-1"></i>
-                            Prev. School
-                        </a>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-academic" data-bs-toggle="pill" data-bs-target="#pane-academic" type="button" role="tab">
+                            <i class="ti tabler-school me-1"></i> Prev. School
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#bank" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-building-bank me-1"></i>
-                            Bank
-                        </a>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-bank" data-bs-toggle="pill" data-bs-target="#pane-bank" type="button" role="tab">
+                            <i class="ti tabler-building-bank me-1"></i> Bank
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#subjects" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-book me-1"></i>
-                            Subjects
-                        </a>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-subjects" data-bs-toggle="pill" data-bs-target="#pane-subjects" type="button" role="tab">
+                            <i class="ti tabler-books me-1"></i> Subjects
+                        </button>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#documents" data-bs-toggle="tab">
-                            <i class="icon-base ti tabler-file me-1"></i>
-                            Documents
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-documents" data-bs-toggle="pill" data-bs-target="#pane-documents" type="button" role="tab">
+                            <i class="ti tabler-file-text me-1"></i> Documents
                             @if($student->documents->count() > 0)
-                                <span class="badge bg-primary rounded-pill ms-1">
+                                <span class="badge bg-label-primary rounded-pill ms-1">
                                     {{ $student->documents->count() }}
                                 </span>
                             @endif
-                        </a>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-credentials" data-bs-toggle="pill" data-bs-target="#pane-credentials" type="button" role="tab">
+                            <i class="ti tabler-key me-1"></i> Login & Access
+                        </button>
                     </li>
                 </ul>
+            </div>
 
-                <div class="tab-content">
+            {{-- TAB CONTENT --}}
+            <div class="tab-content p-0" id="studentDetailTabContent">
 
-                    {{-- TAB: Personal --}}
-                    <div class="tab-pane fade show active" id="personal">
-                        <div class="card">
-                            <div class="card-header d-flex justify-content-between align-items-center">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-user me-2 text-primary"></i>
-                                    Personal Information / व्यक्तिगत जानकारी
-                                </h5>
+                {{-- 1. TAB: Personal Details --}}
+                <div class="tab-pane fade show active" id="pane-personal" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                                    <i class="ti tabler-user"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Personal Information / व्यक्तिगत जानकारी</h6>
                             </div>
-                            <div class="card-body">
-                                <div class="row g-4">
-                                    @php
-                                        $personalFields = [
-                                            ['First Name', $student->first_name, 'First Name (हिं)', $student->first_name_hi],
-                                            ['Last Name', $student->last_name, 'Last Name (हिं)', $student->last_name_hi],
-                                            ['DOB in Words', $student->dob_in_words, 'जन्म तिथि (हिं)', $student->dob_in_words_hi],
-                                            ['Aadhaar', $student->aadhaar_number ? 'XXXX XXXX '.substr($student->aadhaar_number,-4) : null, null, null],
-                                            ['Jan Aadhaar', $student->jan_aadhaar_number, null, null],
-                                            ['Identification Mark', $student->identification_mark, 'पहचान चिह्न', $student->identification_mark_hi],
-                                            ['CWSN Type', $student->cwsn_type, null, null],
-                                            ['Email', $student->email, null, null],
-                                        ];
-                                    @endphp
-
-                                    @foreach($personalFields as [$label, $value, $labelHi, $valueHi])
-                                        @if($value || $valueHi)
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">{{ $label }}</p>
-                                            <p class="fw-semibold mb-0">{{ $value ?? '—' }}</p>
-                                            @if($labelHi && $valueHi)
-                                                <p class="text-muted small mb-0 mt-1">
-                                                    <span class="badge bg-label-warning me-1">हिं</span>
-                                                    {{ $valueHi }}
-                                                </p>
-                                            @endif
-                                        </div>
+                            <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
+                                <i class="ti tabler-edit me-1"></i> Edit
+                            </a>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-4">
+                                <div class="col-sm-6">
+                                    <div class="info-label">First Name (English / Hindi)</div>
+                                    <div class="info-value">
+                                        {{ $student->first_name }}
+                                        @if($student->first_name_hi)
+                                            <span class="badge bg-label-warning ms-1">हिं: {{ $student->first_name_hi }}</span>
                                         @endif
-                                    @endforeach
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Last Name (English / Hindi)</div>
+                                    <div class="info-value">
+                                        {{ $student->last_name ?? '—' }}
+                                        @if($student->last_name_hi)
+                                            <span class="badge bg-label-warning ms-1">हिं: {{ $student->last_name_hi }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Date of Birth (in Figures)</div>
+                                    <div class="info-value">
+                                        {{ $student->date_of_birth?->format('d M Y') ?? '—' }}
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">DOB in Words</div>
+                                    <div class="info-value">
+                                        {{ $student->dob_in_words ?? '—' }}
+                                        @if($student->dob_in_words_hi)
+                                            <small class="text-muted d-block mt-1">हिं: {{ $student->dob_in_words_hi }}</small>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Aadhaar Number</div>
+                                    <div class="info-value font-monospace">
+                                        @if($student->aadhaar_number)
+                                            XXXX XXXX {{ substr($student->aadhaar_number, -4) }}
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Jan Aadhaar Number</div>
+                                    <div class="info-value font-monospace">
+                                        {{ $student->jan_aadhaar_number ?? '—' }}
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Identification Mark</div>
+                                    <div class="info-value">
+                                        {{ $student->identification_mark ?? 'None reported' }}
+                                        @if($student->identification_mark_hi)
+                                            <small class="text-muted d-block mt-1">हिं: {{ $student->identification_mark_hi }}</small>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">CWSN Category (Special Needs)</div>
+                                    <div class="info-value">
+                                        @if($student->cwsn_type)
+                                            <span class="badge bg-label-danger">{{ $student->cwsn_type }}</span>
+                                        @else
+                                            <span class="text-muted">Not Applicable</span>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Primary Email Address</div>
+                                    <div class="info-value">
+                                        {{ $student->email ?? '—' }}
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="info-label">Admission Date</div>
+                                    <div class="info-value">
+                                        {{ $student->admission_date?->format('d M Y') ?? '—' }}
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-
-                    {{-- TAB: Family --}}
-                    <div class="tab-pane fade" id="family">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-users me-2 text-success"></i>
-                                    Family Details / परिवार विवरण
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @if($student->familyDetail)
-                                    {{-- Father --}}
-                                    <div class="border rounded p-3 mb-3">
-                                        <h6 class="fw-bold text-primary mb-3">
-                                            <i class="icon-base ti tabler-man me-1"></i>
-                                            Father / पिता
-                                        </h6>
-                                        <div class="row g-3">
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Name</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->father_name ?? '—' }}
-                                                </p>
-                                                @if($student->familyDetail->father_name_hi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->familyDetail->father_name_hi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Occupation</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->father_occupation ?? '—' }}
-                                                </p>
-                                                @if($student->familyDetail->father_occupation_hi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->familyDetail->father_occupation_hi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Annual Income</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->father_annual_income
-                                                        ? '₹'.number_format($student->familyDetail->father_annual_income)
-                                                        : '—' }}
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Mobile</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->father_mobile ?? '—' }}
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Aadhaar</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->father_aadhaar
-                                                        ? 'XXXX '.substr($student->familyDetail->father_aadhaar,-4)
-                                                        : '—' }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Mother --}}
-                                    <div class="border rounded p-3 mb-3">
-                                        <h6 class="fw-bold text-danger mb-3">
-                                            <i class="icon-base ti tabler-woman me-1"></i>
-                                            Mother / माता
-                                        </h6>
-                                        <div class="row g-3">
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Name</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->mother_name ?? '—' }}
-                                                </p>
-                                                @if($student->familyDetail->mother_name_hi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->familyDetail->mother_name_hi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Occupation</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->mother_occupation ?? '—' }}
-                                                </p>
-                                                @if($student->familyDetail->mother_occupation_hi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->familyDetail->mother_occupation_hi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Annual Income</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->mother_annual_income
-                                                        ? '₹'.number_format($student->familyDetail->mother_annual_income)
-                                                        : '—' }}
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Mobile</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->mother_mobile ?? '—' }}
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Aadhaar</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->mother_aadhaar
-                                                        ? 'XXXX '.substr($student->familyDetail->mother_aadhaar,-4)
-                                                        : '—' }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {{-- Guardian --}}
-                                    @if($student->familyDetail->guardian_name)
-                                    <div class="border rounded p-3">
-                                        <h6 class="fw-bold text-warning mb-3">
-                                            <i class="icon-base ti tabler-user-heart me-1"></i>
-                                            Guardian / अभिभावक
-                                        </h6>
-                                        <div class="row g-3">
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Name</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->guardian_name }}
-                                                </p>
-                                                @if($student->familyDetail->guardian_name_hi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->familyDetail->guardian_name_hi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <p class="text-muted small mb-1">Relationship</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->guardian_relationship ?? '—' }}
-                                                    @if($student->familyDetail->guardian_relationship_hi)
-                                                        / {{ $student->familyDetail->guardian_relationship_hi }}
-                                                    @endif
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Mobile</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->guardian_mobile ?? '—' }}
-                                                </p>
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <p class="text-muted small mb-1">Occupation</p>
-                                                <p class="fw-semibold mb-0">
-                                                    {{ $student->familyDetail->guardian_occupation ?? '—' }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    @endif
-                                @else
-                                    <p class="text-muted text-center py-4 mb-0">
-                                        No family details recorded.
-                                    </p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- TAB: Address --}}
-                    <div class="tab-pane fade" id="address">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-map-pin me-2 text-info"></i>
-                                    Address / पता
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @if($student->address)
-                                    <div class="row g-4">
-                                        <div class="col-md-6">
-                                            <div class="border rounded p-3 h-100">
-                                                <h6 class="fw-bold text-primary mb-3">
-                                                    <i class="icon-base ti tabler-home me-1"></i>
-                                                    Permanent / स्थायी पता
-                                                </h6>
-                                                @php
-                                                    $permAddr = collect([
-                                                        $student->address->perm_house_no,
-                                                        $student->address->perm_street,
-                                                        $student->address->perm_village_city,
-                                                        $student->address->perm_tehsil,
-                                                        $student->address->perm_district,
-                                                        $student->address->perm_state,
-                                                        $student->address->perm_pincode,
-                                                    ])->filter()->implode(', ');
-
-                                                    $permAddrHi = collect([
-                                                        $student->address->perm_house_no_hi,
-                                                        $student->address->perm_street_hi,
-                                                        $student->address->perm_village_city_hi,
-                                                        $student->address->perm_tehsil_hi,
-                                                        $student->address->perm_district_hi,
-                                                        $student->address->perm_state_hi,
-                                                        $student->address->perm_pincode,
-                                                    ])->filter()->implode(', ');
-                                                @endphp
-                                                <p class="mb-1">{{ $permAddr ?: '—' }}</p>
-                                                @if($permAddrHi)
-                                                    <p class="text-muted small mb-0">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $permAddrHi }}
-                                                    </p>
-                                                @endif
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="border rounded p-3 h-100">
-                                                <h6 class="fw-bold text-success mb-3">
-                                                    <i class="icon-base ti tabler-mail me-1"></i>
-                                                    Correspondence / पत्राचार पता
-                                                </h6>
-                                                @if($student->address->same_as_permanent)
-                                                    <p class="text-muted mb-0">
-                                                        <i class="icon-base ti tabler-copy me-1"></i>
-                                                        Same as permanent address
-                                                    </p>
-                                                @else
-                                                    @php
-                                                        $corrAddr = collect([
-                                                            $student->address->corr_house_no,
-                                                            $student->address->corr_street,
-                                                            $student->address->corr_village_city,
-                                                            $student->address->corr_tehsil,
-                                                            $student->address->corr_district,
-                                                            $student->address->corr_state,
-                                                            $student->address->corr_pincode,
-                                                        ])->filter()->implode(', ');
-                                                    @endphp
-                                                    <p class="mb-0">{{ $corrAddr ?: '—' }}</p>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-                                @else
-                                    <p class="text-muted text-center py-4 mb-0">No address recorded.</p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- TAB: Academic History --}}
-                    <div class="tab-pane fade" id="academic">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-school me-2 text-warning"></i>
-                                    Previous School / पूर्व विद्यालय
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @if($student->academicHistory && $student->academicHistory->previous_school_name)
-                                    <div class="row g-4">
-                                        <div class="col-sm-8">
-                                            <p class="text-muted small mb-1">School Name</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->academicHistory->previous_school_name }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <p class="text-muted small mb-1">Type</p>
-                                            <span class="badge bg-label-secondary">
-                                                {{ ucfirst($student->academicHistory->previous_school_type ?? '—') }}
-                                            </span>
-                                        </div>
-                                        <div class="col-sm-3">
-                                            <p class="text-muted small mb-1">Last Class</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->academicHistory->last_class_attended ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-3">
-                                            <p class="text-muted small mb-1">Result</p>
-                                            @php
-                                                $resultColor = match($student->academicHistory->last_result) {
-                                                    'pass','promoted' => 'success',
-                                                    'fail'            => 'danger',
-                                                    default           => 'secondary',
-                                                };
-                                            @endphp
-                                            <span class="badge bg-label-{{ $resultColor }}">
-                                                {{ ucfirst($student->academicHistory->last_result ?? '—') }}
-                                            </span>
-                                        </div>
-                                        <div class="col-sm-3">
-                                            <p class="text-muted small mb-1">Grade / %</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->academicHistory->percentage_grade ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-3">
-                                            <p class="text-muted small mb-1">Medium</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ ucfirst($student->academicHistory->medium_of_instruction ?? '—') }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <p class="text-muted small mb-1">TC Number</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->academicHistory->tc_number ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <p class="text-muted small mb-1">TC Issue Date</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->academicHistory->tc_issue_date?->format('d M Y') ?? '—' }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                @else
-                                    <p class="text-muted text-center py-4 mb-0">
-                                        No previous school history recorded.
-                                    </p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- TAB: Bank --}}
-                    <div class="tab-pane fade" id="bank">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-building-bank me-2 text-primary"></i>
-                                    Bank Details / बैंक विवरण
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @if($student->bankDetail && $student->bankDetail->account_number)
-                                    <div class="row g-4">
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">Bank Name</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->bankDetail->bank_name ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">Branch</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->bankDetail->bank_branch ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">Account Number</p>
-                                            <p class="fw-semibold mb-0 font-monospace">
-                                                {{ $student->bankDetail->account_number ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">IFSC Code</p>
-                                            <p class="fw-semibold mb-0 font-monospace">
-                                                {{ $student->bankDetail->ifsc_code ?? '—' }}
-                                            </p>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <p class="text-muted small mb-1">Account Holder</p>
-                                            <p class="fw-semibold mb-0">
-                                                {{ $student->bankDetail->account_holder_name ?? '—' }}
-                                                <span class="badge bg-label-secondary ms-1">
-                                                    {{ ucfirst($student->bankDetail->account_holder ?? '') }}
-                                                </span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                @else
-                                    <p class="text-muted text-center py-4 mb-0">
-                                        No bank details recorded.
-                                    </p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- TAB: Subjects --}}
-                    <div class="tab-pane fade" id="subjects">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-book me-2 text-info"></i>
-                                    Subjects / विषय
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @if($student->subjects && $student->subjects->subject_1)
-                                    @if($student->subjects->stream !== 'na')
-                                        <div class="mb-3">
-                                            <span class="badge bg-label-primary fs-6 px-3 py-2">
-                                                <i class="icon-base ti tabler-books me-1"></i>
-                                                Stream: {{ ucfirst($student->subjects->stream) }}
-                                            </span>
-                                        </div>
-                                    @endif
-                                    <div class="row g-3">
-                                        @foreach(range(1, 5) as $i)
-                                            @if($student->subjects->{"subject_{$i}"})
-                                                <div class="col-sm-4">
-                                                    <div class="border rounded p-3 text-center">
-                                                        <p class="text-muted small mb-1">Subject {{ $i }}</p>
-                                                        <p class="fw-bold mb-0">
-                                                            {{ $student->subjects->{"subject_{$i}"} }}
-                                                        </p>
-                                                        @if($student->subjects->{"subject_{$i}_hi"})
-                                                            <p class="text-muted small mb-0">
-                                                                {{ $student->subjects->{"subject_{$i}_hi"} }}
-                                                            </p>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                            @endif
-                                        @endforeach
-                                        @if($student->subjects->additional_subject)
-                                            <div class="col-sm-4">
-                                                <div class="border border-dashed rounded p-3 text-center">
-                                                    <p class="text-muted small mb-1">Additional</p>
-                                                    <p class="fw-bold mb-0">
-                                                        {{ $student->subjects->additional_subject }}
-                                                    </p>
-                                                    @if($student->subjects->additional_subject_hi)
-                                                        <p class="text-muted small mb-0">
-                                                            {{ $student->subjects->additional_subject_hi }}
-                                                        </p>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        @endif
-                                    </div>
-                                @else
-                                    <p class="text-muted text-center py-4 mb-0">
-                                        No subjects recorded.
-                                    </p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- TAB: Documents --}}
-                    <div class="tab-pane fade" id="documents">
-                        <div class="card">
-                            <div class="card-header">
-                                <h5 class="mb-0">
-                                    <i class="icon-base ti tabler-file me-2 text-danger"></i>
-                                    Documents / दस्तावेज़
-                                </h5>
-                            </div>
-                            <div class="card-body">
-                                @php
-                                    $allTypes  = \App\Models\StudentDocument::typeLabels();
-                                    $uploaded  = $student->documents->keyBy('document_type');
-                                @endphp
-                                <div class="row g-3">
-                                    @foreach($allTypes as $type => $label)
-                                        @php $doc = $uploaded->get($type); @endphp
-                                        <div class="col-sm-6">
-                                            <div class="d-flex align-items-center justify-content-between
-                                                        border rounded p-3
-                                                        {{ $doc ? 'border-success bg-light' : '' }}">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="avatar avatar-sm">
-                                                        <span class="avatar-initial rounded bg-label-{{ $doc ? 'success' : 'secondary' }}">
-                                                            <i class="icon-base ti tabler-{{ $doc ? 'check' : 'file-off' }}"></i>
-                                                        </span>
-                                                    </div>
-                                                    <div>
-                                                        <p class="fw-semibold small mb-0">
-                                                            {{ $label }}
-                                                        </p>
-                                                        @if($doc)
-                                                            <p class="text-muted small mb-0">
-                                                                {{ $doc->original_name }}
-                                                            </p>
-                                                        @else
-                                                            <p class="text-muted small mb-0">Not uploaded</p>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                                <div class="d-flex gap-1">
-                                                    @if($doc)
-                                                        @if($doc->is_verified)
-                                                            <span class="badge bg-success" title="Verified">
-                                                                <i class="icon-base ti tabler-shield-check"></i>
-                                                            </span>
-                                                        @endif
-                                                        <a href="{{ Storage::url($doc->file_path) }}"
-                                                           target="_blank"
-                                                           class="btn btn-sm btn-icon btn-outline-primary"
-                                                           title="View">
-                                                            <i class="icon-base ti tabler-eye"></i>
-                                                        </a>
-                                                        <form action="{{ route('tenant.students.documents.verify', $doc) }}"
-                                                              method="POST">
-                                                            @csrf
-                                                            @method('PATCH')
-                                                            <button type="submit"
-                                                                    class="btn btn-sm btn-icon btn-outline-{{ $doc->is_verified ? 'warning' : 'success' }}"
-                                                                    title="{{ $doc->is_verified ? 'Unverify' : 'Verify' }}">
-                                                                <i class="icon-base ti tabler-{{ $doc->is_verified ? 'shield-x' : 'shield-check' }}"></i>
-                                                            </button>
-                                                        </form>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                 </div>
+
+                {{-- 2. TAB: Family Details --}}
+                <div class="tab-pane fade" id="pane-family" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-success rounded-circle p-1">
+                                    <i class="ti tabler-users"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Family & Guardian Details / परिवार विवरण</h6>
+                            </div>
+                            <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
+                                <i class="ti tabler-edit me-1"></i> Edit
+                            </a>
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->familyDetail)
+                                {{-- Father Card --}}
+                                <div class="p-3 mb-3 border rounded-3 bg-light bg-opacity-50">
+                                    <div class="d-flex align-items-center gap-2 mb-3">
+                                        <span class="badge bg-primary rounded-pill p-1">
+                                            <i class="ti tabler-man"></i>
+                                        </span>
+                                        <h6 class="fw-bold mb-0 text-primary">Father / पिता</h6>
+                                    </div>
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <div class="info-label">Father's Name</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->father_name ?? '—' }}
+                                                @if($student->familyDetail->father_name_hi)
+                                                    <span class="badge bg-label-warning ms-1">हिं: {{ $student->familyDetail->father_name_hi }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="info-label">Occupation</div>
+                                            <div class="info-value">{{ $student->familyDetail->father_occupation ?? '—' }}</div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Mobile Number</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->father_mobile ?? '—' }}
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Annual Income</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->father_annual_income ? '₹'.number_format($student->familyDetail->father_annual_income) : '—' }}
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Aadhaar Number</div>
+                                            <div class="info-value font-monospace">
+                                                {{ $student->familyDetail->father_aadhaar ? 'XXXX '.substr($student->familyDetail->father_aadhaar, -4) : '—' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Mother Card --}}
+                                <div class="p-3 mb-3 border rounded-3 bg-light bg-opacity-50">
+                                    <div class="d-flex align-items-center gap-2 mb-3">
+                                        <span class="badge bg-danger rounded-pill p-1">
+                                            <i class="ti tabler-woman"></i>
+                                        </span>
+                                        <h6 class="fw-bold mb-0 text-danger">Mother / माता</h6>
+                                    </div>
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <div class="info-label">Mother's Name</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->mother_name ?? '—' }}
+                                                @if($student->familyDetail->mother_name_hi)
+                                                    <span class="badge bg-label-warning ms-1">हिं: {{ $student->familyDetail->mother_name_hi }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="info-label">Occupation</div>
+                                            <div class="info-value">{{ $student->familyDetail->mother_occupation ?? '—' }}</div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Mobile Number</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->mother_mobile ?? '—' }}
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Annual Income</div>
+                                            <div class="info-value">
+                                                {{ $student->familyDetail->mother_annual_income ? '₹'.number_format($student->familyDetail->mother_annual_income) : '—' }}
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="info-label">Aadhaar Number</div>
+                                            <div class="info-value font-monospace">
+                                                {{ $student->familyDetail->mother_aadhaar ? 'XXXX '.substr($student->familyDetail->mother_aadhaar, -4) : '—' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Guardian Card (if filled) --}}
+                                @if($student->familyDetail->guardian_name)
+                                    <div class="p-3 border rounded-3 bg-light bg-opacity-50">
+                                        <div class="d-flex align-items-center gap-2 mb-3">
+                                            <span class="badge bg-secondary rounded-pill p-1">
+                                                <i class="ti tabler-user-shield"></i>
+                                            </span>
+                                            <h6 class="fw-bold mb-0 text-secondary">Guardian / अभिभावक</h6>
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-sm-6">
+                                                <div class="info-label">Guardian Name</div>
+                                                <div class="info-value">{{ $student->familyDetail->guardian_name }}</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="info-label">Relationship</div>
+                                                <div class="info-value">{{ $student->familyDetail->guardian_relationship ?? '—' }}</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="info-label">Mobile</div>
+                                                <div class="info-value">{{ $student->familyDetail->guardian_mobile ?? '—' }}</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="info-label">Occupation</div>
+                                                <div class="info-value">{{ $student->familyDetail->guardian_occupation ?? '—' }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <p class="mb-0">No family details recorded for this student.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 3. TAB: Address Details --}}
+                <div class="tab-pane fade" id="pane-address" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-warning rounded-circle p-1">
+                                    <i class="ti tabler-map-pin"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Residential Address / निवास स्थान</h6>
+                            </div>
+                            <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
+                                <i class="ti tabler-edit me-1"></i> Edit
+                            </a>
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->address)
+                                <div class="row g-4">
+                                    {{-- Permanent Address --}}
+                                    <div class="col-md-6">
+                                        <div class="p-3 border rounded-3 h-100 bg-light bg-opacity-25">
+                                            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-1">
+                                                <i class="ti tabler-home text-primary"></i> Permanent Address
+                                            </h6>
+                                            <p class="mb-1 fw-medium text-dark">
+                                                {{ $student->address->perm_house_no }} {{ $student->address->perm_street }}
+                                            </p>
+                                            <p class="text-muted small mb-1">
+                                                {{ $student->address->perm_village_city }}, {{ $student->address->perm_tehsil }}
+                                            </p>
+                                            <p class="text-muted small mb-0">
+                                                {{ $student->address->perm_district }}, {{ $student->address->perm_state }} - <strong>{{ $student->address->perm_pincode }}</strong>
+                                            </p>
+                                            @if($student->address->perm_village_city_hi)
+                                                <div class="mt-2 pt-2 border-top">
+                                                    <small class="text-muted">
+                                                        <span class="badge bg-label-warning me-1">हिं</span>
+                                                        {{ $student->address->perm_house_no_hi }} {{ $student->address->perm_street_hi }} {{ $student->address->perm_village_city_hi }}
+                                                    </small>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    {{-- Correspondence Address --}}
+                                    <div class="col-md-6">
+                                        <div class="p-3 border rounded-3 h-100 bg-light bg-opacity-25">
+                                            <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-1">
+                                                <i class="ti tabler-mail-fast text-info"></i> Correspondence Address
+                                            </h6>
+                                            @if($student->address->same_as_permanent)
+                                                <span class="badge bg-label-info mb-2">Same as Permanent</span>
+                                                <p class="mb-1 fw-medium text-dark">
+                                                    {{ $student->address->perm_house_no }} {{ $student->address->perm_street }}
+                                                </p>
+                                                <p class="text-muted small mb-0">
+                                                    {{ $student->address->perm_village_city }}, {{ $student->address->perm_district }} - {{ $student->address->perm_pincode }}
+                                                </p>
+                                            @else
+                                                <p class="mb-1 fw-medium text-dark">
+                                                    {{ $student->address->corr_house_no }} {{ $student->address->corr_street }}
+                                                </p>
+                                                <p class="text-muted small mb-0">
+                                                    {{ $student->address->corr_village_city }}, {{ $student->address->corr_district }} - {{ $student->address->corr_pincode }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <p class="mb-0">No address recorded for this student.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 4. TAB: Previous School History --}}
+                <div class="tab-pane fade" id="pane-academic" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                                    <i class="ti tabler-school"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Previous Academic History / पूर्व विद्यालय विवरण</h6>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->academicHistory && $student->academicHistory->previous_school_name)
+                                <div class="row g-4">
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Previous School Name</div>
+                                        <div class="info-value">{{ $student->academicHistory->previous_school_name }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">School Type</div>
+                                        <div class="info-value text-capitalize">{{ $student->academicHistory->previous_school_type ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">Last Class Attended</div>
+                                        <div class="info-value">{{ $student->academicHistory->last_class_attended ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">Last Result</div>
+                                        <div class="info-value text-capitalize">{{ $student->academicHistory->last_result ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">Marks / Grade</div>
+                                        <div class="info-value">{{ $student->academicHistory->percentage_grade ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">Transfer Certificate (TC) No</div>
+                                        <div class="info-value font-monospace">{{ $student->academicHistory->tc_number ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">TC Issue Date</div>
+                                        <div class="info-value">{{ $student->academicHistory->tc_issue_date?->format('d M Y') ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="info-label">Medium of Instruction</div>
+                                        <div class="info-value text-capitalize">{{ $student->academicHistory->medium_of_instruction ?? '—' }}</div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <p class="mb-0">No previous school record entered.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 5. TAB: Bank Details --}}
+                <div class="tab-pane fade" id="pane-bank" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
+                                    <i class="ti tabler-building-bank"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Bank Account Details / बैंक खाता विवरण</h6>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->bankDetail && $student->bankDetail->account_number)
+                                <div class="row g-4">
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Bank Name</div>
+                                        <div class="info-value">{{ $student->bankDetail->bank_name ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Branch Name</div>
+                                        <div class="info-value">{{ $student->bankDetail->bank_branch ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Account Number</div>
+                                        <div class="info-value font-monospace text-primary fs-6">{{ $student->bankDetail->account_number }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">IFSC Code</div>
+                                        <div class="info-value font-monospace">{{ $student->bankDetail->ifsc_code ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Account Holder Name</div>
+                                        <div class="info-value">{{ $student->bankDetail->account_holder_name ?? '—' }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Account Type</div>
+                                        <div class="info-value text-capitalize">{{ $student->bankDetail->account_holder ?? 'Parent' }}</div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <p class="mb-0">No bank account details recorded.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 6. TAB: Subjects --}}
+                <div class="tab-pane fade" id="pane-subjects" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                                    <i class="ti tabler-books"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Enrolled Subjects / नामांकित विषय</h6>
+                            </div>
+                            @if($student->subjects?->stream && $student->subjects->stream !== 'na')
+                                <span class="badge bg-label-primary rounded-pill">
+                                    Stream: {{ ucfirst($student->subjects->stream) }}
+                                </span>
+                            @endif
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->subjects && $student->subjects->subject_1)
+                                <div class="row g-3">
+                                    @foreach(range(1, 5) as $i)
+                                        @if($student->subjects->{"subject_{$i}"})
+                                            <div class="col-sm-4">
+                                                <div class="p-3 border rounded-3 text-center bg-light bg-opacity-50">
+                                                    <span class="badge bg-label-secondary small mb-1">Subject {{ $i }}</span>
+                                                    <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->{"subject_{$i}"} }}</h6>
+                                                    @if($student->subjects->{"subject_{$i}_hi"})
+                                                        <small class="text-muted">{{ $student->subjects->{"subject_{$i}_hi"} }}</small>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        @endif
+                                    @endforeach
+                                    @if($student->subjects->additional_subject)
+                                        <div class="col-sm-4">
+                                            <div class="p-3 border border-dashed rounded-3 text-center bg-light bg-opacity-25">
+                                                <span class="badge bg-label-info small mb-1">Additional Subject</span>
+                                                <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->additional_subject }}</h6>
+                                                @if($student->subjects->additional_subject_hi)
+                                                    <small class="text-muted">{{ $student->subjects->additional_subject_hi }}</small>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                            @else
+                                <div class="text-center py-4 text-muted">
+                                    <p class="mb-0">No subject combination assigned yet.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 7. TAB: Documents --}}
+                <div class="tab-pane fade" id="pane-documents" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-danger rounded-circle p-1">
+                                    <i class="ti tabler-file-text"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Uploaded Documents / छात्र दस्तावेज़</h6>
+                            </div>
+                            <span class="badge bg-label-primary rounded-pill">
+                                {{ $student->documents->count() }} Attached
+                            </span>
+                        </div>
+                        <div class="card-body p-4">
+                            @php
+                                $allTypes = \App\Models\StudentDocument::typeLabels();
+                                $uploaded = $student->documents->keyBy('document_type');
+                            @endphp
+                            <div class="row g-3">
+                                @foreach($allTypes as $type => $label)
+                                    @php $doc = $uploaded->get($type); @endphp
+                                    <div class="col-md-6">
+                                        <div class="p-3 border rounded-3 d-flex align-items-center justify-content-between {{ $doc ? 'border-success bg-light bg-opacity-25' : 'bg-light bg-opacity-10' }}">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="avatar avatar-sm flex-shrink-0">
+                                                    <span class="avatar-initial rounded-circle bg-label-{{ $doc ? ($doc->is_verified ? 'success' : 'info') : 'secondary' }}">
+                                                        <i class="ti tabler-{{ $doc ? 'file-check' : 'file-off' }}"></i>
+                                                    </span>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-0 fw-semibold text-dark small">{{ $label }}</h6>
+                                                    @if($doc)
+                                                        <small class="text-muted d-block text-truncate" style="max-width: 170px;" title="{{ $doc->original_name }}">
+                                                            {{ $doc->original_name }}
+                                                        </small>
+                                                        @if($doc->is_verified)
+                                                            <span class="badge bg-label-success rounded-pill" style="font-size: 0.65rem;">
+                                                                <i class="ti tabler-shield-check me-0.5"></i> Verified
+                                                            </span>
+                                                        @else
+                                                            <span class="badge bg-label-warning rounded-pill" style="font-size: 0.65rem;">Pending Verification</span>
+                                                        @endif
+                                                    @else
+                                                        <small class="text-muted">Not uploaded</small>
+                                                    @endif
+                                                </div>
+                                            </div>
+
+                                            @if($doc)
+                                                <div class="d-flex align-items-center gap-1">
+                                                    <a href="{{ Storage::url($doc->file_path) }}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="View Document">
+                                                        <i class="ti tabler-eye"></i>
+                                                    </a>
+                                                    <form action="{{ route('tenant.students.documents.verify', $doc) }}" method="POST">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="btn btn-sm btn-icon btn-outline-{{ $doc->is_verified ? 'warning' : 'success' }}"
+                                                                title="{{ $doc->is_verified ? 'Mark as Unverified' : 'Mark as Verified' }}">
+                                                            <i class="ti tabler-{{ $doc->is_verified ? 'shield-x' : 'shield-check' }}"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- 8. TAB: Login & Portal Credentials Details --}}
+                <div class="tab-pane fade" id="pane-credentials" role="tabpanel">
+                    <div class="card border-0 shadow-xs mb-4">
+                        <div class="card-header bg-transparent border-bottom py-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                                    <i class="ti tabler-key"></i>
+                                </span>
+                                <h6 class="card-title mb-0 fw-semibold">Student Portal Authentication & Security</h6>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            @if($student->user)
+                                <div class="row g-4">
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Login Username / Email</div>
+                                        <div class="info-value font-monospace text-primary fs-6">{{ $student->user->email }}</div>
+                                        <small class="text-muted">Used by student to log into the Student Portal.</small>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Account Status</div>
+                                        <div class="info-value">
+                                            <span class="badge rounded-pill {{ $student->user->is_active ? 'bg-success' : 'bg-danger' }}">
+                                                {{ $student->user->is_active ? 'Active Login Enabled' : 'Account Suspended' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Initial Password</div>
+                                        <div class="info-value font-monospace text-dark">
+                                            {{ $student->admission_number }}
+                                        </div>
+                                        <small class="text-muted">By default, school sets password equal to admission number.</small>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <div class="info-label">Account Created At</div>
+                                        <div class="info-value">{{ $student->user->created_at?->format('d M Y, h:i A') ?? '—' }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-primary d-flex align-items-start gap-2 mt-4 mb-3">
+                                    <i class="ti tabler-info-circle fs-5 mt-0.5"></i>
+                                    <div class="small">
+                                        <strong>Student Portal URL:</strong>
+                                        Students can log into their portal dashboard at
+                                        <code>{{ url('/student-portal/dashboard') }}</code>
+                                        using their registered username and password.
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 mt-3">
+                                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                                        <i class="ti tabler-refresh me-1"></i> Reset Student Password
+                                    </button>
+                                </div>
+                            @else
+                                <div class="text-center py-5 text-muted">
+                                    <i class="ti tabler-user-off mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                    <h6 class="fw-bold text-dark mb-1">No Login Account Linked</h6>
+                                    <p class="small mb-3">This student does not have an active student portal login account yet.</p>
+                                    <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
+                                        @csrf
+                                        <input type="hidden" name="password" value="{{ $student->admission_number }}">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="ti tabler-user-plus me-1"></i> Create Student Login Account
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
+
     </div>
 </div>
 
 {{-- Change Status Modal --}}
-<div class="modal fade" id="changeStatusModal" tabindex="-1">
-    <div class="modal-dialog modal-sm">
+<div class="modal fade" id="changeStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
             <form action="{{ route('tenant.students.status', $student) }}" method="POST">
                 @csrf
                 @method('PATCH')
-                <div class="modal-header">
-                    <h5 class="modal-title">Change Status</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <div class="modal-header border-bottom py-3">
+                    <h5 class="modal-title fs-6 fw-bold">Change Enrollment Status</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <label class="form-label fw-semibold">New Status</label>
                     <select name="status" class="form-select">
-                        @foreach(['active','inactive','graduated','transferred','dropped'] as $s)
-                            <option value="{{ $s }}"
-                                {{ $student->status === $s ? 'selected' : '' }}>
-                                {{ ucfirst($s) }}
+                        @foreach(['active' => 'Active (सक्रिय)', 'inactive' => 'Inactive (निष्क्रिय)', 'graduated' => 'Graduated (उत्तीर्ण)', 'transferred' => 'Transferred (स्थानांतरित)', 'dropped' => 'Dropped (छोड़ा)'] as $k => $label)
+                            <option value="{{ $k }}" {{ $student->status === $k ? 'selected' : '' }}>
+                                {{ $label }}
                             </option>
                         @endforeach
                     </select>
+                    <small class="text-muted d-block mt-2">
+                        Changing status will update active student counters and portal access.
+                    </small>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary"
-                            data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Update</button>
+                <div class="modal-footer border-top py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Update Status</button>
                 </div>
             </form>
         </div>
@@ -903,44 +1124,40 @@
 </div>
 
 {{-- Reset Password Modal --}}
-<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel">
-    <div class="modal-dialog modal-sm">
+<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
             <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
                 @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title" id="resetPasswordModalLabel">
-                        <i class="icon-base ti tabler-key me-1 text-info"></i>
-                        Reset Password
+                <div class="modal-header border-bottom py-3">
+                    <h5 class="modal-title fs-6 fw-bold">
+                        <i class="ti tabler-key me-1 text-primary"></i> Reset Student Password
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <div class="alert alert-info small mb-3">
-                        <i class="icon-base ti tabler-info-circle me-1"></i>
-                        Leave blank to reset to the <strong>admission number</strong>
-                        <code class="ms-1">{{ $student->admission_number }}</code>.
+                        <i class="ti tabler-info-circle me-1"></i>
+                        Leave blank to automatically reset to the admission number:
+                        <code class="d-block text-dark mt-1">{{ $student->admission_number }}</code>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal">(optional)</span></label>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold small">New Custom Password <span class="text-muted fw-normal">(optional)</span></label>
                         <input type="text" name="password" id="studentResetPassword"
-                               class="form-control"
+                               class="form-control form-control-sm"
                                placeholder="Leave blank = admission number"
                                minlength="6">
-                        <div class="form-text">Min 6 characters if setting custom password.</div>
+                        <div class="form-text small">Minimum 6 characters if setting custom password.</div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary"
-                            data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info">
-                        <i class="icon-base ti tabler-key me-1"></i>
-                        Reset Password
+                <div class="modal-footer border-top py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="ti tabler-check me-1"></i> Save Password
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-
 @endsection

@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Tenant\DashboardController;
+use App\Http\Middleware\EnsureNotParent;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(RefreshDatabase::class);
 
@@ -48,4 +51,40 @@ test('tenant dashboard renders successfully with all required variables', functi
     // Also verify view compiles/renders into HTML string without runtime errors
     $html = $response->render();
     expect($html)->toContain('Test School Academy');
+});
+
+test('student accessing school admin dashboard is redirected to student portal', function () {
+    $student = TenantUser::create([
+        'name' => 'Kavya Student',
+        'email' => 'kavya@student.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    Auth::guard('tenant')->login($student);
+
+    $controller = new DashboardController;
+    $response = $controller->index();
+
+    expect($response->isRedirect())->toBeTrue()
+        ->and($response->getTargetUrl())->toBe(route('tenant.student.dashboard'));
+});
+
+test('EnsureNotParent middleware strictly blocks student with 403', function () {
+    $student = TenantUser::create([
+        'name' => 'Kavya Student',
+        'email' => 'kavya2@student.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    Auth::guard('tenant')->login($student);
+
+    $middleware = new EnsureNotParent;
+    $request = Request::create('/students', 'GET');
+
+    expect(fn () => $middleware->handle($request, fn () => response('OK')))
+        ->toThrow(HttpException::class);
 });

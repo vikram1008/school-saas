@@ -8,10 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Imports\StudentsImport;
 use App\Models\AcademicYear;
+use App\Models\FeeDemand;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentAcademicHistory;
 use App\Models\StudentAddress;
+use App\Models\StudentAttendance;
 use App\Models\StudentBankDetail;
 use App\Models\StudentDocument;
 use App\Models\StudentFamilyDetail;
@@ -311,9 +313,18 @@ class StudentController extends Controller
             'class', 'section', 'academicYear',
             'familyDetail', 'address', 'academicHistory',
             'bankDetail', 'subjects', 'documents',
+            'user', 'parents.user',
         ]);
 
-        return view('tenant.students.show', compact('student'));
+        $feeBalance = FeeDemand::where('student_profile_id', $student->id)
+            ->whereIn('status', ['pending', 'partial', 'overdue'])
+            ->sum('balance');
+
+        $attendanceCount = StudentAttendance::where('student_profile_id', $student->id)
+            ->where('attendance_type', 'class_wise')
+            ->count();
+
+        return view('tenant.students.show', compact('student', 'feeBalance', 'attendanceCount'));
     }
 
     public function edit(StudentProfile $student)
@@ -499,16 +510,28 @@ class StudentController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
         ]);
 
-        if (! $student->user) {
-            return redirect()
-                ->route('tenant.students.show', $student)
-                ->with('error', 'No login account found for this student.');
-        }
-
         // Default to admission number when no custom password is supplied
         $newPassword = $request->filled('password')
             ? $request->password
             : $student->admission_number;
+
+        if (! $student->user) {
+            $username = $student->email
+                ?: Str::slug($student->first_name.$student->last_name).'-'.$student->id.'@'.(tenant('id') ?? 'school').'.student';
+
+            $user = TenantUser::create([
+                'name' => $student->full_name,
+                'email' => $username,
+                'password' => Hash::make($newPassword),
+                'role' => 'student',
+                'is_active' => true,
+            ]);
+            $student->update(['user_id' => $user->id]);
+
+            return redirect()
+                ->route('tenant.students.show', $student)
+                ->with('success', 'Student login account created with username "'.$username.'" and password "'.$newPassword.'".');
+        }
 
         $student->user->update(['password' => Hash::make($newPassword)]);
 

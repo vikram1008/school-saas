@@ -14,6 +14,7 @@ use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
+use App\Models\TimetableSlot;
 use App\Services\ResultService;
 use Illuminate\Http\Request;
 
@@ -72,7 +73,8 @@ class StudentDashboardController extends Controller
 
         // ── Library ─────────────────────────────────────────────────
         $activeBooks = BookIssue::whereHas('member', function ($q) use ($student) {
-            $q->where('student_profile_id', $student->id);
+            $q->where('member_type', 'student')
+                ->where('profile_id', $student->id);
         })
             ->whereIn('status', ['issued', 'overdue'])
             ->with('book')
@@ -97,6 +99,36 @@ class StudentDashboardController extends Controller
             ->limit(5)
             ->get();
 
+        // ── Today's Schedule ─────────────────────────────────────────
+        $todayDayOfWeek = now()->dayOfWeekIso;
+        $todayName = strtolower(now()->format('l'));
+        $todaySchedule = collect();
+        if ($student->class_id) {
+            $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
+                ->where('class_id', $student->class_id)
+                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
+                ->where('is_active', true)
+                ->orderBy('period_number')
+                ->get()
+                ->keyBy('period_number');
+
+            $todaySchedule = TimetableEntry::where('class_id', $student->class_id)
+                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
+                ->where('academic_year_id', $activeYear?->id)
+                ->where(function ($q) use ($todayDayOfWeek, $todayName) {
+                    $q->where('day_of_week', (string) $todayDayOfWeek)
+                        ->orWhere('day_of_week', $todayName);
+                })
+                ->with('teacher')
+                ->get();
+
+            foreach ($todaySchedule as $entry) {
+                $entry->slot = $slots->get($entry->period_number);
+            }
+
+            $todaySchedule = $todaySchedule->sortBy(fn ($e) => $e->slot?->start_time ?? $e->period_number);
+        }
+
         return view('tenant.students.dashboard', compact(
             'student',
             'activeYear',
@@ -109,7 +141,9 @@ class StudentDashboardController extends Controller
             'totalPaid',
             'activeBooks',
             'recentMarks',
-            'notices'
+            'notices',
+            'todaySchedule',
+            'todayName'
         ));
     }
 
@@ -120,6 +154,7 @@ class StudentDashboardController extends Controller
             return view('tenant.students.no-profile');
         }
 
+        $activeYear = AcademicYear::active();
         $month = (int) ($request->month ?? now()->month);
         $year = (int) ($request->year ?? now()->year);
 
@@ -135,10 +170,11 @@ class StudentDashboardController extends Controller
         $presentDays = $attendance->whereIn('status', ['present', 'late', 'half_day'])->count();
         $absentDays = $attendance->where('status', 'absent')->count();
         $leaveDays = $attendance->where('status', 'leave')->count();
+        $attendancePct = $totalDays > 0 ? round(($presentDays / $totalDays) * 100) : 0;
 
         return view('tenant.students.attendance', compact(
-            'student', 'attendance', 'month', 'year',
-            'totalDays', 'presentDays', 'absentDays', 'leaveDays'
+            'student', 'attendance', 'month', 'year', 'activeYear',
+            'totalDays', 'presentDays', 'absentDays', 'leaveDays', 'attendancePct'
         ));
     }
 
@@ -148,6 +184,8 @@ class StudentDashboardController extends Controller
         if (! $student) {
             return view('tenant.students.no-profile');
         }
+
+        $activeYear = AcademicYear::active();
 
         $demands = FeeDemand::where('student_profile_id', $student->id)
             ->with('feeHead')
@@ -159,7 +197,14 @@ class StudentDashboardController extends Controller
             ->orderByDesc('collection_date')
             ->get();
 
-        return view('tenant.students.fees', compact('student', 'demands', 'collections'));
+        $totalDue = $demands->sum('amount_due');
+        $totalPaid = $demands->sum('amount_paid');
+        $totalBalance = $demands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
+
+        return view('tenant.students.fees', compact(
+            'student', 'demands', 'collections', 'activeYear',
+            'totalDue', 'totalPaid', 'totalBalance'
+        ));
     }
 
     public function timetable()
@@ -172,13 +217,39 @@ class StudentDashboardController extends Controller
         $activeYear = AcademicYear::active();
         $entries = collect();
 
-        if ($student->class_id && $student->section_id) {
-            $entries = TimetableEntry::where('class_id', $student->class_id)
-                ->where('section_id', $student->section_id)
-                ->where('academic_year_id', $activeYear?->id)
-                ->with(['slot', 'subject', 'teacher'])
+        if ($student->class_id) {
+            $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
+                ->where('class_id', $student->class_id)
+                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
+                ->where('is_active', true)
+                ->orderBy('period_number')
                 ->get()
-                ->groupBy('day_of_week');
+                ->keyBy('period_number');
+
+            $rawEntries = TimetableEntry::where('class_id', $student->class_id)
+                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
+                ->where('academic_year_id', $activeYear?->id)
+                ->with('teacher')
+                ->get();
+
+            $dayMap = [
+                1 => 'monday',
+                2 => 'tuesday',
+                3 => 'wednesday',
+                4 => 'thursday',
+                5 => 'friday',
+                6 => 'saturday',
+            ];
+
+            foreach ($rawEntries as $entry) {
+                $entry->slot = $slots->get($entry->period_number);
+                $d = is_numeric($entry->day_of_week)
+                    ? ($dayMap[(int) $entry->day_of_week] ?? 'other')
+                    : strtolower($entry->day_of_week);
+                $entry->normalized_day = $d;
+            }
+
+            $entries = $rawEntries->groupBy('normalized_day');
         }
 
         return view('tenant.students.timetable', compact('student', 'entries', 'activeYear'));

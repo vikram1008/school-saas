@@ -1,131 +1,316 @@
 @extends('layouts.tenant')
 
-@section('title', 'Attendance - ' . $student->first_name)
+@section('title', 'Attendance - ' . ($student->full_name ?? $student->first_name))
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Breadcrumb / Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">
-                <span class="text-muted fw-light">Student Portal /</span> Attendance
-            </h4>
-            <p class="text-muted small mb-0">{{ $student->first_name }} {{ $student->last_name }} ({{ $student->admission_number }})</p>
-        </div>
-        <a href="{{ route('tenant.student.dashboard') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="ti tabler-arrow-left me-1"></i> Back to Dashboard
-        </a>
-    </div>
+    {{-- Common Portal Header --}}
+    @include('tenant.students.partials.portal-header', ['student' => $student, 'activeYear' => $activeYear])
 
-    {{-- Month Filter Card --}}
-    <div class="card mb-4">
-        <div class="card-body">
-            <form method="GET" action="{{ route('tenant.student.attendance') }}" class="row g-3 align-items-end">
-                <div class="col-md-4">
-                    <label class="form-label small fw-medium">Month</label>
-                    <select name="month" class="form-select form-select-sm">
+    @php
+        $selectedDate = \Carbon\Carbon::create($year, $month, 1);
+        $prevMonthDate = $selectedDate->copy()->subMonth();
+        $nextMonthDate = $selectedDate->copy()->addMonth();
+        $daysInMonth = $selectedDate->daysInMonth;
+        $firstDayOfWeek = $selectedDate->dayOfWeekIso; // 1 (Mon) to 7 (Sun)
+    @endphp
+
+    {{-- Month Filter Bar --}}
+    <div class="card mb-4 border-0 shadow-xs">
+        <div class="card-body py-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('tenant.student.attendance', ['month' => $prevMonthDate->month, 'year' => $prevMonthDate->year]) }}"
+                       class="btn btn-sm btn-icon btn-outline-secondary rounded-circle" title="Previous Month">
+                        <i class="ti tabler-chevron-left"></i>
+                    </a>
+                    <h5 class="mb-0 fw-bold text-dark">
+                        {{ $selectedDate->format('F Y') }}
+                    </h5>
+                    <a href="{{ route('tenant.student.attendance', ['month' => $nextMonthDate->month, 'year' => $nextMonthDate->year]) }}"
+                       class="btn btn-sm btn-icon btn-outline-secondary rounded-circle" title="Next Month">
+                        <i class="ti tabler-chevron-right"></i>
+                    </a>
+                </div>
+
+                <form method="GET" action="{{ route('tenant.student.attendance') }}" class="d-flex align-items-center gap-2">
+                    <select name="month" class="form-select form-select-sm" style="width: 140px;">
                         @foreach(range(1, 12) as $m)
                             <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
-                                {{ \Carbon\Carbon::create(null, $m)->format('F') }}
+                                {{ \Carbon\Carbon::create(null, $m, 1)->format('F') }}
                             </option>
                         @endforeach
                     </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small fw-medium">Year</label>
-                    <select name="year" class="form-select form-select-sm">
+                    <select name="year" class="form-select form-select-sm" style="width: 100px;">
                         @foreach(range(now()->year - 2, now()->year + 1) as $y)
                             <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
                                 {{ $y }}
                             </option>
                         @endforeach
                     </select>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-sm btn-primary w-100">
-                        <i class="ti tabler-filter me-1"></i> Filter
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="ti tabler-filter me-1"></i> Go
                     </button>
-                </div>
-            </form>
+                    @if($month != now()->month || $year != now()->year)
+                        <a href="{{ route('tenant.student.attendance', ['month' => now()->month, 'year' => now()->year]) }}"
+                           class="btn btn-sm btn-outline-secondary">
+                            Today
+                        </a>
+                    @endif
+                </form>
+            </div>
         </div>
     </div>
 
-    {{-- Monthly Summary Stats --}}
+    {{-- Attendance Summary Cards --}}
     <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card border text-center p-3">
-                <span class="text-muted small">Total Days Marked</span>
-                <h3 class="fw-bold mb-0 text-primary">{{ $totalDays }}</h3>
+        {{-- Attendance Standing --}}
+        <div class="col-sm-6 col-md-3">
+            <div class="card h-100 border-0 shadow-xs">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small fw-medium">Monthly Rate</span>
+                        <span class="badge bg-label-{{ $attendancePct >= 75 ? 'success' : 'danger' }} small">
+                            {{ $attendancePct >= 75 ? 'Eligible' : 'Shortage' }}
+                        </span>
+                    </div>
+                    <h3 class="fw-bold mb-1 {{ $attendancePct >= 75 ? 'text-success' : 'text-danger' }}">
+                        {{ $attendancePct }}%
+                    </h3>
+                    <div class="progress" style="height: 5px; border-radius: 99px;">
+                        <div class="progress-bar bg-{{ $attendancePct >= 75 ? 'success' : 'danger' }}"
+                             style="width: {{ min(100, $attendancePct) }}%"></div>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card border text-center p-3">
-                <span class="text-muted small">Present Days</span>
-                <h3 class="fw-bold mb-0 text-success">{{ $presentDays }}</h3>
+
+        {{-- Present --}}
+        <div class="col-sm-6 col-md-3">
+            <div class="card h-100 border-0 shadow-xs">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-medium">Present Days</span>
+                    <h3 class="fw-bold mb-0 text-success">{{ $presentDays }}</h3>
+                    <small class="text-muted">out of {{ $totalDays }} marked days</small>
+                </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card border text-center p-3">
-                <span class="text-muted small">Absent Days</span>
-                <h3 class="fw-bold mb-0 text-danger">{{ $absentDays }}</h3>
+
+        {{-- Absent --}}
+        <div class="col-sm-6 col-md-3">
+            <div class="card h-100 border-0 shadow-xs">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-medium">Absent Days</span>
+                    <h3 class="fw-bold mb-0 text-danger">{{ $absentDays }}</h3>
+                    <small class="text-muted">unexcused absences</small>
+                </div>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card border text-center p-3">
-                <span class="text-muted small">Leave Days</span>
-                <h3 class="fw-bold mb-0 text-secondary">{{ $leaveDays }}</h3>
+
+        {{-- Leave & Other --}}
+        <div class="col-sm-6 col-md-3">
+            <div class="card h-100 border-0 shadow-xs">
+                <div class="card-body p-3">
+                    <span class="text-muted small fw-medium">Approved Leave</span>
+                    <h3 class="fw-bold mb-0 text-secondary">{{ $leaveDays }}</h3>
+                    <small class="text-muted">sanctioned leaves</small>
+                </div>
             </div>
         </div>
     </div>
 
-    {{-- Attendance List Table --}}
-    <div class="card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">Daily Attendance Records</h5>
-        </div>
-        <div class="table-responsive text-nowrap">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Day</th>
-                        <th>Status</th>
-                        <th>Remarks</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($attendance as $att)
+    {{-- View Switcher Pills --}}
+    <ul class="nav nav-pills mb-3 gap-2" id="attendanceTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active btn-sm" id="cal-tab" data-bs-toggle="pill" data-bs-target="#tab-calendar" type="button" role="tab">
+                <i class="ti tabler-calendar me-1"></i> Visual Calendar
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link btn-sm" id="list-tab" data-bs-toggle="pill" data-bs-target="#tab-list" type="button" role="tab">
+                <i class="ti tabler-list me-1"></i> Detailed Log
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content p-0" id="attendanceTabContent">
+
+        {{-- 1. Calendar View --}}
+        <div class="tab-pane fade show active" id="tab-calendar" role="tabpanel">
+            <div class="card border-0 shadow-xs">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h6 class="card-title mb-0 fw-semibold">
+                        Monthly Attendance Grid &bull; {{ $selectedDate->format('F Y') }}
+                    </h6>
+                    {{-- Legend --}}
+                    <div class="d-flex align-items-center gap-3 flex-wrap small">
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="badge rounded-circle p-1 bg-success" style="width:10px;height:10px;"></span> Present
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="badge rounded-circle p-1 bg-danger" style="width:10px;height:10px;"></span> Absent
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="badge rounded-circle p-1 bg-warning" style="width:10px;height:10px;"></span> Late
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="badge rounded-circle p-1 bg-info" style="width:10px;height:10px;"></span> Half Day
+                        </span>
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <span class="badge rounded-circle p-1 bg-secondary" style="width:10px;height:10px;"></span> Leave
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body p-3">
+                    {{-- Day Header --}}
+                    <div class="row g-1 text-center fw-semibold small text-muted text-uppercase mb-2">
+                        <div class="col">Mon</div>
+                        <div class="col">Tue</div>
+                        <div class="col">Wed</div>
+                        <div class="col">Thu</div>
+                        <div class="col">Fri</div>
+                        <div class="col">Sat</div>
+                        <div class="col text-danger">Sun</div>
+                    </div>
+
+                    {{-- Calendar Grid --}}
+                    <div class="row g-2 text-center">
+                        {{-- Empty slots before the first day --}}
+                        @for($i = 1; $i < $firstDayOfWeek; $i++)
+                            <div class="col" style="min-width: 14.28%;">
+                                <div class="p-3 bg-light rounded-3 opacity-25" style="min-height: 70px;"></div>
+                            </div>
+                        @endfor
+
+                        @for($day = 1; $day <= $daysInMonth; $day++)
+                            @php
+                                $currentDayDate = \Carbon\Carbon::create($year, $month, $day);
+                                $dateStr = $currentDayDate->toDateString();
+                                $record = $attendance[$dateStr] ?? null;
+                                $isSunday = $currentDayDate->isSunday();
+                                $isToday = $currentDayDate->isToday();
+
+                                $statusStyle = match($record?->status) {
+                                    'present'  => 'background-color: rgba(40, 199, 111, 0.12); border: 1px solid #28c76f;',
+                                    'absent'   => 'background-color: rgba(234, 84, 85, 0.12); border: 1px solid #ea5455;',
+                                    'late'     => 'background-color: rgba(255, 159, 67, 0.12); border: 1px solid #ff9f43;',
+                                    'half_day' => 'background-color: rgba(0, 207, 232, 0.12); border: 1px solid #00cfe8;',
+                                    'leave'    => 'background-color: rgba(168, 170, 174, 0.12); border: 1px solid #a8aaae;',
+                                    default    => $isSunday ? 'background-color: #f8f8f8; border: 1px dashed #ddd;' : 'background-color: #fafafa; border: 1px solid #eee;',
+                                };
+                            @endphp
+
+                            <div class="col" style="min-width: 14.28%;">
+                                <div class="p-2 rounded-3 text-start position-relative d-flex flex-column justify-content-between"
+                                     style="min-height: 72px; {{ $statusStyle }} {{ $isToday ? 'box-shadow: 0 0 0 2px #5b50f7;' : '' }}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-bold {{ $isSunday ? 'text-danger' : ($isToday ? 'text-primary' : 'text-dark') }}" style="font-size: 0.9rem;">
+                                            {{ $day }}
+                                        </span>
+                                        @if($isToday)
+                                            <span class="badge bg-primary rounded-pill p-1" style="font-size: 0.6rem;">Today</span>
+                                        @endif
+                                    </div>
+
+                                    <div class="mt-1">
+                                        @if($record)
+                                            <span class="badge rounded-pill text-capitalize small px-2 py-0"
+                                                  style="font-size: 0.68rem;
+                                                  @if($record->status === 'present') background:#28c76f; color:#fff;
+                                                  @elseif($record->status === 'absent') background:#ea5455; color:#fff;
+                                                  @elseif($record->status === 'late') background:#ff9f43; color:#fff;
+                                                  @elseif($record->status === 'half_day') background:#00cfe8; color:#fff;
+                                                  @else background:#a8aaae; color:#fff; @endif">
+                                                {{ str_replace('_', ' ', $record->status) }}
+                                            </span>
+                                            @if($record->remarks)
+                                                <small class="d-block text-muted text-truncate mt-1" style="font-size: 0.65rem;" title="{{ $record->remarks }}">
+                                                    {{ $record->remarks }}
+                                                </small>
+                                            @endif
+                                        @elseif($isSunday)
+                                            <span class="text-muted small" style="font-size: 0.7rem; font-style: italic;">Weekend</span>
+                                        @else
+                                            <span class="text-muted small opacity-50" style="font-size: 0.7rem;">—</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if(($firstDayOfWeek - 1 + $day) % 7 === 0 && $day < $daysInMonth)
+                                </div><div class="row g-2 text-center mt-0">
+                            @endif
+                        @endfor
+
+                        {{-- Remaining slots to fill the final week row --}}
                         @php
-                            $badgeClass = match($att->status) {
-                                'present'  => 'success',
-                                'absent'   => 'danger',
-                                'late'     => 'warning',
-                                'half_day' => 'info',
-                                'leave'    => 'secondary',
-                                default    => 'secondary',
-                            };
+                            $totalCells = ($firstDayOfWeek - 1) + $daysInMonth;
+                            $trailingEmpty = (7 - ($totalCells % 7)) % 7;
                         @endphp
-                        <tr>
-                            <td>{{ $att->date?->format('d M Y') }}</td>
-                            <td>{{ $att->date?->format('l') }}</td>
-                            <td>
-                                <span class="badge bg-label-{{ $badgeClass }} text-capitalize">
-                                    {{ str_replace('_', ' ', $att->status) }}
-                                </span>
-                            </td>
-                            <td class="text-muted small">{{ $att->remarks ?? '—' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="4" class="text-center py-4 text-muted">
-                                No attendance records found for {{ \Carbon\Carbon::create($year, $month)->format('F Y') }}.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                        @for($j = 0; $j < $trailingEmpty; $j++)
+                            <div class="col" style="min-width: 14.28%;">
+                                <div class="p-3 bg-light rounded-3 opacity-25" style="min-height: 70px;"></div>
+                            </div>
+                        @endfor
+                    </div>
+                </div>
+            </div>
         </div>
+
+        {{-- 2. Detailed List View --}}
+        <div class="tab-pane fade" id="tab-list" role="tabpanel">
+            <div class="card border-0 shadow-xs">
+                <div class="card-header bg-transparent border-bottom py-3">
+                    <h6 class="card-title mb-0 fw-semibold">Daily Attendance Log Table</h6>
+                </div>
+                <div class="table-responsive text-nowrap">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr class="small text-uppercase">
+                                <th class="ps-4">Date</th>
+                                <th>Day</th>
+                                <th>Status</th>
+                                <th class="pe-4">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($attendance as $att)
+                                @php
+                                    $badgeClass = match($att->status) {
+                                        'present'  => 'success',
+                                        'absent'   => 'danger',
+                                        'late'     => 'warning',
+                                        'half_day' => 'info',
+                                        'leave'    => 'secondary',
+                                        default    => 'secondary',
+                                    };
+                                @endphp
+                                <tr>
+                                    <td class="ps-4 fw-medium text-dark">{{ $att->date?->format('d M Y') }}</td>
+                                    <td class="text-muted">{{ $att->date?->format('l') }}</td>
+                                    <td>
+                                        <span class="badge bg-label-{{ $badgeClass }} rounded-pill text-capitalize">
+                                            {{ str_replace('_', ' ', $att->status) }}
+                                        </span>
+                                    </td>
+                                    <td class="pe-4 text-muted small">{{ $att->remarks ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="ti tabler-calendar-off mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                        <p class="mb-0">No attendance records found for {{ $selectedDate->format('F Y') }}.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </div>
 
 </div>

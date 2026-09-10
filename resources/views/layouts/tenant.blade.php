@@ -29,7 +29,10 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
       {{-- ===================== SIDEBAR ===================== --}}
       <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
         <div class="app-brand demo">
-          <a href="{{ route('tenant.dashboard') }}" class="app-brand-link">
+          @php
+            $brandRoute = auth('tenant')->user() ? route(auth('tenant')->user()->getDashboardRoute()) : route('tenant.dashboard');
+          @endphp
+          <a href="{{ $brandRoute }}" class="app-brand-link">
             @include('tenant.partials.school-logo', ['size' => 'sm', 'showName' => true, 'darkMode' => false])
           </a>
           <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
@@ -56,18 +59,18 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 
         <ul class="menu-inner py-1">
 
-          {{-- ── DASHBOARD (always visible) ── --}}
-          <li class="menu-item {{ request()->routeIs('tenant.dashboard') ? 'active' : '' }}">
-            <a href="{{ route('tenant.dashboard') }}" class="menu-link">
-              <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
-              <div>Dashboard</div>
-            </a>
-          </li>
-
           {{-- ════════════════════════════════ --}}
           {{--   SCHOOL ADMIN MENU             --}}
           {{-- ════════════════════════════════ --}}
           @if(auth('tenant')->user()?->isSchoolAdmin())
+
+            {{-- ── DASHBOARD ── --}}
+            <li class="menu-item {{ request()->routeIs('tenant.dashboard') ? 'active' : '' }}">
+              <a href="{{ route('tenant.dashboard') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
+                <div>Dashboard</div>
+              </a>
+            </li>
 
             {{-- ── 1. DAILY OPERATIONS (highest priority) ── --}}
             <li class="menu-header small text-uppercase">
@@ -341,6 +344,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           @if(auth('tenant')->user()?->isStaff())
             @php $staffUser = auth('tenant')->user(); $sp = $staffUser->resolvedPermissions(); @endphp
 
+            {{-- ── DASHBOARD ── --}}
+            <li class="menu-item {{ request()->routeIs('tenant.staff.dashboard') ? 'active' : '' }}">
+              <a href="{{ route('tenant.staff.dashboard') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
+                <div>Dashboard</div>
+              </a>
+            </li>
+
             {{-- ── DAILY OPERATIONS ── --}}
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Daily Operations</span>
@@ -525,6 +536,10 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           {{-- ════════════════════════════════ --}}
           @if(auth('tenant')->user()?->isParent())
 
+            <li class="menu-header small text-uppercase mt-2">
+              <span class="menu-header-text text-muted">Parent Portal</span>
+            </li>
+
             <li class="menu-item {{ request()->routeIs('tenant.parent-portal.dashboard') ? 'active' : '' }}">
               <a href="{{ route('tenant.parent-portal.dashboard') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-home"></i>
@@ -565,30 +580,34 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           {{-- ════════════════════════════════ --}}
           @if(auth('tenant')->user()?->isStudent())
 
-            <li class="menu-item {{ request()->routeIs('tenant.student-portal.dashboard') ? 'active' : '' }}">
-              <a href="{{ route('tenant.student-portal.dashboard') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-home"></i>
+            <li class="menu-header small text-uppercase mt-2">
+              <span class="menu-header-text text-muted">Student Portal</span>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.student.dashboard') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.dashboard') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-home-2"></i>
                 <div>My Dashboard</div>
               </a>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.student-portal.attendance') ? 'active' : '' }}">
-              <a href="{{ route('tenant.student-portal.attendance') }}" class="menu-link">
+            <li class="menu-item {{ request()->routeIs('tenant.student.attendance') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.attendance') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-calendar-check"></i>
                 <div>Attendance</div>
               </a>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.student-portal.fees') ? 'active' : '' }}">
-              <a href="{{ route('tenant.student-portal.fees') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-receipt"></i>
-                <div>Fee Demands & Receipts</div>
+            <li class="menu-item {{ request()->routeIs('tenant.student.fees') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.fees') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-receipt-2"></i>
+                <div>Fee & Receipts</div>
               </a>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.student-portal.timetable') ? 'active' : '' }}">
-              <a href="{{ route('tenant.student-portal.timetable') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar-time"></i>
+            <li class="menu-item {{ request()->routeIs('tenant.student.timetable') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.timetable') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-clock-hour-4"></i>
                 <div>Timetable</div>
               </a>
             </li>

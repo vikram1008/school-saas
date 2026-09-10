@@ -36,4 +36,12 @@ class TimetableEntry extends Model
     {
         return $this->belongsTo(AcademicYear::class, 'academic_year_id');
     }
+
+    public function getSubjectAttribute(): object
+    {
+        return (object) [
+            'name' => $this->subject_name,
+            'name_hi' => $this->subject_name_hi,
+        ];
+    }
 }
