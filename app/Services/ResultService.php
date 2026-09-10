@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Models\Exam;
 use App\Models\ExamSubject;
 use App\Models\GradeScale;
+use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
-use App\Models\StudentAttendance;
 
 class ResultService
 {
@@ -20,9 +20,9 @@ class ResultService
     ): array {
         $subjects = ExamSubject::where('exam_id', $exam->id)
             ->where('class_id', $student->class_id)
-            ->when($student->section_id, fn($q) => $q->where(function ($q) use ($student) {
+            ->when($student->section_id, fn ($q) => $q->where(function ($q) use ($student) {
                 $q->where('section_id', $student->section_id)
-                  ->orWhereNull('section_id');
+                    ->orWhereNull('section_id');
             }))
             ->orderBy('sort_order')
             ->get();
@@ -33,15 +33,15 @@ class ResultService
             ->keyBy('exam_subject_id');
 
         $subjectResults = [];
-        $totalMarks     = 0;
-        $totalMax       = 0;
-        $totalPassed    = 0;
-        $isAbsent       = false;
+        $totalMarks = 0;
+        $totalMax = 0;
+        $totalPassed = 0;
+        $isAbsent = false;
 
         foreach ($subjects as $subject) {
-            $mark   = $marks->get($subject->id);
+            $mark = $marks->get($subject->id);
             $obtained = $mark?->is_absent ? 0 : ($mark?->marks_obtained ?? 0);
-            $passed   = !$mark?->is_absent && $obtained >= $subject->pass_marks;
+            $passed = ! $mark?->is_absent && $obtained >= $subject->pass_marks;
 
             $percentage = $subject->max_marks > 0
                 ? round(($obtained / $subject->max_marks) * 100, 1)
@@ -50,26 +50,28 @@ class ResultService
             $grade = GradeScale::getGrade($percentage, $exam->academic_year_id);
 
             $subjectResults[] = [
-                'subject'    => $subject,
-                'mark'       => $mark,
-                'obtained'   => $obtained,
-                'max'        => $subject->max_marks,
+                'subject' => $subject,
+                'mark' => $mark,
+                'obtained' => $obtained,
+                'max' => $subject->max_marks,
                 'pass_marks' => $subject->pass_marks,
                 'percentage' => $percentage,
-                'grade'      => $grade,
-                'passed'     => $passed,
-                'is_absent'  => $mark?->is_absent ?? false,
+                'grade' => $grade,
+                'passed' => $passed,
+                'is_absent' => $mark?->is_absent ?? false,
             ];
 
-            if (!$mark?->is_absent) {
+            if (! $mark?->is_absent) {
                 $totalMarks += $obtained;
-                $totalMax   += $subject->max_marks;
-                if ($passed) $totalPassed++;
+                $totalMax += $subject->max_marks;
+                if ($passed) {
+                    $totalPassed++;
+                }
             }
         }
 
-        $overallPct    = $totalMax > 0 ? round(($totalMarks / $totalMax) * 100, 2) : 0;
-        $overallGrade  = GradeScale::getGrade($overallPct, $exam->academic_year_id);
+        $overallPct = $totalMax > 0 ? round(($totalMarks / $totalMax) * 100, 2) : 0;
+        $overallGrade = GradeScale::getGrade($overallPct, $exam->academic_year_id);
         $overallPassed = $totalPassed === count($subjects) && $totalMax > 0;
 
         // Attendance for exam period
@@ -86,14 +88,14 @@ class ResultService
         }
 
         return [
-            'student'         => $student,
-            'subjects'        => $subjectResults,
-            'total_marks'     => $totalMarks,
-            'total_max'       => $totalMax,
-            'overall_pct'     => $overallPct,
-            'overall_grade'   => $overallGrade,
-            'overall_passed'  => $overallPassed,
-            'attendance_pct'  => $attendancePct,
+            'student' => $student,
+            'subjects' => $subjectResults,
+            'total_marks' => $totalMarks,
+            'total_max' => $totalMax,
+            'overall_pct' => $overallPct,
+            'overall_grade' => $overallGrade,
+            'overall_passed' => $overallPassed,
+            'attendance_pct' => $attendancePct,
         ];
     }
 
@@ -103,19 +105,19 @@ class ResultService
     public function getClassResults(Exam $exam, int $classId, ?int $sectionId = null): array
     {
         $students = StudentProfile::where('class_id', $classId)
-            ->when($sectionId, fn($q) => $q->where('section_id', $sectionId))
+            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
             ->where('status', 'active')
             ->orderBy('first_name')
             ->get();
 
         $results = [];
         foreach ($students as $student) {
-            $result    = $this->getStudentResult($student, $exam);
+            $result = $this->getStudentResult($student, $exam);
             $results[] = $result;
         }
 
         // Sort by total marks descending for ranking
-        usort($results, fn($a, $b) => $b['total_marks'] <=> $a['total_marks']);
+        usort($results, fn ($a, $b) => $b['total_marks'] <=> $a['total_marks']);
 
         // Assign section rank
         foreach ($results as $i => &$result) {
@@ -133,7 +135,7 @@ class ResultService
                 $r['student_id'] = $student->id;
                 $allResults[] = $r;
             }
-            usort($allResults, fn($a, $b) => $b['total_marks'] <=> $a['total_marks']);
+            usort($allResults, fn ($a, $b) => $b['total_marks'] <=> $a['total_marks']);
             $classRanks = [];
             foreach ($allResults as $i => $r) {
                 $classRanks[$r['student_id']] = $i + 1;

@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class FeeCollectionItem extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'fee_collection_items';
+
+    protected $table = 'fee_collection_items';
 
     protected $fillable = [
         'fee_collection_id',

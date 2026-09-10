@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\TenantUser;
 use App\Models\User;
 
 return [
@@ -74,7 +75,7 @@ return [
 
         'tenant_users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\TenantUser::class,
+            'model' => TenantUser::class,
         ],
 
         // 'users' => [

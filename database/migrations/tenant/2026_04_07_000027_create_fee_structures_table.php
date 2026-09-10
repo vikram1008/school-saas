@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('fee_structures', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
             $table->foreignId('fee_head_id')
-                  ->constrained('fee_heads')
-                  ->cascadeOnDelete();
+                ->constrained('fee_heads')
+                ->cascadeOnDelete();
             $table->decimal('amount', 10, 2);
             $table->unsignedInteger('due_day')->default(10); // day of month
             $table->boolean('is_active')->default(true);

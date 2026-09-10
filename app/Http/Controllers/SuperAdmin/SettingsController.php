@@ -11,18 +11,19 @@ class SettingsController extends Controller
     public function index()
     {
         $settings = SaasSettings::all()->keyBy('key');
+
         return view('superadmin.settings.index', compact('settings'));
     }
 
     public function update(Request $request)
     {
         $request->validate([
-            'grace_warning_days'     => ['required', 'integer', 'min:1', 'max:30'],
-            'grace_readonly_days'    => ['required', 'integer', 'min:1', 'max:60'],
-            'suspension_days'        => ['required', 'integer', 'min:1', 'max:90'],
-            'default_billing_cycle'  => ['required', 'in:monthly,quarterly,half_yearly,yearly'],
-            'saas_name'              => ['required', 'string', 'max:100'],
-            'support_email'          => ['required', 'email'],
+            'grace_warning_days' => ['required', 'integer', 'min:1', 'max:30'],
+            'grace_readonly_days' => ['required', 'integer', 'min:1', 'max:60'],
+            'suspension_days' => ['required', 'integer', 'min:1', 'max:90'],
+            'default_billing_cycle' => ['required', 'in:monthly,quarterly,half_yearly,yearly'],
+            'saas_name' => ['required', 'string', 'max:100'],
+            'support_email' => ['required', 'email'],
         ]);
 
         // Logical validation — thresholds must be in order
@@ -30,7 +31,7 @@ class SettingsController extends Controller
             return back()
                 ->withInput()
                 ->withErrors([
-                    'grace_warning_days' => 'Warning period must be less than Read-Only period.'
+                    'grace_warning_days' => 'Warning period must be less than Read-Only period.',
                 ]);
         }
 
@@ -38,7 +39,7 @@ class SettingsController extends Controller
             return back()
                 ->withInput()
                 ->withErrors([
-                    'grace_readonly_days' => 'Read-Only period must be less than Suspension threshold.'
+                    'grace_readonly_days' => 'Read-Only period must be less than Suspension threshold.',
                 ]);
         }
 

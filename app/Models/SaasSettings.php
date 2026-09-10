@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class SaasSettings extends Model
 {
-    protected $connection = 'mysql'; // ← Always central DB
+    public function getConnectionName()
+    {
+        return config('tenancy.database.central_connection', config('database.default'));
+    }
 
     protected $table = 'saas_settings';
 

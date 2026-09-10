@@ -10,7 +10,8 @@ class StaffProfile extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'staff_profiles';
+
+    protected $table = 'staff_profiles';
 
     protected $fillable = [
         'user_id',
@@ -43,8 +44,8 @@ class StaffProfile extends Model
 
     protected $casts = [
         'date_of_birth' => 'date',
-        'joining_date'  => 'date',
-        'salary'        => 'decimal:2',
+        'joining_date' => 'date',
+        'salary' => 'decimal:2',
     ];
 
     // Relationships
@@ -71,14 +72,14 @@ class StaffProfile extends Model
     // Helpers
     public function getFullNameAttribute(): string
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return $this->first_name.' '.$this->last_name;
     }
 
     public function getFullNameHiAttribute(): string
     {
         return ($this->first_name_hi ?? $this->first_name)
-             . ' '
-             . ($this->last_name_hi ?? $this->last_name);
+             .' '
+             .($this->last_name_hi ?? $this->last_name);
     }
 
     public function isTeacher(): bool
@@ -89,8 +90,8 @@ class StaffProfile extends Model
     public static function typeLabels(): array
     {
         return [
-            'teaching'       => 'Teaching / शिक्षण',
-            'non_teaching'   => 'Non-Teaching / गैर-शिक्षण',
+            'teaching' => 'Teaching / शिक्षण',
+            'non_teaching' => 'Non-Teaching / गैर-शिक्षण',
             'administrative' => 'Administrative / प्रशासनिक',
         ];
     }
@@ -98,27 +99,27 @@ class StaffProfile extends Model
     public static function designations(): array
     {
         return [
-            'teaching'       => [
-                'PRT'              => 'Primary Teacher (PRT)',
-                'TGT'              => 'Trained Graduate Teacher (TGT)',
-                'PGT'              => 'Post Graduate Teacher (PGT)',
-                'head_teacher'     => 'Head Teacher',
-                'teacher'          => 'Teacher',
+            'teaching' => [
+                'PRT' => 'Primary Teacher (PRT)',
+                'TGT' => 'Trained Graduate Teacher (TGT)',
+                'PGT' => 'Post Graduate Teacher (PGT)',
+                'head_teacher' => 'Head Teacher',
+                'teacher' => 'Teacher',
             ],
-            'non_teaching'   => [
-                'accountant'  => 'Accountant',
-                'librarian'   => 'Librarian',
-                'clerk'       => 'Clerk',
-                'peon'        => 'Peon',
-                'guard'       => 'Guard',
+            'non_teaching' => [
+                'accountant' => 'Accountant',
+                'librarian' => 'Librarian',
+                'clerk' => 'Clerk',
+                'peon' => 'Peon',
+                'guard' => 'Guard',
                 'lab_assistant' => 'Lab Assistant',
                 'computer_operator' => 'Computer Operator',
             ],
             'administrative' => [
-                'principal'       => 'Principal',
-                'vice_principal'  => 'Vice Principal',
-                'school_admin'    => 'School Administrator',
-                'coordinator'     => 'Coordinator',
+                'principal' => 'Principal',
+                'vice_principal' => 'Vice Principal',
+                'school_admin' => 'School Administrator',
+                'coordinator' => 'Coordinator',
             ],
         ];
     }

@@ -146,7 +146,7 @@
                                 data-bs-toggle="modal" data-bs-target="#changeStatusModal">
                             <i class="icon-base ti tabler-refresh me-1"></i> Change Status
                         </button>
-                        @if(Auth::guard('tenant')->user()->isSchoolAdmin())
+                        @if(auth('tenant')->user()?->isSchoolAdmin())
                         <button type="button" class="btn btn-outline-info"
                                 data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
                             <i class="icon-base ti tabler-key me-1"></i> Reset Password

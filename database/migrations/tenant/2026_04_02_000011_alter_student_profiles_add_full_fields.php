@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('aadhaar_number', 12)->nullable()->after('dob_in_words');
             $table->string('jan_aadhaar_number')->nullable()->after('aadhaar_number');
             $table->enum('category', [
-                'general', 'sc', 'st', 'obc', 'mbc', 'ews'
+                'general', 'sc', 'st', 'obc', 'mbc', 'ews',
             ])->nullable()->after('jan_aadhaar_number');
             $table->boolean('minority_status')->default(false)->after('category');
             $table->boolean('bpl_status')->default(false)->after('minority_status');

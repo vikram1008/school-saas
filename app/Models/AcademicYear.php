@@ -10,7 +10,8 @@ class AcademicYear extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'academic_years';
+
+    protected $table = 'academic_years';
 
     protected $fillable = [
         'name',
@@ -22,8 +23,8 @@ class AcademicYear extends Model
 
     protected $casts = [
         'start_date' => 'date',
-        'end_date'   => 'date',
-        'is_active'  => 'boolean',
+        'end_date' => 'date',
+        'is_active' => 'boolean',
     ];
 
     public function classes()

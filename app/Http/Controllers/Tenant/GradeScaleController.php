@@ -12,7 +12,7 @@ class GradeScaleController extends Controller
     public function index()
     {
         $activeYear = AcademicYear::active();
-        $scales     = GradeScale::where('academic_year_id', $activeYear?->id)
+        $scales = GradeScale::where('academic_year_id', $activeYear?->id)
             ->orderByDesc('min_percentage')
             ->get();
 
@@ -22,21 +22,21 @@ class GradeScaleController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'grade'          => ['required', 'string', 'max:10'],
+            'grade' => ['required', 'string', 'max:10'],
             'min_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
             'max_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
-            'grade_point'    => ['nullable', 'numeric', 'min:0'],
+            'grade_point' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         GradeScale::create([
             'academic_year_id' => $request->academic_year_id,
-            'grade'            => strtoupper($request->grade),
-            'min_percentage'   => $request->min_percentage,
-            'max_percentage'   => $request->max_percentage,
-            'grade_point'      => $request->grade_point ?? 0,
-            'description'      => $request->description,
-            'description_hi'   => $request->description_hi,
-            'color'            => $request->color ?? 'secondary',
+            'grade' => strtoupper($request->grade),
+            'min_percentage' => $request->min_percentage,
+            'max_percentage' => $request->max_percentage,
+            'grade_point' => $request->grade_point ?? 0,
+            'description' => $request->description,
+            'description_hi' => $request->description_hi,
+            'color' => $request->color ?? 'secondary',
         ]);
 
         return redirect()
@@ -47,6 +47,7 @@ class GradeScaleController extends Controller
     public function destroy(GradeScale $gradeScale)
     {
         $gradeScale->delete();
+
         return redirect()
             ->route('tenant.results.grade-scales.index')
             ->with('success', 'Grade deleted.');
@@ -55,7 +56,9 @@ class GradeScaleController extends Controller
     public function applyDefault(Request $request)
     {
         $activeYear = AcademicYear::active();
-        if (!$activeYear) return back()->withErrors(['No active academic year.']);
+        if (! $activeYear) {
+            return back()->withErrors(['No active academic year.']);
+        }
 
         // Clear existing
         GradeScale::where('academic_year_id', $activeYear->id)->delete();
@@ -63,13 +66,13 @@ class GradeScaleController extends Controller
         foreach (GradeScale::defaultCbseScales() as $scale) {
             GradeScale::create([
                 'academic_year_id' => $activeYear->id,
-                'grade'            => $scale['grade'],
-                'min_percentage'   => $scale['min'],
-                'max_percentage'   => $scale['max'],
-                'grade_point'      => $scale['point'],
-                'description'      => $scale['desc'],
-                'description_hi'   => $scale['desc_hi'],
-                'color'            => $scale['color'],
+                'grade' => $scale['grade'],
+                'min_percentage' => $scale['min'],
+                'max_percentage' => $scale['max'],
+                'grade_point' => $scale['point'],
+                'description' => $scale['desc'],
+                'description_hi' => $scale['desc_hi'],
+                'color' => $scale['color'],
             ]);
         }
 

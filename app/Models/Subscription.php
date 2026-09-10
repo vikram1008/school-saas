@@ -6,9 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Subscription extends Model
 {
-    protected $connection = 'mysql'; // ← Always central DB
-    protected $table      = 'subscriptions';
-    
+    public function getConnectionName()
+    {
+        return config('tenancy.database.central_connection', config('database.default'));
+    }
+
+    protected $table = 'subscriptions';
+
     protected $fillable = [
         'tenant_id',
         'billing_cycle',
@@ -28,11 +32,11 @@ class Subscription extends Model
 
     protected $casts = [
         'period_start' => 'date',
-        'period_end'   => 'date',
-        'due_date'     => 'date',
-        'paid_at'      => 'datetime',
-        'amount_due'   => 'decimal:2',
-        'amount_paid'  => 'decimal:2',
+        'period_end' => 'date',
+        'due_date' => 'date',
+        'paid_at' => 'datetime',
+        'amount_due' => 'decimal:2',
+        'amount_paid' => 'decimal:2',
     ];
 
     // Relationships

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -9,7 +10,7 @@ use Illuminate\Notifications\Notifiable;
 
 class TenantUser extends Authenticatable
 {
-    use Notifiable;
+    use HasFactory, Notifiable;
 
     // Points to tenant DB connection
     protected $connection = 'tenant';
@@ -40,6 +41,21 @@ class TenantUser extends Authenticatable
     public function staffPermission(): HasOne
     {
         return $this->hasOne(StaffPermission::class, 'user_id');
+    }
+
+    public function studentProfile(): HasOne
+    {
+        return $this->hasOne(StudentProfile::class, 'user_id');
+    }
+
+    public function staffProfile(): HasOne
+    {
+        return $this->hasOne(StaffProfile::class, 'user_id');
+    }
+
+    public function parentProfile(): HasOne
+    {
+        return $this->hasOne(ParentProfile::class, 'user_id');
     }
 
     public function leaveApplications(): HasMany
@@ -79,12 +95,17 @@ class TenantUser extends Authenticatable
         return $this->role === 'librarian';
     }
 
+    public function isReceptionist(): bool
+    {
+        return $this->role === 'receptionist';
+    }
+
     /**
      * Returns true for any non-admin, non-student, non-parent staff member.
      */
     public function isStaff(): bool
     {
-        return in_array($this->role, ['teacher', 'accountant', 'librarian'], true);
+        return in_array($this->role, ['teacher', 'accountant', 'librarian', 'receptionist'], true);
     }
 
     public function getDashboardRoute(): string
@@ -94,6 +115,7 @@ class TenantUser extends Authenticatable
             'teacher' => 'tenant.staff.dashboard',
             'accountant' => 'tenant.staff.dashboard',
             'librarian' => 'tenant.staff.dashboard',
+            'receptionist' => 'tenant.staff.dashboard',
             'student' => 'tenant.student.dashboard',
             'parent' => 'tenant.parent-portal.dashboard',
             default => 'tenant.dashboard',

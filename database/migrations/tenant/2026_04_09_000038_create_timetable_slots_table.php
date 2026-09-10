@@ -11,15 +11,15 @@ return new class extends Migration
         Schema::create('timetable_slots', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->constrained('sections')
-                  ->nullOnDelete();
+                ->nullable()
+                ->constrained('sections')
+                ->nullOnDelete();
 
             $table->unsignedInteger('period_number');
             $table->string('period_name');          // "Period 1", "Lunch Break"

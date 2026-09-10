@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('classes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
 
             $table->string('name');                         // "Nursery", "KG", "Class 6"
             $table->unsignedInteger('order')->default(0);   // for sorting

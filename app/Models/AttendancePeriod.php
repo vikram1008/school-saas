@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class AttendancePeriod extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'attendance_periods';
+
+    protected $table = 'attendance_periods';
 
     protected $fillable = [
         'class_id', 'section_id',

@@ -11,17 +11,17 @@ return new class extends Migration
         Schema::create('staff_subject_assignments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('staff_profile_id')
-                  ->constrained('staff_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('staff_profiles')
+                ->cascadeOnDelete();
 
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
 
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->constrained('sections')
-                  ->cascadeOnDelete();
+                ->nullable()
+                ->constrained('sections')
+                ->cascadeOnDelete();
 
             $table->string('subject_name');
             $table->string('subject_name_hi')->nullable();

@@ -1,0 +1,110 @@
+<?php
+
+use App\Http\Controllers\Tenant\NoticeController;
+use App\Models\ActivityLog;
+use App\Models\Notice;
+use App\Models\Tenant;
+use App\Models\TenantUser;
+use App\Notifications\NoticePublished;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->artisan('migrate', [
+        '--path' => 'database/migrations/tenant',
+        '--database' => 'tenant',
+    ]);
+});
+
+test('publishing a notice creates activity log and dispatches in-app notifications to audience', function () {
+    Notification::fake();
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $student = TenantUser::create([
+        'name' => 'Student User',
+        'email' => 'student@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $teacher = TenantUser::create([
+        'name' => 'Teacher User',
+        'email' => 'teacher@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'test-school-'.uniqid(),
+        'school_name' => 'Test School Academy',
+        'email' => 'contact@school.test',
+        'per_student_rate' => 150.00,
+    ]));
+
+    app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
+    Auth::guard('tenant')->login($admin);
+
+    $controller = new NoticeController;
+    $request = Request::create('/notices', 'POST', [
+        'title' => 'Annual Sports Day 2026',
+        'content' => 'All students are invited to register for events.',
+        'visible_to' => 'students',
+        'is_published' => '1',
+    ]);
+
+    $response = $controller->store($request);
+    expect($response->isRedirect())->toBeTrue();
+
+    // Verify Notice created
+    $notice = Notice::where('title', 'Annual Sports Day 2026')->first();
+    expect($notice)->not->toBeNull()
+        ->and($notice->is_published)->toBeTrue();
+
+    // Verify ActivityLog created
+    $log = ActivityLog::where('action', 'notice_created')->first();
+    expect($log)->not->toBeNull()
+        ->and($log->subject_id)->toBe($notice->id)
+        ->and($log->properties['title'])->toBe('Annual Sports Day 2026');
+
+    // Verify Notification sent only to targeted students
+    Notification::assertSentTo(
+        [$student],
+        NoticePublished::class,
+        function ($notification) use ($notice) {
+            return $notification->notice->id === $notice->id;
+        }
+    );
+
+    Notification::assertNotSentTo([$teacher], NoticePublished::class);
+
+    // Update notice
+    $updateRequest = Request::create("/notices/{$notice->id}", 'PUT', [
+        'title' => 'Annual Sports Day 2026 — Rescheduled',
+        'content' => 'Due to rain, sports day is postponed to next week.',
+        'visible_to' => 'all',
+        'is_published' => '1',
+    ]);
+    $controller->update($updateRequest, $notice);
+
+    $updateLog = ActivityLog::where('action', 'notice_updated')->first();
+    expect($updateLog)->not->toBeNull();
+
+    // Delete notice
+    $controller->destroy($notice);
+    $deleteLog = ActivityLog::where('action', 'notice_deleted')->first();
+    expect($deleteLog)->not->toBeNull();
+});

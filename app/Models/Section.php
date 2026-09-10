@@ -10,7 +10,8 @@ class Section extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'sections';
+
+    protected $table = 'sections';
 
     protected $fillable = [
         'class_id',
@@ -47,6 +48,6 @@ class Section extends Model
 
     public function getFullNameAttribute(): string
     {
-        return $this->class->name . ' - ' . $this->name;
+        return $this->class->name.' - '.$this->name;
     }
 }

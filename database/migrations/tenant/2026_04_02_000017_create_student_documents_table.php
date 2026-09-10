@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('student_documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
 
             $table->enum('document_type', [
                 'birth_certificate',

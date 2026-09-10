@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StudentBankDetail extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'student_bank_details';
+
+    protected $table = 'student_bank_details';
 
     protected $fillable = [
         'student_profile_id',

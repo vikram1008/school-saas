@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class FeeDemand extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'fee_demands';
+
+    protected $table = 'fee_demands';
 
     protected $fillable = [
         'student_profile_id',
@@ -27,12 +28,12 @@ class FeeDemand extends Model
 
     protected $casts = [
         'period_start' => 'date',
-        'period_end'   => 'date',
-        'due_date'     => 'date',
-        'amount_due'   => 'decimal:2',
-        'amount_paid'  => 'decimal:2',
-        'balance'      => 'decimal:2',
-        'fine_amount'  => 'decimal:2',
+        'period_end' => 'date',
+        'due_date' => 'date',
+        'amount_due' => 'decimal:2',
+        'amount_paid' => 'decimal:2',
+        'balance' => 'decimal:2',
+        'fine_amount' => 'decimal:2',
     ];
 
     public function student()

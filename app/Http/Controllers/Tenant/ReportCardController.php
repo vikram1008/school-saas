@@ -3,25 +3,21 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\Exam;
 use App\Models\ExamSubject;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
 use App\Services\ResultService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ReportCardController extends Controller
 {
-    public function __construct(protected ResultService $resultService) {}
+    use TenantAuthorization;
 
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    public function __construct(protected ResultService $resultService) {}
 
     // Class result list
     public function classResults(Request $request)

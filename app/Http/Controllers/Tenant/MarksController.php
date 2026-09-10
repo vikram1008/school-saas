@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\ClassSubject;
 use App\Models\Exam;
@@ -11,17 +12,15 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class MarksController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     public function index(Request $request)
     {
@@ -92,13 +91,18 @@ class MarksController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_enter_marks');
 
-        $request->validate([
-            'exam_id' => ['required', 'exists:exams,id'],
-            'exam_subject_id' => ['required', 'exists:exam_subjects,id'],
-            'marks' => ['required', 'array'],
-        ]);
+        $subject = ExamSubject::with('exam')->findOrFail($request->exam_subject_id);
 
-        $subject = ExamSubject::findOrFail($request->exam_subject_id);
+        $request->validate([
+            'exam_id' => ['required', Rule::exists(Exam::class, 'id')],
+            'exam_subject_id' => ['required', Rule::exists(ExamSubject::class, 'id')],
+            'marks' => ['required', 'array'],
+            'marks.*.marks_obtained' => ['nullable', 'numeric', 'min:0', "max:{$subject->max_marks}"],
+        ], [
+            'marks.*.marks_obtained.max' => "Marks obtained cannot exceed maximum marks ({$subject->max_marks}).",
+            'marks.*.marks_obtained.min' => 'Marks obtained cannot be negative.',
+            'marks.*.marks_obtained.numeric' => 'Marks obtained must be a valid number.',
+        ]);
 
         DB::beginTransaction();
         try {
@@ -123,10 +127,25 @@ class MarksController extends Controller
                 );
             }
             DB::commit();
+
+            ActivityLogger::log(
+                action: 'marks_entered',
+                description: "Entered marks for {$subject->subject_name} in ".($subject->exam?->name ?? 'Exam').' ('.count($request->marks).' students)',
+                subject: $subject,
+                properties: [
+                    'exam_id' => $request->exam_id,
+                    'exam_name' => $subject->exam?->name,
+                    'subject_id' => $subject->id,
+                    'subject_name' => $subject->subject_name,
+                    'max_marks' => $subject->max_marks,
+                    'students_count' => count($request->marks),
+                ]
+            );
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Marks save error: '.$e->getMessage(), ['exception' => $e]);
 
-            return back()->withErrors(['error' => 'Failed: '.$e->getMessage()]);
+            return back()->withErrors(['error' => 'An error occurred while saving marks. Please try again.']);
         }
 
         return redirect()->back()

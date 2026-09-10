@@ -13,7 +13,7 @@ class CheckSubscriptionStatus
     {
         $tenant = tenant();
 
-        if (!$tenant) {
+        if (! $tenant) {
             return $next($request);
         }
 
@@ -23,15 +23,15 @@ class CheckSubscriptionStatus
         if ($status === 'suspended') {
             if ($request->expectsJson()) {
                 return response()->json([
-                    'error'   => 'Account suspended.',
+                    'error' => 'Account suspended.',
                     'message' => 'Please contact your administrator to reactivate.',
                 ], 403);
             }
 
             return response()->view('tenant.suspended', [
-                'school'        => $tenant,
+                'school' => $tenant,
                 'support_email' => SaasSettings::get('support_email', 'support@saas.com'),
-                'saas_name'     => SaasSettings::get('saas_name', 'School SaaS'),
+                'saas_name' => SaasSettings::get('saas_name', 'School SaaS'),
             ], 403);
         }
 
@@ -40,7 +40,7 @@ class CheckSubscriptionStatus
             if (in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
                 if ($request->expectsJson()) {
                     return response()->json([
-                        'error'   => 'Account is in Read-Only mode.',
+                        'error' => 'Account is in Read-Only mode.',
                         'message' => 'Payment is overdue. Please contact your administrator.',
                     ], 403);
                 }
@@ -56,9 +56,9 @@ class CheckSubscriptionStatus
             $subscription = $tenant->activeSubscription()->first();
 
             view()->share('subscriptionBanner', [
-                'status'        => $status,
-                'days_overdue'  => $subscription?->days_overdue ?? 0,
-                'amount_due'    => $subscription?->amount_due ?? 0,
+                'status' => $status,
+                'days_overdue' => $subscription?->days_overdue ?? 0,
+                'amount_due' => $subscription?->amount_due ?? 0,
                 'support_email' => SaasSettings::get('support_email', 'support@saas.com'),
             ]);
         }

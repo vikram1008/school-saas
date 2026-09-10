@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\ParentProfile;
@@ -13,15 +14,12 @@ use App\Models\TenantUser;
 use App\Notifications\LeaveStatusChanged;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LeaveController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     /**
      * Main leave index — role-based view.
@@ -130,11 +128,18 @@ class LeaveController extends Controller
 
     private function parentIndex(Request $request, TenantUser $user): View
     {
-        $parentProfile = ParentProfile::where('user_id', $user->id)->with('students')->first();
+        $parentProfile = ParentProfile::where('user_id', $user->id)->with('students.class')->first();
         $students = $parentProfile?->students ?? collect();
+        $studentProfileIds = $students->pluck('id')->toArray();
 
         $leaves = LeaveApplication::with(['leaveType', 'reviewer', 'studentProfile.class'])
-            ->where('user_id', $user->id)
+            ->where(function ($q) use ($user, $studentProfileIds) {
+                $q->where('user_id', $user->id)
+                    ->orWhere(function ($sub) use ($studentProfileIds) {
+                        $sub->where('applicant_type', 'student')
+                            ->whereIn('applicant_id', $studentProfileIds);
+                    });
+            })
             ->latest()
             ->get();
 
@@ -187,7 +192,7 @@ class LeaveController extends Controller
             $students = StudentProfile::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'class_id', 'section_id']);
             $staffList = StaffProfile::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
         } elseif ($user->isParent()) {
-            $parentProfile = ParentProfile::where('user_id', $user->id)->with('students')->first();
+            $parentProfile = ParentProfile::where('user_id', $user->id)->with('students.class')->first();
             $students = $parentProfile?->students ?? collect();
         }
 
@@ -202,7 +207,7 @@ class LeaveController extends Controller
         $user = $this->tenantUser();
 
         $data = $request->validate([
-            'leave_type_id' => ['required', 'exists:leave_types,id'],
+            'leave_type_id' => ['required', Rule::exists(LeaveType::class, 'id')],
             'from_date' => ['required', 'date'],
             'to_date' => ['required', 'date', 'after_or_equal:from_date'],
             'reason' => ['required', 'string', 'max:1000'],

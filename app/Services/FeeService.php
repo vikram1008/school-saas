@@ -3,8 +3,9 @@
 namespace App\Services;
 
 use App\Models\AcademicYear;
+use App\Models\FeeCollection;
+use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
-use App\Models\FeeHead;
 use App\Models\FeeStructure;
 use App\Models\StudentFeeOverride;
 use App\Models\StudentProfile;
@@ -20,17 +21,17 @@ class FeeService
     public function generateMonthlyDemands(): array
     {
         $activeYear = AcademicYear::active();
-        if (!$activeYear) {
+        if (! $activeYear) {
             return ['error' => 'No active academic year found.'];
         }
 
-        $students   = StudentProfile::where('status', 'active')
+        $students = StudentProfile::where('status', 'active')
             ->whereNotNull('class_id')
             ->get();
 
-        $now        = Carbon::now();
-        $generated  = 0;
-        $skipped    = 0;
+        $now = Carbon::now();
+        $generated = 0;
+        $skipped = 0;
 
         foreach ($students as $student) {
             $structures = FeeStructure::with('feeHead')
@@ -43,8 +44,9 @@ class FeeService
                 $feeHead = $structure->feeHead;
 
                 // Only generate for frequencies applicable this month
-                if (!$this->isDueThisMonth($feeHead->frequency, $now)) {
+                if (! $this->isDueThisMonth($feeHead->frequency, $now)) {
                     $skipped++;
+
                     continue;
                 }
 
@@ -59,6 +61,7 @@ class FeeService
 
                 if ($exists) {
                     $skipped++;
+
                     continue;
                 }
 
@@ -68,22 +71,22 @@ class FeeService
                     ->where('academic_year_id', $activeYear->id)
                     ->first();
 
-                $amount   = $override ? $override->amount : $structure->amount;
-                $dueDate  = Carbon::createFromDay($structure->due_day);
+                $amount = $override ? $override->amount : $structure->amount;
+                $dueDate = Carbon::createFromDay($structure->due_day);
 
                 FeeDemand::create([
                     'student_profile_id' => $student->id,
-                    'fee_head_id'        => $feeHead->id,
-                    'academic_year_id'   => $activeYear->id,
-                    'period_label'       => $periodLabel,
-                    'period_start'       => $periodDates['start'],
-                    'period_end'         => $periodDates['end'],
-                    'due_date'           => $dueDate,
-                    'amount_due'         => $amount,
-                    'amount_paid'        => 0,
-                    'balance'            => $amount,
-                    'fine_amount'        => 0,
-                    'status'             => 'pending',
+                    'fee_head_id' => $feeHead->id,
+                    'academic_year_id' => $activeYear->id,
+                    'period_label' => $periodLabel,
+                    'period_start' => $periodDates['start'],
+                    'period_end' => $periodDates['end'],
+                    'due_date' => $dueDate,
+                    'amount_due' => $amount,
+                    'amount_paid' => 0,
+                    'balance' => $amount,
+                    'fine_amount' => 0,
+                    'status' => 'pending',
                 ]);
 
                 $generated++;
@@ -105,49 +108,52 @@ class FeeService
         int $collectedBy,
         ?string $reference = null,
         ?string $notes = null
-    ): \App\Models\FeeCollection {
+    ): FeeCollection {
 
         DB::beginTransaction();
 
         try {
             $totalAmount = array_sum($amounts);
 
-            $collection = \App\Models\FeeCollection::create([
-                'receipt_number'     => \App\Models\FeeCollection::generateReceiptNumber(),
+            $collection = FeeCollection::create([
+                'receipt_number' => FeeCollection::generateReceiptNumber(),
                 'student_profile_id' => $student->id,
-                'collected_by'       => $collectedBy,
-                'payment_mode'       => $paymentMode,
-                'payment_reference'  => $reference,
-                'total_amount'       => $totalAmount,
-                'collection_date'    => $collectionDate,
-                'notes'              => $notes,
+                'collected_by' => $collectedBy,
+                'payment_mode' => $paymentMode,
+                'payment_reference' => $reference,
+                'total_amount' => $totalAmount,
+                'collection_date' => $collectionDate,
+                'notes' => $notes,
             ]);
 
             foreach ($demandIds as $index => $demandId) {
-                $demand      = FeeDemand::findOrFail($demandId);
-                $amountPaid  = $amounts[$index] ?? 0;
+                $demand = FeeDemand::findOrFail($demandId);
+                $amountPaid = $amounts[$index] ?? 0;
 
-                if ($amountPaid <= 0) continue;
+                if ($amountPaid <= 0) {
+                    continue;
+                }
 
-                \App\Models\FeeCollectionItem::create([
+                FeeCollectionItem::create([
                     'fee_collection_id' => $collection->id,
-                    'fee_demand_id'     => $demandId,
-                    'amount_paid'       => $amountPaid,
+                    'fee_demand_id' => $demandId,
+                    'amount_paid' => $amountPaid,
                 ]);
 
                 // Update demand
-                $newPaid    = $demand->amount_paid + $amountPaid;
+                $newPaid = $demand->amount_paid + $amountPaid;
                 $newBalance = max(0, $demand->amount_due - $newPaid);
-                $newStatus  = $newBalance <= 0 ? 'paid' : 'partial';
+                $newStatus = $newBalance <= 0 ? 'paid' : 'partial';
 
                 $demand->update([
                     'amount_paid' => $newPaid,
-                    'balance'     => $newBalance,
-                    'status'      => $newStatus,
+                    'balance' => $newBalance,
+                    'status' => $newStatus,
                 ]);
             }
 
             DB::commit();
+
             return $collection;
 
         } catch (\Exception $e) {
@@ -162,8 +168,8 @@ class FeeService
     public function waivedDemand(FeeDemand $demand, string $reason): void
     {
         $demand->update([
-            'status'       => 'waived',
-            'balance'      => 0,
+            'status' => 'waived',
+            'balance' => 0,
             'waive_reason' => $reason,
         ]);
     }
@@ -179,13 +185,13 @@ class FeeService
             ->get();
 
         return [
-            'total_due'     => $demands->sum('amount_due'),
-            'total_paid'    => $demands->sum('amount_paid'),
+            'total_due' => $demands->sum('amount_due'),
+            'total_paid' => $demands->sum('amount_paid'),
             'total_balance' => $demands->sum('balance'),
-            'total_fine'    => $demands->sum('fine_amount'),
-            'paid_count'    => $demands->where('status', 'paid')->count(),
+            'total_fine' => $demands->sum('fine_amount'),
+            'paid_count' => $demands->where('status', 'paid')->count(),
             'pending_count' => $demands->whereIn('status', ['pending', 'partial', 'overdue'])->count(),
-            'demands'       => $demands,
+            'demands' => $demands,
         ];
     }
 
@@ -194,13 +200,13 @@ class FeeService
      */
     private function isDueThisMonth(string $frequency, Carbon $now): bool
     {
-        return match($frequency) {
-            'monthly'     => true,
-            'quarterly'   => in_array($now->month, [4, 7, 10, 1]),
+        return match ($frequency) {
+            'monthly' => true,
+            'quarterly' => in_array($now->month, [4, 7, 10, 1]),
             'half_yearly' => in_array($now->month, [4, 10]),
-            'yearly'      => $now->month === 4, // April = start of Indian academic year
-            'one_time'    => false, // Generated manually
-            default       => false,
+            'yearly' => $now->month === 4, // April = start of Indian academic year
+            'one_time' => false, // Generated manually
+            default => false,
         };
     }
 
@@ -209,13 +215,13 @@ class FeeService
      */
     public function getPeriodLabel(string $frequency, Carbon $now): string
     {
-        return match($frequency) {
-            'monthly'     => $now->format('F Y'),           // "April 2025"
-            'quarterly'   => 'Q' . ceil($now->month / 3) . ' ' . $now->year,
-            'half_yearly' => ($now->month <= 6 ? 'H1 ' : 'H2 ') . $now->year,
-            'yearly'      => $now->year . '-' . ($now->year + 1),
-            'one_time'    => 'One Time ' . $now->year,
-            default       => $now->format('F Y'),
+        return match ($frequency) {
+            'monthly' => $now->format('F Y'),           // "April 2025"
+            'quarterly' => 'Q'.ceil($now->month / 3).' '.$now->year,
+            'half_yearly' => ($now->month <= 6 ? 'H1 ' : 'H2 ').$now->year,
+            'yearly' => $now->year.'-'.($now->year + 1),
+            'one_time' => 'One Time '.$now->year,
+            default => $now->format('F Y'),
         };
     }
 
@@ -224,30 +230,30 @@ class FeeService
      */
     private function getPeriodDates(string $frequency, Carbon $now): array
     {
-        return match($frequency) {
+        return match ($frequency) {
             'monthly' => [
                 'start' => $now->copy()->startOfMonth(),
-                'end'   => $now->copy()->endOfMonth(),
+                'end' => $now->copy()->endOfMonth(),
             ],
             'quarterly' => [
                 'start' => $now->copy()->firstOfQuarter(),
-                'end'   => $now->copy()->lastOfQuarter(),
+                'end' => $now->copy()->lastOfQuarter(),
             ],
             'half_yearly' => [
                 'start' => $now->month <= 6
                     ? $now->copy()->month(1)->startOfMonth()
                     : $now->copy()->month(7)->startOfMonth(),
-                'end'   => $now->month <= 6
+                'end' => $now->month <= 6
                     ? $now->copy()->month(6)->endOfMonth()
                     : $now->copy()->month(12)->endOfMonth(),
             ],
             'yearly' => [
                 'start' => $now->copy()->month(4)->startOfMonth(),
-                'end'   => $now->copy()->addYear()->month(3)->endOfMonth(),
+                'end' => $now->copy()->addYear()->month(3)->endOfMonth(),
             ],
             default => [
                 'start' => $now->copy()->startOfMonth(),
-                'end'   => $now->copy()->endOfMonth(),
+                'end' => $now->copy()->endOfMonth(),
             ],
         };
     }

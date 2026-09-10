@@ -1,13 +1,13 @@
 <?php
 
+use App\Http\Controllers\pages\HomePage;
+use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuth;
+use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolLogoController;
 use App\Http\Controllers\SuperAdmin\SettingsController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\pages\HomePage;
-use App\Http\Controllers\SuperAdmin\DashboardController;
-use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuth;
-use App\Http\Controllers\SuperAdmin\SchoolController; 
 
 Route::get('/', [HomePage::class, 'index'])->name('home');
 
@@ -26,7 +26,6 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
         Route::delete('/schools/{tenant}/logo', [SchoolLogoController::class, 'removeLogo'])
             ->name('schools.logo.remove');
         Route::resource('schools', SchoolController::class);
-
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');

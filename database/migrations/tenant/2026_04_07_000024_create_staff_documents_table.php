@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('staff_documents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('staff_profile_id')
-                  ->constrained('staff_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('staff_profiles')
+                ->cascadeOnDelete();
 
             $table->enum('document_type', [
                 'aadhaar_card',

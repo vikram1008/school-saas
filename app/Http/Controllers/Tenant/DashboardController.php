@@ -13,55 +13,33 @@ class DashboardController extends Controller
         $user = Auth::guard('tenant')->user();
         $school = tenant();
 
-        // Live stats from tenant DB
-        $totalStudents = DB::connection('tenant')
+        // Consolidated live user stats from tenant DB in a single query
+        $sub30Days = now()->subDays(30);
+        $userStats = DB::connection('tenant')
             ->table('users')
-            ->where('role', 'student')
-            ->count();
+            ->selectRaw("
+                count(case when role = 'student' then 1 end) as total_students,
+                count(case when role = 'student' and is_active = 1 then 1 end) as active_students,
+                count(case when role in ('teacher', 'accountant', 'librarian', 'school_admin') then 1 end) as total_staff,
+                count(case when role in ('teacher', 'accountant', 'librarian', 'school_admin') and is_active = 1 then 1 end) as active_staff,
+                count(case when role = 'parent' then 1 end) as total_parents,
+                count(case when role = 'parent' and is_active = 1 then 1 end) as active_parents,
+                count(case when role = 'student' and created_at >= ? then 1 end) as recent_students,
+                count(case when role in ('teacher', 'accountant', 'librarian') and created_at >= ? then 1 end) as recent_staff
+            ", [$sub30Days, $sub30Days])
+            ->first();
 
-        $activeStudents = DB::connection('tenant')
-            ->table('users')
-            ->where('role', 'student')
-            ->where('is_active', true)
-            ->count();
+        $totalStudents = (int) ($userStats->total_students ?? 0);
+        $activeStudents = (int) ($userStats->active_students ?? 0);
+        $totalStaff = (int) ($userStats->total_staff ?? 0);
+        $activeStaff = (int) ($userStats->active_staff ?? 0);
+        $totalParents = (int) ($userStats->total_parents ?? 0);
+        $activeParents = (int) ($userStats->active_parents ?? 0);
+        $recentStudents = (int) ($userStats->recent_students ?? 0);
+        $recentStaff = (int) ($userStats->recent_staff ?? 0);
 
-        $totalStaff = DB::connection('tenant')
-            ->table('users')
-            ->whereIn('role', ['teacher', 'accountant', 'librarian', 'school_admin'])
-            ->count();
-
-        $activeStaff = DB::connection('tenant')
-            ->table('users')
-            ->whereIn('role', ['teacher', 'accountant', 'librarian', 'school_admin'])
-            ->where('is_active', true)
-            ->count();
-
-        $totalParents = DB::connection('tenant')
-            ->table('users')
-            ->where('role', 'parent')
-            ->count();
-
-        $activeParents = DB::connection('tenant')
-            ->table('users')
-            ->where('role', 'parent')
-            ->where('is_active', true)
-            ->count();
-
-        // Monthly billing estimate
-        $monthlyBill = $activeStudents * $school->per_student_rate;
-
-        // Recent users added (last 30 days)
-        $recentStudents = DB::connection('tenant')
-            ->table('users')
-            ->where('role', 'student')
-            ->where('created_at', '>=', now()->subDays(30))
-            ->count();
-
-        $recentStaff = DB::connection('tenant')
-            ->table('users')
-            ->whereIn('role', ['teacher', 'accountant', 'librarian'])
-            ->where('created_at', '>=', now()->subDays(30))
-            ->count();
+        // Monthly billing estimate based on per-student rate
+        $monthlyBill = $activeStudents * (float) ($school?->per_student_rate ?? 0);
 
         // Gender breakdown from student_profiles
         $genderStats = DB::connection('tenant')
@@ -74,7 +52,7 @@ class DashboardController extends Controller
 
         // Subscription info from central DB — use latestSubscription() so paid schools
         // still see their current billing cycle (activeSubscription filters out 'paid').
-        $subscription = $school->latestSubscription()->first();
+        $subscription = $school?->latestSubscription()?->first();
 
         // ── Additional dashboard data ──────────────────────────────
 

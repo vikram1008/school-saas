@@ -23,7 +23,7 @@ class ClassController extends Controller
                 ->get()
             : collect();
 
-        $years   = AcademicYear::orderBy('is_active', 'desc')->get();
+        $years = AcademicYear::orderBy('is_active', 'desc')->get();
         $teachers = TenantUser::whereIn('role', ['teacher', 'school_admin'])
             ->where('is_active', true)
             ->orderBy('name')
@@ -38,11 +38,11 @@ class ClassController extends Controller
     {
         $validated = $request->validate([
             'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'name'             => ['required', 'string', 'max:100'],
-            'has_sections'     => ['required', 'boolean'],
+            'name' => ['required', 'string', 'max:100'],
+            'has_sections' => ['required', 'boolean'],
             'class_teacher_id' => ['nullable', 'exists:users,id'],
-            'capacity'         => ['nullable', 'integer', 'min:1'],
-            'description'      => ['nullable', 'string', 'max:255'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:255'],
         ]);
 
         // Check duplicate name in same year
@@ -52,7 +52,7 @@ class ClassController extends Controller
 
         if ($exists) {
             return back()->withInput()->withErrors([
-                'name' => 'A class with this name already exists in the selected academic year.'
+                'name' => 'A class with this name already exists in the selected academic year.',
             ]);
         }
 
@@ -73,10 +73,10 @@ class ClassController extends Controller
     public function update(Request $request, SchoolClass $class)
     {
         $validated = $request->validate([
-            'name'             => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'class_teacher_id' => ['nullable', 'exists:users,id'],
-            'capacity'         => ['nullable', 'integer', 'min:1'],
-            'description'      => ['nullable', 'string', 'max:255'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($class->has_sections) {
@@ -94,7 +94,7 @@ class ClassController extends Controller
     {
         if ($class->students()->count() > 0) {
             return back()->withErrors([
-                'error' => 'Cannot delete a class that has students assigned.'
+                'error' => 'Cannot delete a class that has students assigned.',
             ]);
         }
 
@@ -109,9 +109,9 @@ class ClassController extends Controller
     public function storeSection(Request $request, SchoolClass $class)
     {
         $validated = $request->validate([
-            'name'             => ['required', 'string', 'max:10'],
+            'name' => ['required', 'string', 'max:10'],
             'class_teacher_id' => ['nullable', 'exists:users,id'],
-            'capacity'         => ['nullable', 'integer', 'min:1'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $exists = Section::where('class_id', $class->id)
@@ -120,12 +120,12 @@ class ClassController extends Controller
 
         if ($exists) {
             return back()->withErrors([
-                'name' => "Section \"{$validated['name']}\" already exists in {$class->name}."
+                'name' => "Section \"{$validated['name']}\" already exists in {$class->name}.",
             ]);
         }
 
         $validated['class_id'] = $class->id;
-        $validated['order']    = (Section::where('class_id', $class->id)->max('order') ?? 0) + 1;
+        $validated['order'] = (Section::where('class_id', $class->id)->max('order') ?? 0) + 1;
 
         Section::create($validated);
 
@@ -138,7 +138,7 @@ class ClassController extends Controller
     {
         if ($section->students()->count() > 0) {
             return back()->withErrors([
-                'error' => 'Cannot delete a section that has students assigned.'
+                'error' => 'Cannot delete a section that has students assigned.',
             ]);
         }
 
@@ -152,7 +152,7 @@ class ClassController extends Controller
     public function reorder(Request $request)
     {
         $request->validate([
-            'orders'   => ['required', 'array'],
+            'orders' => ['required', 'array'],
             'orders.*' => ['integer'],
         ]);
 

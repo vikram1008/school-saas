@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Exports\AttendanceReportExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -10,17 +12,13 @@ use App\Models\StaffAttendance;
 use App\Models\StaffProfile;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AttendanceReportController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     // Monthly student attendance report
     public function studentMonthly(Request $request)
@@ -202,5 +200,21 @@ class AttendanceReportController extends Controller
         return view('tenant.attendance.reports.staff-monthly', compact(
             'reportData', 'month', 'year', 'workingDays', 'months'
         ));
+    }
+
+    public function exportDaily(Request $request)
+    {
+        $this->tenantUser()->authorizePermission('can_view_attendance_reports');
+
+        $filename = 'attendance_report_'.($request->date ?? today()->toDateString()).'.xlsx';
+
+        return Excel::download(
+            new AttendanceReportExport(
+                $request->date ?? today()->toDateString(),
+                $request->class_id,
+                $request->section_id
+            ),
+            $filename
+        );
     }
 }

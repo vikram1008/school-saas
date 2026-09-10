@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StudentDocument extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'student_documents';
+
+    protected $table = 'student_documents';
 
     protected $fillable = [
         'student_profile_id',
@@ -26,16 +27,16 @@ class StudentDocument extends Model
     public static function typeLabels(): array
     {
         return [
-            'birth_certificate'      => 'Birth Certificate / जन्म प्रमाण पत्र',
-            'transfer_certificate'   => 'Transfer Certificate (TC) / स्थानांतरण प्रमाण पत्र',
-            'marksheet'              => 'Previous Marksheet / पिछली अंकतालिका',
-            'aadhaar_card'           => 'Aadhaar Card / आधार कार्ड',
-            'jan_aadhaar_card'       => 'Jan Aadhaar Card / जन आधार कार्ड',
-            'caste_certificate'      => 'Caste Certificate / जाति प्रमाण पत्र',
-            'income_certificate'     => 'Income Certificate / आय प्रमाण पत्र',
-            'bpl_card'               => 'BPL Card / बीपीएल कार्ड',
+            'birth_certificate' => 'Birth Certificate / जन्म प्रमाण पत्र',
+            'transfer_certificate' => 'Transfer Certificate (TC) / स्थानांतरण प्रमाण पत्र',
+            'marksheet' => 'Previous Marksheet / पिछली अंकतालिका',
+            'aadhaar_card' => 'Aadhaar Card / आधार कार्ड',
+            'jan_aadhaar_card' => 'Jan Aadhaar Card / जन आधार कार्ड',
+            'caste_certificate' => 'Caste Certificate / जाति प्रमाण पत्र',
+            'income_certificate' => 'Income Certificate / आय प्रमाण पत्र',
+            'bpl_card' => 'BPL Card / बीपीएल कार्ड',
             'disability_certificate' => 'Disability Certificate / विकलांगता प्रमाण पत्र',
-            'other'                  => 'Other / अन्य',
+            'other' => 'Other / अन्य',
         ];
     }
 

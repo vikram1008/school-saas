@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StudentFeeOverride extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'student_fee_overrides';
+
+    protected $table = 'student_fee_overrides';
 
     protected $fillable = [
         'student_profile_id',

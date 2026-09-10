@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Stancl\Tenancy\Facades\Tenancy;
 
 class SchoolHomeController extends Controller
 {
@@ -19,22 +19,22 @@ class SchoolHomeController extends Controller
         $tenant = tenant();
 
         // Pull school meta from tenants table custom columns
-        $schoolName        = $tenant->school_name        ?? $tenant->school_name_hi ?? config('app.name');
-        $established       = $tenant->established_year   ?? null;
-        $board             = $tenant->board_affiliation   ?? 'CBSE';
-        $address           = $tenant->address            ?? null;
-        $phone             = $tenant->phone              ?? null;
-        $email             = $tenant->email              ?? null;
-        $principalPhone    = $tenant->principal_phone    ?? null;
+        $schoolName = $tenant->school_name ?? $tenant->school_name_hi ?? config('app.name');
+        $established = $tenant->established_year ?? null;
+        $board = $tenant->board_affiliation ?? 'CBSE';
+        $address = $tenant->address ?? null;
+        $phone = $tenant->phone ?? null;
+        $email = $tenant->email ?? null;
+        $principalPhone = $tenant->principal_phone ?? null;
 
         // Live counts from tenant DB
         try {
-            $totalStudents = \App\Models\TenantUser::where('role', 'student')->count();
-            $totalStaff    = \App\Models\TenantUser::where('role', '!=', 'student')->count();
+            $totalStudents = TenantUser::where('role', 'student')->count();
+            $totalStaff = TenantUser::where('role', '!=', 'student')->count();
         } catch (\Throwable $e) {
-            Log::error('SchoolHome: count query failed — ' . $e->getMessage());
+            Log::error('SchoolHome: count query failed — '.$e->getMessage());
             $totalStudents = null;
-            $totalStaff    = null;
+            $totalStaff = null;
         }
 
         // Years of excellence
@@ -62,9 +62,9 @@ class SchoolHomeController extends Controller
     public function contact(Request $request)
     {
         $validated = $request->validate([
-            'name'    => ['required', 'string', 'max:100'],
-            'phone'   => ['required', 'string', 'max:20'],
-            'email'   => ['nullable', 'email', 'max:150'],
+            'name' => ['required', 'string', 'max:100'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:150'],
             'subject' => ['required', 'string', 'max:100'],
             'message' => ['required', 'string', 'max:1000'],
         ]);

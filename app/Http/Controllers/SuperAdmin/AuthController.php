@@ -13,6 +13,7 @@ class AuthController extends Controller
         if (Auth::check() && Auth::user()->hasRole('Super Admin')) {
             return redirect()->route('superadmin.dashboard');
         }
+
         return view('superadmin.auth.login');
     }
 
@@ -25,7 +26,7 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            
+
             // STRICT CHECK: Is this user a SaaS Super Admin?
             if (Auth::user()->hasRole('Super Admin')) {
                 return redirect()->intended(route('superadmin.dashboard'));
@@ -33,6 +34,7 @@ class AuthController extends Controller
 
             // Agar koi aur role wala (ya bina role wala) login kare toh kick out
             Auth::logout();
+
             return back()->withErrors([
                 'email' => 'Access Denied: You are not authorized for HQ Access.',
             ]);
@@ -48,7 +50,7 @@ class AuthController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        
+
         return redirect()->route('superadmin.login');
     }
 }

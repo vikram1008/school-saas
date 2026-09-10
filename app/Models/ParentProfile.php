@@ -10,7 +10,8 @@ class ParentProfile extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'parent_profiles';
+
+    protected $table = 'parent_profiles';
 
     protected $fillable = [
         'user_id',
@@ -52,13 +53,13 @@ class ParentProfile extends Model
 
     public function getFullNameAttribute(): string
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return $this->first_name.' '.$this->last_name;
     }
 
     public function getFullNameHiAttribute(): string
     {
         return ($this->first_name_hi ?? $this->first_name)
-             . ' '
-             . ($this->last_name_hi ?? $this->last_name);
+             .' '
+             .($this->last_name_hi ?? $this->last_name);
     }
 }

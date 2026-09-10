@@ -7,6 +7,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    $this->artisan('migrate', [
+        '--path' => 'database/migrations/tenant',
+        '--database' => 'tenant',
+    ]);
+});
+
 // ── Helpers ─────────────────────────────────────────────────────────
 
 function makeLeaveType(array $attrs = []): LeaveType
@@ -33,10 +40,12 @@ test('leave type can be created and has expected columns', function () {
 });
 
 test('leave type scope active only returns active types', function () {
+    $initialCount = LeaveType::active()->count();
+
     makeLeaveType(['is_active' => true]);
     makeLeaveType(['is_active' => false]);
 
-    expect(LeaveType::active()->count())->toBe(1);
+    expect(LeaveType::active()->count())->toBe($initialCount + 1);
 });
 
 // ── LeaveApplication computeDays ─────────────────────────────────────

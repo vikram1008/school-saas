@@ -11,15 +11,15 @@ return new class extends Migration
         Schema::create('timetable_entries', function (Blueprint $table) {
             $table->id();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->constrained('sections')
-                  ->nullOnDelete();
+                ->nullable()
+                ->constrained('sections')
+                ->nullOnDelete();
 
             $table->unsignedInteger('day_of_week');    // 1=Mon...6=Sat
             $table->unsignedInteger('period_number');
@@ -28,9 +28,9 @@ return new class extends Migration
             $table->string('subject_name_hi')->nullable();
 
             $table->foreignId('teacher_id')
-                  ->nullable()
-                  ->constrained('staff_profiles')
-                  ->nullOnDelete();
+                ->nullable()
+                ->constrained('staff_profiles')
+                ->nullOnDelete();
 
             $table->string('room_number')->nullable();
             $table->timestamps();

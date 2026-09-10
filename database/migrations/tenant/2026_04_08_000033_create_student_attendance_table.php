@@ -11,18 +11,18 @@ return new class extends Migration
         Schema::create('student_attendance', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->constrained('sections')
-                  ->nullOnDelete();
+                ->nullable()
+                ->constrained('sections')
+                ->nullOnDelete();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
 
             $table->date('date');
             $table->enum('status', [
@@ -40,9 +40,9 @@ return new class extends Migration
 
             // For subject-wise
             $table->foreignId('period_id')
-                  ->nullable()
-                  ->constrained('attendance_periods')
-                  ->nullOnDelete();
+                ->nullable()
+                ->constrained('attendance_periods')
+                ->nullOnDelete();
             $table->string('subject_name')->nullable();
 
             $table->unsignedBigInteger('marked_by');

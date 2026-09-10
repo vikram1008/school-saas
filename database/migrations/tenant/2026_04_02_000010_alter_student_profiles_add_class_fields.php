@@ -13,22 +13,22 @@ return new class extends Migration
             $table->dropColumn(['class', 'section']);
 
             $table->foreignId('academic_year_id')
-                  ->nullable()
-                  ->after('admission_year')
-                  ->constrained('academic_years')
-                  ->nullOnDelete();
+                ->nullable()
+                ->after('admission_year')
+                ->constrained('academic_years')
+                ->nullOnDelete();
 
             $table->foreignId('class_id')
-                  ->nullable()
-                  ->after('academic_year_id')
-                  ->constrained('classes')
-                  ->nullOnDelete();
+                ->nullable()
+                ->after('academic_year_id')
+                ->constrained('classes')
+                ->nullOnDelete();
 
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->after('class_id')
-                  ->constrained('sections')
-                  ->nullOnDelete();
+                ->nullable()
+                ->after('class_id')
+                ->constrained('sections')
+                ->nullOnDelete();
         });
     }
 

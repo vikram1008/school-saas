@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('staff_permissions', function (Blueprint $table) {
-            $table->boolean('can_approve_student_leave')->default(false)->after('can_manage_library');
-        });
+        if (! Schema::hasColumn('staff_permissions', 'can_approve_student_leave')) {
+            Schema::table('staff_permissions', function (Blueprint $table) {
+                $table->boolean('can_approve_student_leave')->default(false)->after('can_manage_library');
+            });
+        }
     }
 
     public function down(): void

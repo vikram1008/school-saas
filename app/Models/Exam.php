@@ -10,7 +10,8 @@ class Exam extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'exams';
+
+    protected $table = 'exams';
 
     protected $fillable = [
         'academic_year_id', 'name', 'name_hi',
@@ -19,8 +20,8 @@ class Exam extends Model
     ];
 
     protected $casts = [
-        'start_date'   => 'date',
-        'end_date'     => 'date',
+        'start_date' => 'date',
+        'end_date' => 'date',
         'is_published' => 'boolean',
     ];
 
@@ -42,24 +43,24 @@ class Exam extends Model
     public static function typeLabels(): array
     {
         return [
-            'unit_test'   => 'Unit Test / इकाई परीक्षा',
+            'unit_test' => 'Unit Test / इकाई परीक्षा',
             'half_yearly' => 'Half Yearly / अर्द्धवार्षिक',
-            'annual'      => 'Annual / वार्षिक',
-            'quarterly'   => 'Quarterly / त्रैमासिक',
-            'pre_board'   => 'Pre Board / प्री बोर्ड',
-            'other'       => 'Other / अन्य',
+            'annual' => 'Annual / वार्षिक',
+            'quarterly' => 'Quarterly / त्रैमासिक',
+            'pre_board' => 'Pre Board / प्री बोर्ड',
+            'other' => 'Other / अन्य',
         ];
     }
 
     public static function typeColors(): array
     {
         return [
-            'unit_test'   => 'info',
+            'unit_test' => 'info',
             'half_yearly' => 'warning',
-            'annual'      => 'primary',
-            'quarterly'   => 'success',
-            'pre_board'   => 'danger',
-            'other'       => 'secondary',
+            'annual' => 'primary',
+            'quarterly' => 'success',
+            'pre_board' => 'danger',
+            'other' => 'secondary',
         ];
     }
 }

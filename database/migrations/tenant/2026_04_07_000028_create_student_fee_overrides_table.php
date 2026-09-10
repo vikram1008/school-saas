@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('student_fee_overrides', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
             $table->foreignId('fee_head_id')
-                  ->constrained('fee_heads')
-                  ->cascadeOnDelete();
+                ->constrained('fee_heads')
+                ->cascadeOnDelete();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
             $table->decimal('amount', 10, 2);
             $table->string('reason')->nullable();
             $table->timestamps();

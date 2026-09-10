@@ -5,15 +5,23 @@
 @section('content')
     <div class="container-xxl flex-grow-1 container-p-y">
 
-        <div class="d-flex align-items-center mb-4">
-            <a href="{{ route('tenant.results.exams.index') }}" class="btn btn-icon btn-outline-secondary me-3">
-                <i class="icon-base ti tabler-arrow-left"></i>
-            </a>
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div class="d-flex align-items-center">
+                <a href="{{ route('tenant.results.exams.index') }}" class="btn btn-icon btn-outline-secondary me-3">
+                    <i class="icon-base ti tabler-arrow-left"></i>
+                </a>
+                <div>
+                    <h4 class="fw-bold mb-0">{{ $exam->name }} — Subjects</h4>
+                    <p class="text-muted small mb-0">
+                        Define subjects and max marks per class for this exam.
+                    </p>
+                </div>
+            </div>
             <div>
-                <h4 class="fw-bold mb-0">{{ $exam->name }} — Subjects</h4>
-                <p class="text-muted small mb-0">
-                    Define subjects and max marks per class for this exam.
-                </p>
+                <a href="{{ route('tenant.results.exams.export-marks', $exam) }}" class="btn btn-outline-success">
+                    <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
+                    Export Marks
+                </a>
             </div>
         </div>
 

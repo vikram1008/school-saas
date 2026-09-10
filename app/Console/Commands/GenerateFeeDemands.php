@@ -8,12 +8,13 @@ use Illuminate\Console\Command;
 
 class GenerateFeeDemands extends Command
 {
-    protected $signature   = 'fees:generate-demands';
+    protected $signature = 'fees:generate-demands';
+
     protected $description = 'Generate monthly fee demands for all active students in all tenant DBs.';
 
     public function handle(FeeService $feeService): void
     {
-        $this->info('Generating fee demands — ' . now()->toDateString());
+        $this->info('Generating fee demands — '.now()->toDateString());
 
         $tenants = Tenant::where('is_active', true)->get();
 

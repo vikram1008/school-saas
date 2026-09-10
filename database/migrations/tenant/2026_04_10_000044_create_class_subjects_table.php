@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('class_subjects', function (Blueprint $table) {
             $table->id();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
             $table->string('subject_name');
             $table->string('subject_name_hi')->nullable();
             $table->unsignedBigInteger('teacher_id')->nullable(); // staff_profile_id

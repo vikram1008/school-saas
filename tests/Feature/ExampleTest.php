@@ -1,7 +1,7 @@
 <?php
 
-test('the application returns a successful response', function () {
-    $response = $this->get('/');
+test('the superadmin login page is accessible', function () {
+    $response = $this->get('/superadmin/login');
 
     $response->assertStatus(200);
 });

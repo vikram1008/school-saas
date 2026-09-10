@@ -13,6 +13,7 @@ use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -189,13 +190,14 @@ class StaffController extends Controller
 
             return redirect()
                 ->route('tenant.staff.show', $staff)
-                ->with('success', "Staff \"{$staff->full_name}\" added! Login: {$user->email} / Password: {$request->employee_code}");
+                ->with('success', "Staff \"{$staff->full_name}\" added successfully! Account login has been created for {$user->email}.");
 
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Staff save error: '.$e->getMessage(), ['exception' => $e]);
 
             return back()->withInput()->withErrors([
-                'error' => 'Failed to save: '.$e->getMessage(),
+                'error' => 'An error occurred while saving staff details. Please check the inputs and try again.',
             ]);
         }
     }
@@ -309,9 +311,10 @@ class StaffController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Staff update error: '.$e->getMessage(), ['exception' => $e]);
 
             return back()->withInput()->withErrors([
-                'error' => 'Failed to update: '.$e->getMessage(),
+                'error' => 'An error occurred while updating staff details. Please try again.',
             ]);
         }
     }
@@ -379,6 +382,8 @@ class StaffController extends Controller
         if ($staffType === 'administrative') {
             return match ($designation) {
                 'principal', 'vice_principal' => 'school_admin',
+                'receptionist' => 'receptionist',
+                'librarian' => 'librarian',
                 default => 'teacher',
             };
         }

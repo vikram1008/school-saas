@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class TimetableEntry extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'timetable_entries';
+
+    protected $table = 'timetable_entries';
 
     protected $fillable = [
         'academic_year_id', 'class_id', 'section_id',

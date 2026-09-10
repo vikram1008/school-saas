@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StaffDocument extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'staff_documents';
+
+    protected $table = 'staff_documents';
 
     protected $fillable = [
         'staff_profile_id',
@@ -25,15 +26,15 @@ class StaffDocument extends Model
     public static function typeLabels(): array
     {
         return [
-            'aadhaar_card'           => 'Aadhaar Card / आधार कार्ड',
-            'pan_card'               => 'PAN Card / पैन कार्ड',
-            'degree_certificate'     => 'Degree Certificate / डिग्री प्रमाण पत्र',
-            'marksheet'              => 'Marksheet / अंकतालिका',
+            'aadhaar_card' => 'Aadhaar Card / आधार कार्ड',
+            'pan_card' => 'PAN Card / पैन कार्ड',
+            'degree_certificate' => 'Degree Certificate / डिग्री प्रमाण पत्र',
+            'marksheet' => 'Marksheet / अंकतालिका',
             'experience_certificate' => 'Experience Certificate / अनुभव प्रमाण पत्र',
-            'appointment_letter'     => 'Appointment Letter / नियुक्ति पत्र',
-            'caste_certificate'      => 'Caste Certificate / जाति प्रमाण पत्र',
+            'appointment_letter' => 'Appointment Letter / नियुक्ति पत्र',
+            'caste_certificate' => 'Caste Certificate / जाति प्रमाण पत्र',
             'disability_certificate' => 'Disability Certificate / विकलांगता प्रमाण पत्र',
-            'other'                  => 'Other / अन्य',
+            'other' => 'Other / अन्य',
         ];
     }
 

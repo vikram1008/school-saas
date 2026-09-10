@@ -67,7 +67,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           {{-- ════════════════════════════════ --}}
           {{--   SCHOOL ADMIN MENU             --}}
           {{-- ════════════════════════════════ --}}
-          @if(Auth::guard('tenant')->user()?->isSchoolAdmin())
+          @if(auth('tenant')->user()?->isSchoolAdmin())
 
             {{-- ── 1. DAILY OPERATIONS (highest priority) ── --}}
             <li class="menu-header small text-uppercase">
@@ -127,11 +127,28 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <span class="menu-header-text">People / लोग</span>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.students.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.students.index') }}" class="menu-link">
+            <li class="menu-item {{ request()->routeIs('tenant.students.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon icon-base ti tabler-users"></i>
                 <div>Students / छात्र</div>
               </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit', 'tenant.students.create') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.students.index') }}" class="menu-link">
+                    <div>All Students / सभी छात्र</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.students.promotion') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.students.promotion') }}" class="menu-link">
+                    <div>Promotion / पदोन्नति</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.students.tc.*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.students.tc.index') }}" class="menu-link">
+                    <div>Transfer Certificates (TC)</div>
+                  </a>
+                </li>
+              </ul>
             </li>
 
             <li class="menu-item {{ request()->routeIs('tenant.staff.*') ? 'active' : '' }}">
@@ -243,6 +260,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.fees.overrides.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.overrides.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-percentage"></i>
+                <div>Fee Concessions / छूट</div>
+              </a>
+            </li>
+
             {{-- ── 7. ACADEMIC SETUP ── --}}
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Academic Setup</span>
@@ -301,14 +325,21 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.activity-logs.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.activity-logs.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-history"></i>
+                <div>Audit Logs</div>
+              </a>
+            </li>
+
           @endif
           {{-- /isSchoolAdmin --}}
 
           {{-- ════════════════════════════════ --}}
           {{--   STAFF MENU (teacher/accountant/librarian) --}}
           {{-- ════════════════════════════════ --}}
-          @if(Auth::guard('tenant')->user()?->isStaff())
-            @php $staffUser = Auth::guard('tenant')->user(); $sp = $staffUser->resolvedPermissions(); @endphp
+          @if(auth('tenant')->user()?->isStaff())
+            @php $staffUser = auth('tenant')->user(); $sp = $staffUser->resolvedPermissions(); @endphp
 
             {{-- ── DAILY OPERATIONS ── --}}
             <li class="menu-header small text-uppercase">
@@ -492,7 +523,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           {{-- ════════════════════════════════ --}}
           {{--   PARENT PORTAL MENU            --}}
           {{-- ════════════════════════════════ --}}
-          @if(Auth::guard('tenant')->user()?->isParent())
+          @if(auth('tenant')->user()?->isParent())
 
             <li class="menu-item {{ request()->routeIs('tenant.parent-portal.dashboard') ? 'active' : '' }}">
               <a href="{{ route('tenant.parent-portal.dashboard') }}" class="menu-link">
@@ -516,8 +547,68 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            {{-- Results per child --}}
+            @foreach(auth('tenant')->user()?->parentProfile?->students ?? [] as $__child)
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.results') && request()->segment(3) == $__child->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.results', $__child->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-certificate"></i>
+                  <div>{{ $__child->first_name }}'s Results</div>
+                </a>
+              </li>
+            @endforeach
+
           @endif
           {{-- /isParent --}}
+
+          {{-- ════════════════════════════════ --}}
+          {{--   STUDENT PORTAL MENU           --}}
+          {{-- ════════════════════════════════ --}}
+          @if(auth('tenant')->user()?->isStudent())
+
+            <li class="menu-item {{ request()->routeIs('tenant.student-portal.dashboard') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student-portal.dashboard') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-home"></i>
+                <div>My Dashboard</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.student-portal.attendance') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student-portal.attendance') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-check"></i>
+                <div>Attendance</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.student-portal.fees') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student-portal.fees') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-receipt"></i>
+                <div>Fee Demands & Receipts</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.student-portal.timetable') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student-portal.timetable') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-time"></i>
+                <div>Timetable</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.student.results') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.results') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-certificate"></i>
+                <div>My Results</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.leave.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
+                <div>Leave Applications</div>
+              </a>
+            </li>
+
+          @endif
+          {{-- /isStudent --}}
 
         </ul>
       </aside>
@@ -554,7 +645,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 
               {{-- Notification Bell --}}
               @php
-                $unreadNotifications = Auth::guard('tenant')->user()?->unreadNotifications ?? collect();
+                $unreadNotifications = auth('tenant')->user()?->unreadNotifications ?? collect();
                 $unreadCount = $unreadNotifications->count();
               @endphp
               <li class="nav-item navbar-dropdown dropdown me-1">
@@ -612,7 +703,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                    data-bs-toggle="dropdown">
                   <div class="avatar avatar-online">
                     <span class="avatar-initial rounded-circle bg-label-primary">
-                      {{ strtoupper(substr(Auth::guard('tenant')->user()?->name ?? 'U', 0, 1)) }}
+                      {{ strtoupper(substr(auth('tenant')->user()?->name ?? 'U', 0, 1)) }}
                     </span>
                   </div>
                 </a>
@@ -623,16 +714,16 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                         <div class="flex-shrink-0 me-2">
                           <div class="avatar">
                             <span class="avatar-initial rounded-circle bg-label-primary">
-                              {{ strtoupper(substr(Auth::guard('tenant')->user()?->name ?? 'U', 0, 1)) }}
+                              {{ strtoupper(substr(auth('tenant')->user()?->name ?? 'U', 0, 1)) }}
                             </span>
                           </div>
                         </div>
                         <div class="flex-grow-1">
                           <small class="fw-semibold d-block">
-                            {{ Auth::guard('tenant')->user()?->name }}
+                            {{ auth('tenant')->user()?->name }}
                           </small>
                           <small class="text-muted">
-                            {{ ucfirst(str_replace('_', ' ', Auth::guard('tenant')->user()?->role ?? '')) }}
+                            {{ ucfirst(str_replace('_', ' ', auth('tenant')->user()?->role ?? '')) }}
                           </small>
                         </div>
                       </div>
@@ -673,4 +764,39 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 @push('scripts')
   @vite(['resources/assets/js/hindi-autofill.js'])
   @vite(['resources/assets/js/swal-confirms.js'])
+  {{-- Global double-submit guard --}}
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Prevent double-submissions on any form that does not have
+       * data-no-loading="true" set explicitly.
+       */
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (form.dataset.noLoading === 'true') { return; }
+
+        var btn = form.querySelector('[type="submit"]:not([data-no-loading="true"])');
+        if (!btn || btn.disabled) { return; }
+
+        // Capture original content before mutation
+        var originalHtml = btn.innerHTML;
+        var originalWidth = btn.offsetWidth;
+
+        btn.disabled = true;
+        btn.style.minWidth = originalWidth + 'px';
+        btn.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>' +
+          'Please wait…';
+
+        // Safety net: re-enable after 15 s in case the page doesn't navigate
+        setTimeout(function () {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          btn.style.minWidth = '';
+        }, 15000);
+      });
+    })();
+  </script>
 @endpush

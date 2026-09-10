@@ -15,7 +15,7 @@ return new class extends Migration
             $table->text('address')->nullable()->after('phone');
             $table->string('logo')->nullable()->after('address');
             $table->enum('plan', ['basic', 'pro', 'enterprise'])
-                  ->default('basic')->after('logo');
+                ->default('basic')->after('logo');
             $table->boolean('is_active')->default(true)->after('plan');
         });
     }
@@ -25,7 +25,7 @@ return new class extends Migration
         Schema::table('tenants', function (Blueprint $table) {
             $table->dropColumn([
                 'school_name', 'email', 'phone',
-                'address', 'logo', 'plan', 'is_active'
+                'address', 'logo', 'plan', 'is_active',
             ]);
         });
     }

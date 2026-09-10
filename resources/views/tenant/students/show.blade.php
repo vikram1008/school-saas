@@ -213,7 +213,12 @@
                             <i class="icon-base ti tabler-refresh me-1"></i>
                             Change Status
                         </button>
-                        @if(Auth::guard('tenant')->user()->isSchoolAdmin())
+                        @if(auth('tenant')->user()?->isSchoolAdmin())
+                        <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}"
+                           class="btn btn-outline-primary">
+                            <i class="icon-base ti tabler-certificate me-1"></i>
+                            Issue TC / स्थानांतरण प्रमाण पत्र
+                        </a>
                         <button type="button"
                                 class="btn btn-outline-info"
                                 data-bs-toggle="modal"

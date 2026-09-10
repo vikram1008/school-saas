@@ -1,5 +1,8 @@
 <?php
 
+use App\Helpers\Helpers;
+use Illuminate\Support\Facades\Facade;
+
 return [
 
     /*
@@ -123,11 +126,10 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
-    'aliases' => [
-        // Other aliases...
-        'Helper' => App\Helpers\Helpers::class,
-        'Str' => Illuminate\Support\Str::class,
-    ],
+    'aliases' => Facade::defaultAliases()->merge([
+        'Carbon' => Carbon\Carbon::class,
+        'Helper' => Helpers::class,
+    ])->toArray(),
 
     'asset_url' => env('ASSET_URL', null),
 

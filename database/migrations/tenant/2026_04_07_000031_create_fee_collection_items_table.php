@@ -11,11 +11,11 @@ return new class extends Migration
         Schema::create('fee_collection_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('fee_collection_id')
-                  ->constrained('fee_collections')
-                  ->cascadeOnDelete();
+                ->constrained('fee_collections')
+                ->cascadeOnDelete();
             $table->foreignId('fee_demand_id')
-                  ->constrained('fee_demands')
-                  ->cascadeOnDelete();
+                ->constrained('fee_demands')
+                ->cascadeOnDelete();
             $table->decimal('amount_paid', 10, 2);
             $table->timestamps();
         });

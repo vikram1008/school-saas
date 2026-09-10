@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('student_family_details', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->unique()
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->unique()
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
 
             // Father
             $table->string('father_name')->nullable();

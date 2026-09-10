@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class SectionSubjectTeacher extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'section_subject_teachers';
+
+    protected $table = 'section_subject_teachers';
 
     protected $fillable = [
         'class_id',

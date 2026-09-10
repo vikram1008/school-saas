@@ -36,6 +36,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'receipt_footer_note', 'receipt_footer_note_hi',
         'principal_name', 'principal_name_hi',
         'principal_signature',
+        'timezone', 'date_format', 'currency_symbol', 'currency_code',
     ];
 
     // ── Billing / Status fields (super admin only) ─────────────────────────
@@ -63,6 +64,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'receipt_footer_note', 'receipt_footer_note_hi',
         'principal_name', 'principal_name_hi',
         'principal_signature',
+        'timezone', 'date_format', 'currency_symbol', 'currency_code',
         // Billing / Status
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at',
@@ -135,6 +137,26 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         }
 
         return null;
+    }
+
+    public function getTimezoneAttribute(?string $value): string
+    {
+        return $value ?: config('app.timezone', 'Asia/Kolkata');
+    }
+
+    public function getDateFormatAttribute(?string $value): string
+    {
+        return $value ?: 'd/m/Y';
+    }
+
+    public function getCurrencySymbolAttribute(?string $value): string
+    {
+        return $value ?: '₹';
+    }
+
+    public function getCurrencyCodeAttribute(?string $value): string
+    {
+        return $value ?: 'INR';
     }
 
     /**

@@ -10,7 +10,8 @@ class FeeHead extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'fee_heads';
+
+    protected $table = 'fee_heads';
 
     protected $fillable = [
         'name', 'name_hi',
@@ -20,7 +21,7 @@ class FeeHead extends Model
     ];
 
     protected $casts = [
-        'is_active'   => 'boolean',
+        'is_active' => 'boolean',
         'is_optional' => 'boolean',
     ];
 
@@ -37,11 +38,11 @@ class FeeHead extends Model
     public static function frequencyLabels(): array
     {
         return [
-            'monthly'     => 'Monthly / मासिक',
-            'quarterly'   => 'Quarterly / त्रैमासिक',
+            'monthly' => 'Monthly / मासिक',
+            'quarterly' => 'Quarterly / त्रैमासिक',
             'half_yearly' => 'Half-Yearly / अर्धवार्षिक',
-            'yearly'      => 'Yearly / वार्षिक',
-            'one_time'    => 'One Time / एकमुश्त',
+            'yearly' => 'Yearly / वार्षिक',
+            'one_time' => 'One Time / एकमुश्त',
         ];
     }
 }

@@ -52,6 +52,14 @@
                 Import / आयात
             </button>
 
+            {{-- Promote Students --}}
+            @if(auth('tenant')->user()?->isSchoolAdmin())
+            <a href="{{ route('tenant.students.promotion') }}" class="btn btn-outline-warning">
+                <i class="icon-base ti tabler-arrow-ramp-right me-1"></i>
+                Promote / पदोन्नति
+            </a>
+            @endif
+
             {{-- Add Student --}}
             <a href="{{ route('tenant.students.create') }}" class="btn btn-primary">
                 <i class="icon-base ti tabler-plus me-1"></i>

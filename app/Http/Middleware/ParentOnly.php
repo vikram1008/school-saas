@@ -12,7 +12,7 @@ class ParentOnly
     {
         $user = Auth::guard('tenant')->user();
 
-        if (!$user || !$user->isParent()) {
+        if (! $user || ! $user->isParent()) {
             abort(403, 'This area is for parents only.');
         }
 

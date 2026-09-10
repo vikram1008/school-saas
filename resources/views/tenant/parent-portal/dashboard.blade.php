@@ -78,6 +78,20 @@
                         </div>
                     </div>
 
+                    {{-- Results --}}
+                    <div class="col-sm-4">
+                        <div class="border rounded p-3 text-center h-100">
+                            <i class="icon-base ti tabler-certificate mb-2"
+                               style="font-size:2rem; color:#7367f0;"></i>
+                            <h6 class="fw-bold mb-1">Exam Results</h6>
+                            <p class="text-muted small mb-3">परीक्षा परिणाम देखें</p>
+                            <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
+                               class="btn btn-sm btn-outline-primary w-100">
+                                View Results
+                            </a>
+                        </div>
+                    </div>
+
                     {{-- Quick Info --}}
                     <div class="col-sm-4">
                         <div class="border rounded p-3 h-100">

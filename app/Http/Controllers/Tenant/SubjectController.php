@@ -29,7 +29,7 @@ class SubjectController extends Controller
             ->get();
 
         $activeYear = AcademicYear::active();
-        $classes    = $activeYear
+        $classes = $activeYear
             ? SchoolClass::with('subjects')
                 ->where('academic_year_id', $activeYear->id)
                 ->orderBy('order')
@@ -52,28 +52,28 @@ class SubjectController extends Controller
 
         if (empty($classIds)) {
             return back()->withErrors(['class_ids' => 'Select at least one class.'])
-                         ->withInput();
+                ->withInput();
         }
 
         foreach ($classIds as $classId) {
             ClassSubject::firstOrCreate(
                 [
-                    'class_id'     => $classId,
+                    'class_id' => $classId,
                     'subject_name' => $request->subject_name,
                 ],
                 [
-                    'subject_name_hi'  => $request->subject_name_hi,
+                    'subject_name_hi' => $request->subject_name_hi,
                     'periods_per_week' => $request->periods_per_week ?? 5,
-                    'sort_order'       => ClassSubject::where('class_id', $classId)
-                                            ->max('sort_order') + 1,
-                    'is_active'        => true,
+                    'sort_order' => ClassSubject::where('class_id', $classId)
+                        ->max('sort_order') + 1,
+                    'is_active' => true,
                 ]
             );
         }
 
         return redirect()
             ->route('tenant.subjects.index')
-            ->with('success', "\"{$request->subject_name}\" added to " . count($classIds) . " class(es).");
+            ->with('success', "\"{$request->subject_name}\" added to ".count($classIds).' class(es).');
     }
 
     public function update(Request $request, ClassSubject $subject)
@@ -83,10 +83,10 @@ class SubjectController extends Controller
         ]);
 
         $subject->update([
-            'subject_name'    => $request->subject_name,
+            'subject_name' => $request->subject_name,
             'subject_name_hi' => $request->subject_name_hi,
-            'periods_per_week'=> $request->periods_per_week ?? $subject->periods_per_week,
-            'is_active'       => $request->boolean('is_active'),
+            'periods_per_week' => $request->periods_per_week ?? $subject->periods_per_week,
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         return redirect()
@@ -97,6 +97,7 @@ class SubjectController extends Controller
     public function destroy(ClassSubject $subject)
     {
         $subject->delete();
+
         return redirect()
             ->route('tenant.subjects.index')
             ->with('success', 'Subject removed from class.');
@@ -107,12 +108,12 @@ class SubjectController extends Controller
     public function assign(Request $request)
     {
         $activeYear = AcademicYear::active();
-        $classes    = $activeYear
+        $classes = $activeYear
             ? SchoolClass::where('academic_year_id', $activeYear->id)
                 ->orderBy('order')->get()
             : collect();
 
-        $classId   = $request->class_id;
+        $classId = $request->class_id;
         $sectionId = $request->section_id;
 
         $sections = $classId
@@ -147,28 +148,28 @@ class SubjectController extends Controller
     public function saveAssign(Request $request)
     {
         $request->validate([
-            'class_id'     => ['required', 'exists:classes,id'],
+            'class_id' => ['required', 'exists:classes,id'],
             'subject_name' => ['required', 'string', 'max:100'],
         ]);
 
         $subject = ClassSubject::updateOrCreate(
             [
-                'class_id'     => $request->class_id,
+                'class_id' => $request->class_id,
                 'subject_name' => $request->subject_name,
             ],
             [
-                'subject_name_hi'  => $request->subject_name_hi,
-                'teacher_id'       => $request->teacher_id ?: null,
+                'subject_name_hi' => $request->subject_name_hi,
+                'teacher_id' => $request->teacher_id ?: null,
                 'periods_per_week' => $request->periods_per_week ?? 5,
-                'sort_order'       => ClassSubject::where('class_id', $request->class_id)
-                                        ->max('sort_order') + 1,
-                'is_active'        => true,
+                'sort_order' => ClassSubject::where('class_id', $request->class_id)
+                    ->max('sort_order') + 1,
+                'is_active' => true,
             ]
         );
 
         return redirect()
             ->route('tenant.subjects.assign', [
-                'class_id'   => $request->class_id,
+                'class_id' => $request->class_id,
                 'section_id' => $request->section_id,
             ])
             ->with('success', "\"{$request->subject_name}\" assigned successfully.");

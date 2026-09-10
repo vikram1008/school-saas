@@ -4,21 +4,24 @@
 
 @php
   $roleLabel = match($user->role) {
-    'teacher'    => 'Teacher',
-    'accountant' => 'Accountant',
-    'librarian'  => 'Librarian',
-    default      => ucfirst($user->role),
+    'teacher'      => 'Teacher',
+    'accountant'   => 'Accountant',
+    'librarian'    => 'Librarian',
+    'receptionist' => 'Receptionist',
+    default        => ucfirst($user->role),
   };
   $roleIcon = match($user->role) {
-    'teacher'    => 'tabler-chalkboard',
-    'accountant' => 'tabler-report-money',
-    'librarian'  => 'tabler-books',
-    default      => 'tabler-user',
+    'teacher'      => 'tabler-chalkboard',
+    'accountant'   => 'tabler-report-money',
+    'librarian'    => 'tabler-books',
+    'receptionist' => 'tabler-headset',
+    default        => 'tabler-user',
   };
   $gradients = [
-    'teacher'    => 'linear-gradient(135deg,#28c76f 0%,#48da89 55%,#a8e6c0 100%)',
-    'accountant' => 'linear-gradient(135deg,#ff9f43 0%,#ffbe76 55%,#ffd89b 100%)',
-    'librarian'  => 'linear-gradient(135deg,#03c9ec 0%,#72efdd 55%,#a8edea 100%)',
+    'teacher'      => 'linear-gradient(135deg,#28c76f 0%,#48da89 55%,#a8e6c0 100%)',
+    'accountant'   => 'linear-gradient(135deg,#ff9f43 0%,#ffbe76 55%,#ffd89b 100%)',
+    'librarian'    => 'linear-gradient(135deg,#03c9ec 0%,#72efdd 55%,#a8edea 100%)',
+    'receptionist' => 'linear-gradient(135deg,#7367f0 0%,#9e95f5 55%,#c8c3ff 100%)',
   ];
   $gradient = $gradients[$user->role] ?? 'linear-gradient(135deg,#696cff 0%,#9155fd 100%)';
 @endphp

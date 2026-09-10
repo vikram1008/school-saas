@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class GradeScale extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'grade_scales';
+
+    protected $table = 'grade_scales';
 
     protected $fillable = [
         'academic_year_id', 'grade',
@@ -19,7 +20,7 @@ class GradeScale extends Model
     protected $casts = [
         'min_percentage' => 'decimal:2',
         'max_percentage' => 'decimal:2',
-        'grade_point'    => 'decimal:2',
+        'grade_point' => 'decimal:2',
     ];
 
     public function academicYear()
@@ -46,7 +47,7 @@ class GradeScale extends Model
             ['grade' => 'B1', 'min' => 71, 'max' => 80,  'point' => 8.0,  'desc' => 'Very Good',    'desc_hi' => 'बहुत अच्छा', 'color' => 'primary'],
             ['grade' => 'B2', 'min' => 61, 'max' => 70,  'point' => 7.0,  'desc' => 'Good',         'desc_hi' => 'अच्छा',      'color' => 'primary'],
             ['grade' => 'C1', 'min' => 51, 'max' => 60,  'point' => 6.0,  'desc' => 'Average',      'desc_hi' => 'औसत',        'color' => 'info'],
-            ['grade' => 'C2', 'min' => 41, 'max' => 50,  'point' => 5.0,  'desc' => 'Below Average','desc_hi' => 'औसत से कम',  'color' => 'warning'],
+            ['grade' => 'C2', 'min' => 41, 'max' => 50,  'point' => 5.0,  'desc' => 'Below Average', 'desc_hi' => 'औसत से कम',  'color' => 'warning'],
             ['grade' => 'D',  'min' => 33, 'max' => 40,  'point' => 4.0,  'desc' => 'Pass',         'desc_hi' => 'उत्तीर्ण',   'color' => 'warning'],
             ['grade' => 'E',  'min' => 0,  'max' => 32,  'point' => 0.0,  'desc' => 'Fail',         'desc_hi' => 'अनुत्तीर्ण', 'color' => 'danger'],
         ];

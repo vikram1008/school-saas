@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('section_subject_teachers', function (Blueprint $table) {
             $table->id();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
 
             // Nullable — null means single-tier (class-level assignment)
             $table->foreignId('section_id')
-                  ->nullable()
-                  ->constrained('sections')
-                  ->cascadeOnDelete();
+                ->nullable()
+                ->constrained('sections')
+                ->cascadeOnDelete();
 
             $table->unsignedBigInteger('user_id');   // teacher user_id
             $table->string('subject_name');          // "Mathematics", "Science"

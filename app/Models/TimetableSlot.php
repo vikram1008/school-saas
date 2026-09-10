@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class TimetableSlot extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'timetable_slots';
+
+    protected $table = 'timetable_slots';
 
     protected $fillable = [
         'academic_year_id', 'class_id', 'section_id',
@@ -17,7 +18,7 @@ class TimetableSlot extends Model
     ];
 
     protected $casts = [
-        'is_break'  => 'boolean',
+        'is_break' => 'boolean',
         'is_active' => 'boolean',
     ];
 

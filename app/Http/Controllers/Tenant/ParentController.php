@@ -3,29 +3,18 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\ParentProfile;
 use App\Models\ParentStudentLink;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
 use App\Services\ParentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ParentController extends Controller
 {
+    use TenantAuthorization;
+
     public function __construct(protected ParentService $parentService) {}
-
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
-
-    private function requireAdmin(): void
-    {
-        if (! $this->tenantUser()->isSchoolAdmin()) {
-            abort(403, 'Only school admins can perform this action.');
-        }
-    }
 
     public function index(Request $request)
     {

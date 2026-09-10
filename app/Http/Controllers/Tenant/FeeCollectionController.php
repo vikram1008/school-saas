@@ -2,26 +2,29 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Exports\FeeCollectionsExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\FeeCollection;
 use App\Models\FeeDemand;
 use App\Models\SchoolClass;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
+use App\Notifications\FeePaymentReceived;
+use App\Services\ActivityLogger;
 use App\Services\FeeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 class FeeCollectionController extends Controller
 {
-    public function __construct(protected FeeService $feeService) {}
+    use TenantAuthorization;
 
-    /** Resolves the authenticated tenant user and its permissions. */
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    public function __construct(protected FeeService $feeService) {}
 
     // Fee collection dashboard
     public function index(Request $request)
@@ -71,7 +74,7 @@ class FeeCollectionController extends Controller
         }
 
         $request->validate([
-            'student_id' => ['required', 'exists:student_profiles,id'],
+            'student_id' => ['required', Rule::exists(StudentProfile::class, 'id')],
         ]);
 
         $student = StudentProfile::with(['class', 'section'])->findOrFail($request->student_id);
@@ -124,11 +127,11 @@ class FeeCollectionController extends Controller
         $this->tenantUser()->authorizePermission('can_collect_fees');
 
         $request->validate([
-            'student_id' => ['required', 'exists:student_profiles,id'],
+            'student_id' => ['required', Rule::exists(StudentProfile::class, 'id')],
             'payment_mode' => ['required', 'in:cash,upi,bank_transfer,cheque,dd,online'],
             'collection_date' => ['required', 'date'],
             'demand_ids' => ['required', 'array', 'min:1'],
-            'demand_ids.*' => ['exists:fee_demands,id'],
+            'demand_ids.*' => [Rule::exists(FeeDemand::class, 'id')],
             'amounts' => ['required', 'array'],
             'amounts.*' => ['numeric', 'min:0.01'],
         ]);
@@ -145,6 +148,37 @@ class FeeCollectionController extends Controller
             reference: $request->payment_reference,
             notes: $request->notes,
         );
+
+        ActivityLogger::log(
+            action: 'fee_collected',
+            description: 'Fee payment of ₹'.number_format($collection->total_amount, 2)." collected for {$student->full_name} (Receipt: {$collection->receipt_number})",
+            subject: $collection,
+            properties: [
+                'receipt_number' => $collection->receipt_number,
+                'student_name' => $student->full_name,
+                'total_amount' => (float) $collection->total_amount,
+                'payment_mode' => $request->payment_mode,
+            ]
+        );
+
+        try {
+            $notifiableUsers = collect();
+            if ($student->user) {
+                $notifiableUsers->push($student->user);
+            }
+            if ($student->parents) {
+                foreach ($student->parents as $parentProfile) {
+                    if ($parentProfile->user) {
+                        $notifiableUsers->push($parentProfile->user);
+                    }
+                }
+            }
+            if ($notifiableUsers->isNotEmpty()) {
+                Notification::send($notifiableUsers->unique('id'), new FeePaymentReceived($collection));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Fee payment notification failed: '.$e->getMessage());
+        }
 
         return redirect()
             ->route('tenant.fees.receipt', $collection)
@@ -222,5 +256,25 @@ class FeeCollectionController extends Controller
             ]);
 
         return response()->json(['results' => $students]);
+    }
+
+    public function export(Request $request)
+    {
+        $user = $this->tenantUser();
+        if ($user->isStaff() && ! $user->hasPermission('can_view_fee_reports') && ! $user->hasPermission('can_collect_fees')) {
+            abort(403);
+        }
+
+        $filename = 'fee_collections_'.now()->format('Y_m_d_His').'.xlsx';
+
+        return Excel::download(
+            new FeeCollectionsExport(
+                $request->from_date,
+                $request->to_date,
+                $request->payment_method,
+                $request->class_id
+            ),
+            $filename
+        );
     }
 }

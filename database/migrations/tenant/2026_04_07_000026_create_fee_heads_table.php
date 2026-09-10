@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('name_hi')->nullable();
             $table->enum('type', ['preset', 'custom'])->default('custom');
             $table->enum('frequency', [
-                'monthly', 'quarterly', 'half_yearly', 'yearly', 'one_time'
+                'monthly', 'quarterly', 'half_yearly', 'yearly', 'one_time',
             ])->default('monthly');
             $table->boolean('is_active')->default(true);
             $table->boolean('is_optional')->default(false);

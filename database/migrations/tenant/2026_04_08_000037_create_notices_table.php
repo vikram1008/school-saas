@@ -15,7 +15,7 @@ return new class extends Migration
             $table->longText('content');
             $table->longText('content_hi')->nullable();
             $table->enum('visible_to', [
-                'all', 'parents', 'staff', 'students'
+                'all', 'parents', 'staff', 'students',
             ])->default('all');
             $table->unsignedBigInteger('published_by');
             $table->timestamp('published_at')->nullable();

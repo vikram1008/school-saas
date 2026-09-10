@@ -45,7 +45,7 @@
                 </div>
               </td>
               <td class="py-3">
-                <span class="badge bg-label-{{ match($staff->role) { 'teacher'=>'success', 'accountant'=>'warning', default=>'info' } }}">
+                <span class="badge bg-label-{{ match($staff->role) { 'teacher'=>'success', 'accountant'=>'warning', 'receptionist'=>'primary', default=>'info' } }}">
                   {{ ucfirst($staff->role) }}
                 </span>
               </td>

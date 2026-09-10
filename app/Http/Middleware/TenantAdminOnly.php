@@ -16,17 +16,10 @@ class TenantAdminOnly
             abort(403, 'Unauthorized.');
         }
 
-        // School admins have full access
         if ($user->isSchoolAdmin()) {
             return $next($request);
         }
 
-        // Staff members (teacher, accountant, librarian) are allowed through;
-        // per-route permission checks are enforced separately.
-        if ($user->isStaff()) {
-            return $next($request);
-        }
-
-        abort(403, 'Only School Administrators and authorised staff can access this area.');
+        abort(403, 'Only School Administrators can access this area.');
     }
 }

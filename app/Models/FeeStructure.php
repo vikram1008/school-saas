@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class FeeStructure extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'fee_structures';
+
+    protected $table = 'fee_structures';
 
     protected $fillable = [
         'academic_year_id',
@@ -20,7 +21,7 @@ class FeeStructure extends Model
     ];
 
     protected $casts = [
-        'amount'    => 'decimal:2',
+        'amount' => 'decimal:2',
         'is_active' => 'boolean',
     ];
 

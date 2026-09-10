@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StudentMark extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'student_marks';
+
+    protected $table = 'student_marks';
 
     protected $fillable = [
         'exam_id', 'student_profile_id',
@@ -17,7 +18,7 @@ class StudentMark extends Model
 
     protected $casts = [
         'marks_obtained' => 'decimal:2',
-        'is_absent'      => 'boolean',
+        'is_absent' => 'boolean',
     ];
 
     public function exam()

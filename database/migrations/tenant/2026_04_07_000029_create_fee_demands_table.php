@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('fee_demands', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
             $table->foreignId('fee_head_id')
-                  ->constrained('fee_heads')
-                  ->cascadeOnDelete();
+                ->constrained('fee_heads')
+                ->cascadeOnDelete();
             $table->foreignId('academic_year_id')
-                  ->constrained('academic_years')
-                  ->cascadeOnDelete();
+                ->constrained('academic_years')
+                ->cascadeOnDelete();
 
             // Period info
             $table->string('period_label');      // "April 2025", "Q1 2025-26", "2025-26"

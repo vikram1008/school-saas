@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Exports\StudentImportTemplateExport;
 use App\Exports\StudentsExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Imports\StudentsImport;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
@@ -19,7 +20,6 @@ use App\Models\StudentSubject;
 use App\Models\TenantUser;
 use App\Services\ParentService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -28,17 +28,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class StudentController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
-
-    private function requireAdmin(): void
-    {
-        if (! $this->tenantUser()->isSchoolAdmin()) {
-            abort(403, 'Only school admins can perform this action.');
-        }
-    }
+    use TenantAuthorization;
 
     public function index(Request $request)
     {
@@ -110,7 +100,7 @@ class StudentController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'gender' => ['required', 'in:male,female,other'],
-            'date_of_birth' => ['nullable', 'date'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'aadhaar_number' => ['nullable', 'digits:12'],
             'photo' => ['nullable', 'image', 'max:2048'],
 
@@ -302,13 +292,13 @@ class StudentController extends Controller
 
             return redirect()
                 ->route('tenant.students.show', $student)
-                ->with('success', "Student \"{$student->full_name}\" admitted successfully! Login: {$user->email} / Password: {$request->admission_number}");
+                ->with('success', "Student \"{$student->full_name}\" admitted successfully! Login: {$user->email}");
 
         } catch (\Exception $e) {
             DB::rollBack();
 
             return back()->withInput()->withErrors([
-                'error' => 'Failed to save student: '.$e->getMessage(),
+                'error' => 'Failed to save student. Please check your input and try again.',
             ]);
         }
     }
@@ -358,6 +348,7 @@ class StudentController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'gender' => ['required', 'in:male,female,other'],
+            'date_of_birth' => ['nullable', 'date', 'before:today'],
             'aadhaar_number' => ['nullable', 'digits:12'],
             'photo' => ['nullable', 'image', 'max:2048'],
             'ifsc_code' => ['nullable', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
@@ -375,7 +366,16 @@ class StudentController extends Controller
                 $student->photo = $photoPath;
             }
 
-            $student->update($request->except(['photo', 'documents', '_token', '_method']));
+            $student->update($request->only([
+                'admission_number', 'sr_number', 'admission_date',
+                'first_name', 'first_name_hi', 'last_name', 'last_name_hi',
+                'gender', 'date_of_birth', 'dob_in_words', 'dob_in_words_hi',
+                'aadhaar_number', 'jan_aadhaar_number',
+                'category', 'minority_status', 'bpl_status', 'cwsn_type',
+                'blood_group', 'identification_mark', 'identification_mark_hi',
+                'phone', 'whatsapp', 'email',
+                'academic_year_id', 'class_id', 'section_id',
+            ]));
 
             // Update related records
             $student->familyDetail()->updateOrCreate(
@@ -474,7 +474,7 @@ class StudentController extends Controller
             DB::rollBack();
 
             return back()->withInput()->withErrors([
-                'error' => 'Failed to update: '.$e->getMessage(),
+                'error' => 'Failed to update student. Please check your input and try again.',
             ]);
         }
     }

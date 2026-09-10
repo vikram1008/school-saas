@@ -11,6 +11,10 @@
             <p class="text-muted mb-0 small">Collect fees and manage student payments.</p>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('tenant.fees.collections.export') }}" class="btn btn-outline-success">
+                <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
+                Export Excel
+            </a>
             <form action="{{ route('tenant.fees.collections.generate-demands') }}"
                   method="POST"
                   onsubmit="return confirm('Generate fee demands for this month?')">
@@ -154,6 +158,10 @@
                         <i class="icon-base ti tabler-receipt me-2 text-success"></i>
                         Recent Collections
                     </h5>
+                    <a href="{{ route('tenant.fees.collections.export') }}" class="btn btn-sm btn-outline-success">
+                        <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
+                        Export Excel
+                    </a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">

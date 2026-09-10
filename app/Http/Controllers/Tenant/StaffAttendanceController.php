@@ -3,19 +3,17 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\StaffAttendance;
 use App\Models\StaffProfile;
-use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class StaffAttendanceController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     public function index(Request $request)
     {
@@ -78,8 +76,9 @@ class StaffAttendanceController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Staff attendance save error: '.$e->getMessage(), ['exception' => $e]);
 
-            return back()->withErrors(['error' => 'Failed: '.$e->getMessage()]);
+            return back()->withErrors(['error' => 'An error occurred while saving staff attendance. Please try again.']);
         }
 
         return redirect()

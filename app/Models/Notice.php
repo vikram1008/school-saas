@@ -10,7 +10,8 @@ class Notice extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'notices';
+
+    protected $table = 'notices';
 
     protected $fillable = [
         'title', 'title_hi',
@@ -24,7 +25,7 @@ class Notice extends Model
 
     protected $casts = [
         'published_at' => 'datetime',
-        'expires_at'   => 'datetime',
+        'expires_at' => 'datetime',
         'is_published' => 'boolean',
     ];
 
@@ -42,9 +43,9 @@ class Notice extends Model
     public static function visibleToLabels(): array
     {
         return [
-            'all'      => 'Everyone / सभी',
-            'parents'  => 'Parents Only / अभिभावक',
-            'staff'    => 'Staff Only / स्टाफ',
+            'all' => 'Everyone / सभी',
+            'parents' => 'Parents Only / अभिभावक',
+            'staff' => 'Staff Only / स्टाफ',
             'students' => 'Students Only / छात्र',
         ];
     }

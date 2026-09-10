@@ -34,7 +34,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
-    @if($errors->any())
+    @if(isset($errors) && $errors->any())
         <div class="alert alert-danger alert-dismissible mb-4">
             <i class="icon-base ti tabler-alert-circle me-1"></i>
             <strong>Please fix the following:</strong>
@@ -207,6 +207,11 @@
                             <li class="nav-item">
                                 <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-documents">
                                     <i class="icon-base ti tabler-file-text me-1"></i> Documents
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-preferences">
+                                    <i class="icon-base ti tabler-adjustments-horizontal me-1"></i> Preferences
                                 </a>
                             </li>
                         </ul>
@@ -450,6 +455,94 @@
                                         <i class="icon-base ti tabler-info-circle me-1"></i>
                                         This note appears at the bottom of every fee receipt, result card, and official printout.
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- TAB: Preferences / प्राथमिकताएं --}}
+                        <div class="tab-pane fade" id="tab-preferences">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">
+                                        Timezone / समय क्षेत्र
+                                    </label>
+                                    <select name="timezone" class="form-select @error('timezone') is-invalid @enderror">
+                                        @php
+                                            $currentTimezone = old('timezone', $settings->timezone ?? 'Asia/Kolkata');
+                                            $timezones = [
+                                                'Asia/Kolkata' => 'Asia/Kolkata (IST - Indian Standard Time)',
+                                                'UTC' => 'UTC (Coordinated Universal Time)',
+                                                'Asia/Dubai' => 'Asia/Dubai (GST - Gulf Standard Time)',
+                                                'Asia/Kathmandu' => 'Asia/Kathmandu (NPT - Nepal Time)',
+                                                'Asia/Dhaka' => 'Asia/Dhaka (BST - Bangladesh Standard Time)',
+                                                'Asia/Singapore' => 'Asia/Singapore (SGT - Singapore Time)',
+                                                'Asia/Bangkok' => 'Asia/Bangkok (ICT - Indochina Time)',
+                                                'Europe/London' => 'Europe/London (GMT/BST)',
+                                                'America/New_York' => 'America/New_York (EST/EDT)',
+                                                'America/Chicago' => 'America/Chicago (CST/CDT)',
+                                                'America/Los_Angeles' => 'America/Los_Angeles (PST/PDT)',
+                                                'Australia/Sydney' => 'Australia/Sydney (AEST/AEDT)',
+                                            ];
+                                        @endphp
+                                        @foreach($timezones as $tzValue => $tzLabel)
+                                            <option value="{{ $tzValue }}" {{ $currentTimezone === $tzValue ? 'selected' : '' }}>
+                                                {{ $tzLabel }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">Used for attendance records, activity timestamps, and fee receipts.</div>
+                                    @error('timezone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">
+                                        Date Format / दिनांक प्रारूप
+                                    </label>
+                                    <select name="date_format" class="form-select @error('date_format') is-invalid @enderror">
+                                        @php
+                                            $currentFormat = old('date_format', $settings->date_format ?? 'd/m/Y');
+                                            $formats = [
+                                                'd/m/Y' => 'DD/MM/YYYY (e.g. ' . date('d/m/Y') . ' - Indian Standard)',
+                                                'd-m-Y' => 'DD-MM-YYYY (e.g. ' . date('d-m-Y') . ')',
+                                                'd M Y' => 'DD Mon YYYY (e.g. ' . date('d M Y') . ')',
+                                                'M d, Y' => 'Mon DD, YYYY (e.g. ' . date('M d, Y') . ')',
+                                                'Y-m-d' => 'YYYY-MM-DD (e.g. ' . date('Y-m-d') . ' - ISO)',
+                                            ];
+                                        @endphp
+                                        @foreach($formats as $fmtValue => $fmtLabel)
+                                            <option value="{{ $fmtValue }}" {{ $currentFormat === $fmtValue ? 'selected' : '' }}>
+                                                {{ $fmtLabel }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">Display format for dates on printable reports, marks, and cards.</div>
+                                    @error('date_format')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">
+                                        Currency Symbol / मुद्रा प्रतीक
+                                    </label>
+                                    <input type="text" name="currency_symbol"
+                                           class="form-control @error('currency_symbol') is-invalid @enderror"
+                                           value="{{ old('currency_symbol', $settings->currency_symbol ?? '₹') }}"
+                                           placeholder="e.g. ₹, $, AED, £"
+                                           maxlength="10">
+                                    <div class="form-text">Displayed on fee receipts, dues, vouchers, and statements.</div>
+                                    @error('currency_symbol')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">
+                                        Currency Code / मुद्रा कोड
+                                    </label>
+                                    <input type="text" name="currency_code"
+                                           class="form-control text-uppercase @error('currency_code') is-invalid @enderror"
+                                           value="{{ old('currency_code', $settings->currency_code ?? 'INR') }}"
+                                           placeholder="e.g. INR, USD, AED, GBP"
+                                           maxlength="10">
+                                    <div class="form-text">Three-letter ISO currency code (e.g., INR, USD).</div>
+                                    @error('currency_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
                         </div>

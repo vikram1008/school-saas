@@ -11,14 +11,14 @@ return new class extends Migration
         Schema::create('student_marks', function (Blueprint $table) {
             $table->id();
             $table->foreignId('exam_id')
-                  ->constrained('exams')
-                  ->cascadeOnDelete();
+                ->constrained('exams')
+                ->cascadeOnDelete();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
             $table->foreignId('exam_subject_id')
-                  ->constrained('exam_subjects')
-                  ->cascadeOnDelete();
+                ->constrained('exam_subjects')
+                ->cascadeOnDelete();
             $table->decimal('marks_obtained', 6, 2)->default(0);
             $table->boolean('is_absent')->default(false);
             $table->string('remarks')->nullable();

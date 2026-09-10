@@ -10,11 +10,11 @@ return new class extends Migration
     {
         Schema::table('tenants', function (Blueprint $table) {
             $table->enum('billing_cycle', [
-                'monthly', 'quarterly', 'half_yearly', 'yearly'
+                'monthly', 'quarterly', 'half_yearly', 'yearly',
             ])->default('monthly')->after('per_student_rate');
 
             $table->enum('subscription_status', [
-                'active', 'grace_warning', 'grace_readonly', 'suspended'
+                'active', 'grace_warning', 'grace_readonly', 'suspended',
             ])->default('active')->after('billing_cycle');
 
             $table->date('provisioned_at')->nullable()->after('subscription_status');

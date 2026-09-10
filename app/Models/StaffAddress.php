@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StaffAddress extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'staff_addresses';
+
+    protected $table = 'staff_addresses';
 
     protected $fillable = [
         'staff_profile_id',

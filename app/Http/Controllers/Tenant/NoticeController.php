@@ -3,17 +3,19 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\Notice;
 use App\Models\TenantUser;
+use App\Notifications\NoticePublished;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 class NoticeController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     public function index()
     {
@@ -41,7 +43,7 @@ class NoticeController extends Controller
             'visible_to' => ['required', 'in:all,parents,staff,students'],
         ]);
 
-        Notice::create([
+        $notice = Notice::create([
             'title' => $request->title,
             'title_hi' => $request->title_hi,
             'content' => $request->content,
@@ -52,6 +54,22 @@ class NoticeController extends Controller
             'expires_at' => $request->expires_at,
             'is_published' => $request->boolean('is_published'),
         ]);
+
+        ActivityLogger::log(
+            action: 'notice_created',
+            description: "Notice created: {$notice->title} (Visible to: {$notice->visible_to})",
+            subject: $notice,
+            properties: [
+                'notice_id' => $notice->id,
+                'title' => $notice->title,
+                'visible_to' => $notice->visible_to,
+                'is_published' => $notice->is_published,
+            ]
+        );
+
+        if ($notice->is_published) {
+            $this->notifyAudience($notice);
+        }
 
         return redirect()
             ->route('tenant.notices.index')
@@ -68,6 +86,8 @@ class NoticeController extends Controller
             'visible_to' => ['required', 'in:all,parents,staff,students'],
         ]);
 
+        $wasUnpublished = ! $notice->is_published;
+
         $notice->update([
             'title' => $request->title,
             'title_hi' => $request->title_hi,
@@ -80,6 +100,22 @@ class NoticeController extends Controller
                 ? now() : $notice->published_at,
         ]);
 
+        ActivityLogger::log(
+            action: 'notice_updated',
+            description: "Notice updated: {$notice->title}",
+            subject: $notice,
+            properties: [
+                'notice_id' => $notice->id,
+                'title' => $notice->title,
+                'visible_to' => $notice->visible_to,
+                'is_published' => $notice->is_published,
+            ]
+        );
+
+        if ($notice->is_published && $wasUnpublished) {
+            $this->notifyAudience($notice);
+        }
+
         return redirect()
             ->route('tenant.notices.index')
             ->with('success', 'Notice updated.');
@@ -89,10 +125,40 @@ class NoticeController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_post_notices');
 
+        ActivityLogger::log(
+            action: 'notice_deleted',
+            description: "Notice deleted: {$notice->title}",
+            subject: $notice,
+            properties: ['title' => $notice->title]
+        );
+
         $notice->delete();
 
         return redirect()
             ->route('tenant.notices.index')
             ->with('success', 'Notice deleted.');
+    }
+
+    protected function notifyAudience(Notice $notice): void
+    {
+        try {
+            $roles = match ($notice->visible_to) {
+                'students' => ['student'],
+                'parents' => ['parent'],
+                'staff' => ['teacher', 'accountant', 'librarian'],
+                default => ['student', 'parent', 'teacher', 'accountant', 'librarian'],
+            };
+
+            $users = TenantUser::whereIn('role', $roles)
+                ->where('is_active', true)
+                ->where('id', '!=', Auth::guard('tenant')->id())
+                ->get();
+
+            if ($users->isNotEmpty()) {
+                Notification::send($users, new NoticePublished($notice));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notice notification delivery failed: '.$e->getMessage());
+        }
     }
 }

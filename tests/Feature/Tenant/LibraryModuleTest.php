@@ -20,11 +20,8 @@ use Carbon\Carbon;
 /**
  * Mirror of BookIssue::calculateFine()
  *
- * @param  string   $status       issued|overdue|returned|lost
- * @param  Carbon   $dueDate
- * @param  Carbon|null $returnDate
- * @param  int      $finePerDay
- * @param  float    $storedFine   fine_amount column (used for returned)
+ * @param  string  $status  issued|overdue|returned|lost
+ * @param  float  $storedFine  fine_amount column (used for returned)
  */
 function calculateFine(string $status, Carbon $dueDate, ?Carbon $returnDate, int $finePerDay, float $storedFine = 0): float
 {
@@ -32,7 +29,7 @@ function calculateFine(string $status, Carbon $dueDate, ?Carbon $returnDate, int
         return $storedFine;
     }
 
-    $checkDate   = $returnDate ?? Carbon::today();
+    $checkDate = $returnDate ?? Carbon::today();
     $overdueDays = max(0, (int) $dueDate->diffInDays($checkDate, false));
 
     return (float) ($overdueDays * $finePerDay);
@@ -103,7 +100,7 @@ describe('LibraryBook availability', function () {
     test('all three conditions must hold simultaneously', function () {
         expect(bookIsAvailable(1, false, true))->toBeTrue();
         expect(bookIsAvailable(0, false, true))->toBeFalse();
-        expect(bookIsAvailable(1, true,  true))->toBeFalse();
+        expect(bookIsAvailable(1, true, true))->toBeFalse();
         expect(bookIsAvailable(1, false, false))->toBeFalse();
     });
 
@@ -124,15 +121,15 @@ describe('LibraryBook availability', function () {
     test('accession number format is correct after increment', function () {
         $max = 'ACC-2024-0007';
         preg_match('/(\d+)$/', $max, $m);
-        $result = 'ACC-' . date('Y') . '-' . str_pad((int) $m[1] + 1, 4, '0', STR_PAD_LEFT);
+        $result = 'ACC-'.date('Y').'-'.str_pad((int) $m[1] + 1, 4, '0', STR_PAD_LEFT);
 
-        expect($result)->toBe('ACC-' . date('Y') . '-0008');
+        expect($result)->toBe('ACC-'.date('Y').'-0008');
     });
 
     test('accession number starts at 0001 when no existing records', function () {
-        $result = 'ACC-' . date('Y') . '-0001';
+        $result = 'ACC-'.date('Y').'-0001';
 
-        expect($result)->toStartWith('ACC-' . date('Y') . '-');
+        expect($result)->toStartWith('ACC-'.date('Y').'-');
     });
 });
 
@@ -167,9 +164,9 @@ describe('BookIssue fine calculation', function () {
     });
 
     test('calculates fine based on return date not today for overdue books returned late', function () {
-        $dueDate    = Carbon::today()->subDays(5);
+        $dueDate = Carbon::today()->subDays(5);
         $returnDate = Carbon::today()->subDays(2); // returned 2 days ago (3 days late)
-        $fine       = calculateFine('overdue', $dueDate, $returnDate, 4);
+        $fine = calculateFine('overdue', $dueDate, $returnDate, 4);
 
         expect($fine)->toBe(12.0); // 3 × ₹4
     });
@@ -277,10 +274,10 @@ describe('BookIssue outstanding fine balance', function () {
 describe('LibraryMember membership eligibility', function () {
 
     test('active member with future expiry and available slots can borrow', function () {
-        $isActive       = true;
-        $expiry         = Carbon::today()->addYear();
-        $currentIssues  = 1;
-        $maxAllowed     = 3;
+        $isActive = true;
+        $expiry = Carbon::today()->addYear();
+        $currentIssues = 1;
+        $maxAllowed = 3;
 
         $canBorrow = $isActive
             && ! $expiry->isPast()
@@ -303,14 +300,14 @@ describe('LibraryMember membership eligibility', function () {
 
     test('member at limit cannot borrow more books', function () {
         $currentIssues = 3;
-        $maxAllowed    = 3;
+        $maxAllowed = 3;
 
         expect($currentIssues < $maxAllowed)->toBeFalse();
     });
 
     test('member under limit can borrow more books', function () {
         $currentIssues = 2;
-        $maxAllowed    = 3;
+        $maxAllowed = 3;
 
         expect($currentIssues < $maxAllowed)->toBeTrue();
     });
@@ -318,16 +315,16 @@ describe('LibraryMember membership eligibility', function () {
     test('member number format is correct after increment', function () {
         $max = 'LIB-2024-007';
         preg_match('/(\d+)$/', $max, $m);
-        $result = 'LIB-' . date('Y') . '-' . str_pad((int) $m[1] + 1, 3, '0', STR_PAD_LEFT);
+        $result = 'LIB-'.date('Y').'-'.str_pad((int) $m[1] + 1, 3, '0', STR_PAD_LEFT);
 
-        expect($result)->toBe('LIB-' . date('Y') . '-008');
+        expect($result)->toBe('LIB-'.date('Y').'-008');
     });
 
     test('issue number format is correct after increment', function () {
         $max = 'ISS-2024-00042';
         preg_match('/(\d+)$/', $max, $m);
-        $result = 'ISS-' . date('Y') . '-' . str_pad((int) $m[1] + 1, 5, '0', STR_PAD_LEFT);
+        $result = 'ISS-'.date('Y').'-'.str_pad((int) $m[1] + 1, 5, '0', STR_PAD_LEFT);
 
-        expect($result)->toBe('ISS-' . date('Y') . '-00043');
+        expect($result)->toBe('ISS-'.date('Y').'-00043');
     });
 });

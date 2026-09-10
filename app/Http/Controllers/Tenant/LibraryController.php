@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\BookIssue;
 use App\Models\LibraryBook;
 use App\Models\LibraryMember;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,10 +17,7 @@ use Illuminate\Validation\Rule;
 
 class LibraryController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     // ── DASHBOARD ──────────────────────────────────────────────────
 
@@ -573,17 +570,12 @@ class LibraryController extends Controller
     // ── PRIVATE HELPERS ────────────────────────────────────────────
 
     /**
-     * Mark all issued books past their due date as overdue and update their fines.
+     * Mark all issued books past their due date as overdue in a single query.
      */
     private function syncOverdueStatuses(): void
     {
         BookIssue::where('status', 'issued')
             ->where('due_date', '<', today())
-            ->each(function (BookIssue $issue) {
-                $issue->update([
-                    'status' => 'overdue',
-                    'fine_amount' => $issue->calculateFine(),
-                ]);
-            });
+            ->update(['status' => 'overdue']);
     }
 }

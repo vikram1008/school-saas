@@ -4,15 +4,21 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
-use App\Models\FeeDemand;
+use App\Models\Exam;
 use App\Models\FeeCollection;
+use App\Models\FeeDemand;
 use App\Models\Notice;
 use App\Models\ParentProfile;
 use App\Models\StudentAttendance;
+use App\Services\ResultService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ParentPortalController extends Controller
 {
+    public function __construct(protected ResultService $resultService) {}
+
     private function getParentProfile(): ?ParentProfile
     {
         return ParentProfile::where('user_id', Auth::guard('tenant')->id())
@@ -22,16 +28,16 @@ class ParentPortalController extends Controller
 
     public function dashboard()
     {
-        $parent   = $this->getParentProfile();
-        if (!$parent) {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
             return view('tenant.parent-portal.no-profile');
         }
 
-        $students  = $parent->students;
+        $students = $parent->students;
         $activeYear = AcademicYear::active();
 
         // Per-student summary
-        $studentData = $students->map(function ($student) use ($activeYear) {
+        $studentData = $students->map(function ($student) {
             // Attendance this month
             $attended = StudentAttendance::where('student_profile_id', $student->id)
                 ->whereMonth('date', now()->month)
@@ -52,18 +58,18 @@ class ParentPortalController extends Controller
                 ->sum('balance');
 
             return [
-                'student'       => $student,
-                'attended'      => $attended,
-                'total_days'    => $totalDays,
-                'attendance_pct'=> $totalDays > 0 ? round(($attended / $totalDays) * 100) : 0,
-                'fee_balance'   => $feeBalance,
+                'student' => $student,
+                'attended' => $attended,
+                'total_days' => $totalDays,
+                'attendance_pct' => $totalDays > 0 ? round(($attended / $totalDays) * 100) : 0,
+                'fee_balance' => $feeBalance,
             ];
         });
 
         // Active notices
         $notices = Notice::where('is_published', true)
             ->whereIn('visible_to', ['all', 'parents'])
-            ->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->latest('published_at')
             ->take(5)
             ->get();
@@ -75,13 +81,15 @@ class ParentPortalController extends Controller
 
     public function childAttendance(int $studentId)
     {
-        $parent  = $this->getParentProfile();
+        $parent = $this->getParentProfile();
         $student = $parent?->students->firstWhere('id', $studentId);
 
-        if (!$student) abort(403, 'Access denied.');
+        if (! $student) {
+            abort(403, 'Access denied.');
+        }
 
-        $month  = request('month', now()->month);
-        $year   = request('year', now()->year);
+        $month = request('month', now()->month);
+        $year = request('year', now()->year);
 
         $records = StudentAttendance::where('student_profile_id', $student->id)
             ->whereMonth('date', $month)
@@ -89,18 +97,18 @@ class ParentPortalController extends Controller
             ->where('attendance_type', 'class_wise')
             ->orderBy('date')
             ->get()
-            ->keyBy(fn($r) => $r->date->format('Y-m-d'));
+            ->keyBy(fn ($r) => $r->date->format('Y-m-d'));
 
         $workingDays = $records->count();
-        $present     = $records->whereIn('status', ['present', 'late', 'half_day'])->count();
-        $absent      = $records->where('status', 'absent')->count();
-        $percentage  = $workingDays > 0 ? round(($present / $workingDays) * 100) : 0;
+        $present = $records->whereIn('status', ['present', 'late', 'half_day'])->count();
+        $absent = $records->where('status', 'absent')->count();
+        $percentage = $workingDays > 0 ? round(($present / $workingDays) * 100) : 0;
 
         // Calendar days
-        $daysInMonth = \Carbon\Carbon::create($year, $month)->daysInMonth;
+        $daysInMonth = Carbon::create($year, $month)->daysInMonth;
 
-        $months = collect(range(1, 12))->mapWithKeys(fn($m) => [
-            $m => \Carbon\Carbon::create()->month($m)->format('F')
+        $months = collect(range(1, 12))->mapWithKeys(fn ($m) => [
+            $m => Carbon::create()->month($m)->format('F'),
         ]);
 
         return view('tenant.parent-portal.attendance', compact(
@@ -112,16 +120,18 @@ class ParentPortalController extends Controller
 
     public function childFees(int $studentId)
     {
-        $parent  = $this->getParentProfile();
+        $parent = $this->getParentProfile();
         $student = $parent?->students->firstWhere('id', $studentId);
 
-        if (!$student) abort(403, 'Access denied.');
+        if (! $student) {
+            abort(403, 'Access denied.');
+        }
 
         $activeYear = AcademicYear::active();
 
         $demands = FeeDemand::with('feeHead')
             ->where('student_profile_id', $student->id)
-            ->when($activeYear, fn($q) => $q->where('academic_year_id', $activeYear->id))
+            ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
             ->orderBy('due_date')
             ->get();
 
@@ -131,8 +141,8 @@ class ParentPortalController extends Controller
             ->get();
 
         $summary = [
-            'total_due'     => $demands->sum('amount_due'),
-            'total_paid'    => $demands->sum('amount_paid'),
+            'total_due' => $demands->sum('amount_due'),
+            'total_paid' => $demands->sum('amount_paid'),
             'total_balance' => $demands->sum('balance'),
         ];
 
@@ -143,14 +153,60 @@ class ParentPortalController extends Controller
 
     public function notices()
     {
-        $parent  = $this->getParentProfile();
+        $parent = $this->getParentProfile();
 
         $notices = Notice::where('is_published', true)
             ->whereIn('visible_to', ['all', 'parents'])
-            ->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->latest('published_at')
             ->paginate(10);
 
         return view('tenant.parent-portal.notices', compact('parent', 'notices'));
+    }
+
+    public function childResults(int $studentId)
+    {
+        $parent = $this->getParentProfile();
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        $activeYear = AcademicYear::active();
+
+        // Only show published exams
+        $exams = Exam::where('academic_year_id', $activeYear?->id)
+            ->where('is_published', true)
+            ->orderBy('start_date')
+            ->get();
+
+        $results = [];
+        foreach ($exams as $exam) {
+            $student->loadMissing(['class', 'section']);
+            $results[$exam->id] = $this->resultService->getStudentResult($student, $exam);
+        }
+
+        return view('tenant.parent-portal.results', compact(
+            'parent', 'student', 'exams', 'results', 'activeYear'
+        ));
+    }
+
+    public function printChildReportCard(Request $request, int $studentId)
+    {
+        $parent = $this->getParentProfile();
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        $exam = Exam::where('is_published', true)->findOrFail($request->exam_id);
+        $result = $this->resultService->getStudentResult($student, $exam);
+        $student->load(['class', 'section', 'familyDetail']);
+
+        return view('tenant.results.report-cards.print', compact(
+            'student', 'exam', 'result'
+        ));
     }
 }

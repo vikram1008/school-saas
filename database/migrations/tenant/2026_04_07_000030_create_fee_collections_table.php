@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
             $table->string('receipt_number')->unique();
             $table->foreignId('student_profile_id')
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
             $table->unsignedBigInteger('collected_by'); // user_id
 
             $table->enum('payment_mode', [

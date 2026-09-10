@@ -10,7 +10,8 @@ class SchoolClass extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'classes';
+
+    protected $table = 'classes';
 
     protected $fillable = [
         'academic_year_id',

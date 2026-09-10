@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class ParentStudentLink extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'parent_student_links';
+
+    protected $table = 'parent_student_links';
 
     protected $fillable = [
         'parent_profile_id',

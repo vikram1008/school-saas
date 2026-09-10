@@ -2,30 +2,22 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Exports\ExamMarksExport;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\ClassSubject;
 use App\Models\Exam;
 use App\Models\ExamSubject;
 use App\Models\SchoolClass;
 use App\Models\Section;
-use App\Models\TenantUser;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ExamController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
-
-    private function requireAdmin(): void
-    {
-        if (! $this->tenantUser()->isSchoolAdmin()) {
-            abort(403, 'Only school admins can perform this action.');
-        }
-    }
+    use TenantAuthorization;
 
     public function index()
     {
@@ -89,6 +81,30 @@ class ExamController extends Controller
         return redirect()
             ->route('tenant.results.exams.index')
             ->with('success', 'Exam deleted.');
+    }
+
+    public function togglePublish(Exam $exam)
+    {
+        $this->requireAdmin();
+
+        $exam->update(['is_published' => ! $exam->is_published]);
+
+        $status = $exam->is_published ? 'published' : 'unpublished';
+
+        ActivityLogger::log(
+            action: $exam->is_published ? 'exam_published' : 'exam_unpublished',
+            description: "Exam '{$exam->name}' results were {$status}",
+            subject: $exam,
+            properties: [
+                'exam_id' => $exam->id,
+                'exam_name' => $exam->name,
+                'is_published' => $exam->is_published,
+            ]
+        );
+
+        return redirect()
+            ->back()
+            ->with('success', "Exam \"{$exam->name}\" results are now {$status}.");
     }
 
     // Manage subjects for an exam
@@ -252,5 +268,21 @@ class ExamController extends Controller
                 'section_id' => $sectionId,
             ])
             ->with('success', 'Subject removed.');
+    }
+
+    public function exportMarks(Request $request, Exam $exam)
+    {
+        $this->tenantUser()->authorizePermission('can_view_exam_results');
+
+        $filename = 'marks_'.str_replace(' ', '_', strtolower($exam->name)).'_'.now()->format('Ymd').'.xlsx';
+
+        return Excel::download(
+            new ExamMarksExport(
+                $exam->id,
+                $request->class_id,
+                $request->subject_id
+            ),
+            $filename
+        );
     }
 }

@@ -10,7 +10,8 @@ class StudentProfile extends Model
     use SoftDeletes;
 
     protected $connection = 'tenant';
-    protected $table      = 'student_profiles';
+
+    protected $table = 'student_profiles';
 
     protected $fillable = [
         'user_id',
@@ -47,10 +48,10 @@ class StudentProfile extends Model
     ];
 
     protected $casts = [
-        'date_of_birth'    => 'date',
-        'admission_date'   => 'date',
-        'minority_status'  => 'boolean',
-        'bpl_status'       => 'boolean',
+        'date_of_birth' => 'date',
+        'admission_date' => 'date',
+        'minority_status' => 'boolean',
+        'bpl_status' => 'boolean',
     ];
 
     // Relationships
@@ -104,23 +105,39 @@ class StudentProfile extends Model
         return $this->hasMany(StudentDocument::class, 'student_profile_id');
     }
 
+    public function parentLinks()
+    {
+        return $this->hasMany(ParentStudentLink::class, 'student_profile_id');
+    }
+
+    public function parents()
+    {
+        return $this->belongsToMany(
+            ParentProfile::class,
+            'parent_student_links',
+            'student_profile_id',
+            'parent_profile_id'
+        )->withPivot('relationship', 'is_primary')->withTimestamps();
+    }
+
     // Helpers
     public function getFullNameAttribute(): string
     {
-        return $this->first_name . ' ' . $this->last_name;
+        return $this->first_name.' '.$this->last_name;
     }
 
     public function getFullNameHiAttribute(): string
     {
         return ($this->first_name_hi ?? $this->first_name)
-             . ' '
-             . ($this->last_name_hi ?? $this->last_name);
+             .' '
+             .($this->last_name_hi ?? $this->last_name);
     }
 
     public function getClassSectionAttribute(): string
     {
-        $class   = $this->class?->name ?? '—';
+        $class = $this->class?->name ?? '—';
         $section = $this->section?->name;
+
         return $section ? "{$class} - {$section}" : $class;
     }
 }

@@ -11,12 +11,12 @@ return new class extends Migration
         Schema::create('student_subjects', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->unique()
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->unique()
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
 
             $table->enum('stream', ['arts', 'science', 'commerce', 'agriculture', 'na'])
-                  ->default('na');
+                ->default('na');
             $table->string('subject_1')->nullable();
             $table->string('subject_2')->nullable();
             $table->string('subject_3')->nullable();

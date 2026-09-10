@@ -12,13 +12,13 @@ return new class extends Migration
             $table->id();
             $table->string('tenant_id');
             $table->foreign('tenant_id')
-                  ->references('id')
-                  ->on('tenants')
-                  ->cascadeOnDelete();
+                ->references('id')
+                ->on('tenants')
+                ->cascadeOnDelete();
 
             // Billing cycle
             $table->enum('billing_cycle', [
-                'monthly', 'quarterly', 'half_yearly', 'yearly'
+                'monthly', 'quarterly', 'half_yearly', 'yearly',
             ])->default('monthly');
 
             // Period

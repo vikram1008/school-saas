@@ -3,22 +3,18 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffProfile;
-use App\Models\TenantUser;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class TimetableController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     // ─── Slot Management ────────────────────────────────────────────
 

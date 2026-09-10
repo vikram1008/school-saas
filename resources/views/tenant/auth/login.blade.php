@@ -95,7 +95,12 @@
 
             {{-- Password --}}
             <div class="mb-6 form-password-toggle form-control-validation">
-              <label class="form-label" for="password">Password</label>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label class="form-label mb-0" for="password">Password</label>
+                <a href="{{ route('tenant.password.request') }}" class="small text-decoration-none">
+                  Forgot Password?
+                </a>
+              </div>
               <div class="input-group input-group-merge">
                 <input type="password"
                       id="password"

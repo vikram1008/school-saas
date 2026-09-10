@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StaffAttendance extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'staff_attendance';
+
+    protected $table = 'staff_attendance';
 
     protected $fillable = [
         'staff_profile_id', 'date', 'status',
@@ -32,10 +33,10 @@ class StaffAttendance extends Model
     {
         return [
             'present' => 'Present / उपस्थित',
-            'absent'  => 'Absent / अनुपस्थित',
-            'late'    => 'Late / देर से',
-            'half_day'=> 'Half Day / अर्ध दिवस',
-            'leave'   => 'Leave / अवकाश',
+            'absent' => 'Absent / अनुपस्थित',
+            'late' => 'Late / देर से',
+            'half_day' => 'Half Day / अर्ध दिवस',
+            'leave' => 'Leave / अवकाश',
             'holiday' => 'Holiday / अवकाश दिवस',
         ];
     }
@@ -43,12 +44,12 @@ class StaffAttendance extends Model
     public static function statusColors(): array
     {
         return [
-            'present'  => 'success',
-            'absent'   => 'danger',
-            'late'     => 'warning',
+            'present' => 'success',
+            'absent' => 'danger',
+            'late' => 'warning',
             'half_day' => 'info',
-            'leave'    => 'secondary',
-            'holiday'  => 'primary',
+            'leave' => 'secondary',
+            'holiday' => 'primary',
         ];
     }
 }

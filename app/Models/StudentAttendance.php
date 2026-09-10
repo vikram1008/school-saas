@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class StudentAttendance extends Model
 {
     protected $connection = 'tenant';
-    protected $table      = 'student_attendance';
+
+    protected $table = 'student_attendance';
 
     protected $fillable = [
         'student_profile_id', 'class_id', 'section_id',
@@ -19,6 +20,13 @@ class StudentAttendance extends Model
     protected $casts = [
         'date' => 'date',
     ];
+
+    public function setDateAttribute($value): void
+    {
+        $this->attributes['date'] = $value instanceof \DateTimeInterface
+            ? $value->format('Y-m-d')
+            : substr((string) $value, 0, 10);
+    }
 
     public function student()
     {
@@ -48,22 +56,22 @@ class StudentAttendance extends Model
     public static function statusLabels(): array
     {
         return [
-            'present'  => 'Present / उपस्थित',
-            'absent'   => 'Absent / अनुपस्थित',
-            'late'     => 'Late / देर से',
+            'present' => 'Present / उपस्थित',
+            'absent' => 'Absent / अनुपस्थित',
+            'late' => 'Late / देर से',
             'half_day' => 'Half Day / अर्ध दिवस',
-            'leave'    => 'Leave / अवकाश',
+            'leave' => 'Leave / अवकाश',
         ];
     }
 
     public static function statusColors(): array
     {
         return [
-            'present'  => 'success',
-            'absent'   => 'danger',
-            'late'     => 'warning',
+            'present' => 'success',
+            'absent' => 'danger',
+            'late' => 'warning',
             'half_day' => 'info',
-            'leave'    => 'secondary',
+            'leave' => 'secondary',
         ];
     }
 }

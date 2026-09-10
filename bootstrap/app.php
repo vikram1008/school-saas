@@ -4,6 +4,7 @@ use App\Http\Middleware\CheckStaffPermission;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\EnsureNotParent;
 use App\Http\Middleware\ParentOnly;
+use App\Http\Middleware\StudentOnly;
 use App\Http\Middleware\TenantAdminOnly;
 use App\Http\Middleware\TenantAssetUrl;
 use Illuminate\Auth\AuthenticationException;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.assets' => TenantAssetUrl::class,
             'tenant.admin' => TenantAdminOnly::class,
             'parent.only' => ParentOnly::class,
+            'student.only' => StudentOnly::class,
             'not.parent' => EnsureNotParent::class,
             'staff.permission' => CheckStaffPermission::class,
         ]);

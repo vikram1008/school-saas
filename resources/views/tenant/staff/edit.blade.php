@@ -815,7 +815,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (subjectSelect) {
             try {
-                const subjects = await (await fetch(`/classes/${classId}/subjects`)).json();
+                const subjects = await (await fetch(`/api/classes/${classId}/subjects`)).json();
                 subjects.forEach(s => {
                     const opt      = new Option(s.subject_name + (s.subject_name_hi ? ' · ' + s.subject_name_hi : ''), s.subject_name);
                     opt.dataset.hi = s.subject_name_hi || '';

@@ -11,6 +11,10 @@
             <p class="text-muted mb-0 small">School-wide attendance for a given date.</p>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('tenant.attendance.reports.daily.export', ['date' => $date]) }}"
+               class="btn btn-outline-success">
+                <i class="icon-base ti tabler-file-spreadsheet me-1"></i> Export Excel
+            </a>
             <a href="{{ route('tenant.attendance.reports.students.monthly') }}"
                class="btn btn-outline-primary">
                 <i class="icon-base ti tabler-calendar-stats me-1"></i> Monthly Report

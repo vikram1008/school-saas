@@ -11,25 +11,26 @@ class FeeHeadController extends Controller
     public function index()
     {
         $feeHeads = FeeHead::orderBy('sort_order')->get();
+
         return view('tenant.fees.heads.index', compact('feeHeads'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'name'      => ['required', 'string', 'max:100'],
-            'name_hi'   => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
+            'name_hi' => ['nullable', 'string', 'max:100'],
             'frequency' => ['required', 'in:monthly,quarterly,half_yearly,yearly,one_time'],
         ]);
 
         FeeHead::create([
-            'name'        => $request->name,
-            'name_hi'     => $request->name_hi,
-            'frequency'   => $request->frequency,
-            'type'        => 'custom',
+            'name' => $request->name,
+            'name_hi' => $request->name_hi,
+            'frequency' => $request->frequency,
+            'type' => 'custom',
             'is_optional' => $request->boolean('is_optional'),
-            'is_active'   => true,
-            'sort_order'  => FeeHead::max('sort_order') + 1,
+            'is_active' => true,
+            'sort_order' => FeeHead::max('sort_order') + 1,
         ]);
 
         return redirect()
@@ -40,17 +41,17 @@ class FeeHeadController extends Controller
     public function update(Request $request, FeeHead $feeHead)
     {
         $request->validate([
-            'name'      => ['required', 'string', 'max:100'],
-            'name_hi'   => ['nullable', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
+            'name_hi' => ['nullable', 'string', 'max:100'],
             'frequency' => ['required', 'in:monthly,quarterly,half_yearly,yearly,one_time'],
         ]);
 
         $feeHead->update([
-            'name'        => $request->name,
-            'name_hi'     => $request->name_hi,
-            'frequency'   => $request->frequency,
+            'name' => $request->name,
+            'name_hi' => $request->name_hi,
+            'frequency' => $request->frequency,
             'is_optional' => $request->boolean('is_optional'),
-            'is_active'   => $request->boolean('is_active'),
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         return redirect()
@@ -64,6 +65,7 @@ class FeeHeadController extends Controller
             return back()->withErrors(['error' => 'Preset fee heads cannot be deleted.']);
         }
         $feeHead->delete();
+
         return redirect()
             ->route('tenant.fees.heads.index')
             ->with('success', 'Fee head deleted.');

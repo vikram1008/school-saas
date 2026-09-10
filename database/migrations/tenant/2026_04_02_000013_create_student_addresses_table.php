@@ -11,9 +11,9 @@ return new class extends Migration
         Schema::create('student_addresses', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')
-                  ->unique()
-                  ->constrained('student_profiles')
-                  ->cascadeOnDelete();
+                ->unique()
+                ->constrained('student_profiles')
+                ->cascadeOnDelete();
 
             // Permanent Address
             $table->string('perm_house_no')->nullable();

@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('sections', function (Blueprint $table) {
             $table->id();
             $table->foreignId('class_id')
-                  ->constrained('classes')
-                  ->cascadeOnDelete();
+                ->constrained('classes')
+                ->cascadeOnDelete();
 
             $table->string('name');                              // "A", "B", "C"
             $table->unsignedBigInteger('class_teacher_id')->nullable(); // FK to users

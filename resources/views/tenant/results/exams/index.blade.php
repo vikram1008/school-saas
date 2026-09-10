@@ -81,23 +81,37 @@
                                     <i class="icon-base ti tabler-certificate me-1"></i>
                                     Report Cards
                                 </a>
+                                <a href="{{ route('tenant.results.exams.export-marks', $exam) }}"
+                                   class="btn btn-outline-secondary btn-sm">
+                                    <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
+                                    Export Marks
+                                </a>
                             </div>
                         </div>
-                        <div class="card-footer d-flex justify-content-between">
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-warning"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#editExamModal{{ $exam->id }}">
-                                <i class="icon-base ti tabler-edit me-1"></i> Edit
-                            </button>
-                            <form action="{{ route('tenant.results.exams.destroy', $exam) }}"
-                                  method="POST"
-                                  onsubmit="return confirm('Delete {{ $exam->name }}?')">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">
-                                    <i class="icon-base ti tabler-trash me-1"></i> Delete
+                        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <form action="{{ route('tenant.results.exams.toggle-publish', $exam) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-xs btn-outline-{{ $exam->is_published ? 'warning' : 'success' }}">
+                                    <i class="icon-base ti tabler-{{ $exam->is_published ? 'eye-off' : 'eye' }} me-1"></i>
+                                    {{ $exam->is_published ? 'Unpublish' : 'Publish' }}
                                 </button>
                             </form>
+                            <div class="d-flex gap-1">
+                                <button type="button"
+                                        class="btn btn-xs btn-outline-secondary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editExamModal{{ $exam->id }}">
+                                    <i class="icon-base ti tabler-edit me-1"></i> Edit
+                                </button>
+                                <form action="{{ route('tenant.results.exams.destroy', $exam) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Delete {{ $exam->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-xs btn-outline-danger">
+                                        <i class="icon-base ti tabler-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>

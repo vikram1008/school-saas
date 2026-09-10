@@ -3,23 +3,21 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\AttendancePeriod;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class StudentAttendanceController extends Controller
 {
-    private function tenantUser(): TenantUser
-    {
-        return Auth::guard('tenant')->user();
-    }
+    use TenantAuthorization;
 
     public function index(Request $request)
     {
@@ -131,8 +129,9 @@ class StudentAttendanceController extends Controller
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
+            Log::error('Student attendance save error: '.$e->getMessage(), ['exception' => $e]);
 
-            return back()->withErrors(['error' => 'Failed: '.$e->getMessage()]);
+            return back()->withErrors(['error' => 'An error occurred while saving student attendance. Please try again.']);
         }
 
         return redirect()

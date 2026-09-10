@@ -19,20 +19,20 @@ class SubscriptionController extends Controller
         $subscriptions = Subscription::with('tenant.domains')
             ->whereIn('id', function ($query) {
                 $query->selectRaw('MAX(id)')
-                      ->from('subscriptions')
-                      ->whereNotIn('status', ['paid', 'waived'])
-                      ->groupBy('tenant_id');
+                    ->from('subscriptions')
+                    ->whereNotIn('status', ['paid', 'waived'])
+                    ->groupBy('tenant_id');
             })
             ->latest()
             ->get();
 
         // Summary stats
         $stats = [
-            'total'         => Tenant::count(),
-            'active'        => $subscriptions->where('status', 'active')->count(),
+            'total' => Tenant::count(),
+            'active' => $subscriptions->where('status', 'active')->count(),
             'grace_warning' => $subscriptions->where('status', 'grace_warning')->count(),
-            'grace_readonly'=> $subscriptions->where('status', 'grace_readonly')->count(),
-            'suspended'     => $subscriptions->where('status', 'suspended')->count(),
+            'grace_readonly' => $subscriptions->where('status', 'grace_readonly')->count(),
+            'suspended' => $subscriptions->where('status', 'suspended')->count(),
         ];
 
         // Overdue revenue at risk
@@ -65,9 +65,9 @@ class SubscriptionController extends Controller
     public function markPaid(Request $request, Subscription $subscription)
     {
         $validated = $request->validate([
-            'amount_paid'       => ['required', 'numeric', 'min:0'],
+            'amount_paid' => ['required', 'numeric', 'min:0'],
             'payment_reference' => ['nullable', 'string', 'max:255'],
-            'notes'             => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $this->subscriptionService->markAsPaid(
@@ -110,21 +110,21 @@ class SubscriptionController extends Controller
 
         return redirect()
             ->route('superadmin.subscriptions.show', $subscription->tenant)
-            ->with('success', "Subscription waived. Next billing cycle created.");
+            ->with('success', 'Subscription waived. Next billing cycle created.');
     }
 
     public function reactivate(Tenant $school)
     {
         $school->update([
             'subscription_status' => 'active',
-            'is_active'           => true,
+            'is_active' => true,
         ]);
 
         // Update current subscription status
         $subscription = $school->activeSubscription()->first();
         if ($subscription) {
             $subscription->update([
-                'status'       => 'active',
+                'status' => 'active',
                 'days_overdue' => 0,
             ]);
         }

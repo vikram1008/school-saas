@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h4 class="fw-bold mb-1"><i class="ti tabler-shield-check me-2 text-primary"></i>Edit Permissions</h4>
-    <p class="text-muted mb-0">{{ $staffUser->name }} &mdash; <span class="badge bg-label-{{ match($staffUser->role) { 'teacher'=>'success', 'accountant'=>'warning', default=>'info' } }}">{{ ucfirst($staffUser->role) }}</span></p>
+    <p class="text-muted mb-0">{{ $staffUser->name }} &mdash; <span class="badge bg-label-{{ match($staffUser->role) { 'teacher'=>'success', 'accountant'=>'warning', 'receptionist'=>'primary', default=>'info' } }}">{{ ucfirst($staffUser->role) }}</span></p>
   </div>
   <div class="d-flex gap-2">
     <form method="POST" action="{{ route('tenant.staff.permissions.defaults', $staffUser->id) }}">

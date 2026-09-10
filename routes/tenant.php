@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Tenant\AcademicYearController;
+use App\Http\Controllers\Tenant\ActivityLogController;
 use App\Http\Controllers\Tenant\AttendanceReportController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\ClassController;
@@ -8,7 +9,9 @@ use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\ExamController;
 use App\Http\Controllers\Tenant\FeeCollectionController;
 use App\Http\Controllers\Tenant\FeeHeadController;
+use App\Http\Controllers\Tenant\FeeOverrideController;
 use App\Http\Controllers\Tenant\FeeStructureController;
+use App\Http\Controllers\Tenant\ForgotPasswordController;
 use App\Http\Controllers\Tenant\GradeScaleController;
 use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\LibraryController;
@@ -26,8 +29,11 @@ use App\Http\Controllers\Tenant\StaffDashboardController;
 use App\Http\Controllers\Tenant\StaffPermissionsController;
 use App\Http\Controllers\Tenant\StudentAttendanceController;
 use App\Http\Controllers\Tenant\StudentController;
+use App\Http\Controllers\Tenant\StudentDashboardController;
+use App\Http\Controllers\Tenant\StudentPromotionController;
 use App\Http\Controllers\Tenant\SubjectController;
 use App\Http\Controllers\Tenant\TimetableController;
+use App\Http\Controllers\Tenant\TransferCertificateController;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\TenantAdminOnly;
 use App\Http\Middleware\TenantAssetUrl;
@@ -65,6 +71,16 @@ Route::middleware([
         ->name('tenant.login.submit');
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('tenant.logout');
+
+    // Password reset routes (public)
+    Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])
+        ->name('tenant.password.request');
+    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])
+        ->name('tenant.password.email');
+    Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showResetForm'])
+        ->name('tenant.password.reset');
+    Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])
+        ->name('tenant.password.update');
 
     // Authenticated tenant routes
     Route::middleware(['auth:tenant'])->group(function () {
@@ -119,6 +135,8 @@ Route::middleware([
             // ── Attendance Reports ───────────────────────────────────
             Route::get('/attendance/reports/daily', [AttendanceReportController::class, 'dailySummary'])
                 ->name('tenant.attendance.reports.daily');
+            Route::get('/attendance/reports/daily/export', [AttendanceReportController::class, 'exportDaily'])
+                ->name('tenant.attendance.reports.daily.export');
             Route::get('/attendance/reports/students/monthly', [AttendanceReportController::class, 'studentMonthly'])
                 ->name('tenant.attendance.reports.students.monthly');
             Route::get('/attendance/reports/staff/monthly', [AttendanceReportController::class, 'staffMonthly'])
@@ -142,6 +160,26 @@ Route::middleware([
             Route::patch('/students/documents/{document}/verify', [StudentController::class, 'verifyDocument'])
                 ->name('tenant.students.documents.verify');
 
+            // ── Student Promotion (admin only) ───────────────────────────────
+            Route::get('/students/promotion', [StudentPromotionController::class, 'index'])
+                ->name('tenant.students.promotion');
+            Route::post('/students/promotion', [StudentPromotionController::class, 'promote'])
+                ->name('tenant.students.promotion.promote');
+
+            // ── Transfer Certificates (TC) ───────────────────────────────────
+            Route::get('/students/tc', [TransferCertificateController::class, 'index'])
+                ->name('tenant.students.tc.index');
+            Route::get('/students/tc/create', [TransferCertificateController::class, 'create'])
+                ->name('tenant.students.tc.create');
+            Route::post('/students/tc', [TransferCertificateController::class, 'store'])
+                ->name('tenant.students.tc.store');
+            Route::get('/students/tc/{tc}', [TransferCertificateController::class, 'show'])
+                ->name('tenant.students.tc.show');
+            Route::get('/students/tc/{tc}/print', [TransferCertificateController::class, 'print'])
+                ->name('tenant.students.tc.print');
+            Route::post('/students/tc/{tc}/cancel', [TransferCertificateController::class, 'cancel'])
+                ->name('tenant.students.tc.cancel');
+
             // ── Student wildcard routes ──────────────────────────────────────
             Route::get('/students/{student}', [StudentController::class, 'show'])
                 ->name('tenant.students.show');
@@ -159,6 +197,16 @@ Route::middleware([
             // Ajax: sections for a class
             Route::get('/classes/{class}/sections', [StudentController::class, 'getSections'])
                 ->name('tenant.classes.get-sections');
+
+            // Ajax: get subjects for a class (used by exam, timetable, marks)
+            Route::get('/api/classes/{classId}/subjects', function ($classId) {
+                return response()->json(
+                    ClassSubject::where('class_id', $classId)
+                        ->where('is_active', true)
+                        ->orderBy('sort_order')
+                        ->get(['id', 'subject_name', 'subject_name_hi', 'teacher_id'])
+                );
+            })->name('tenant.classes.subjects.list');
 
             // ── Parents (view = staff, edit/write = admin only, enforced in controller) ──
             Route::get('/parents', [ParentController::class, 'index'])
@@ -180,6 +228,8 @@ Route::middleware([
             Route::prefix('fees')->name('tenant.fees.')->group(function () {
                 Route::get('/collections', [FeeCollectionController::class, 'index'])
                     ->name('collections.index');
+                Route::get('/collections/export', [FeeCollectionController::class, 'export'])
+                    ->name('collections.export');
                 Route::get('/collections/create', [FeeCollectionController::class, 'create'])
                     ->name('collections.create');
                 Route::post('/collections', [FeeCollectionController::class, 'store'])
@@ -213,8 +263,12 @@ Route::middleware([
                 ->name('tenant.results.exams.update');
             Route::delete('/results/exams/{exam}', [ExamController::class, 'destroy'])
                 ->name('tenant.results.exams.destroy');
+            Route::post('/results/exams/{exam}/toggle-publish', [ExamController::class, 'togglePublish'])
+                ->name('tenant.results.exams.toggle-publish');
             Route::get('/results/exams/{exam}/subjects', [ExamController::class, 'subjects'])
                 ->name('tenant.results.exams.subjects');
+            Route::get('/results/exams/{exam}/export-marks', [ExamController::class, 'exportMarks'])
+                ->name('tenant.results.exams.export-marks');
             Route::post('/results/exams/{exam}/subjects', [ExamController::class, 'storeSubject'])
                 ->name('tenant.results.exams.subjects.store');
             Route::delete('/results/exams/{exam}/subjects/{subject}', [ExamController::class, 'destroySubject'])
@@ -311,6 +365,10 @@ Route::middleware([
             Route::put('/staff-permissions/{userId}/defaults', [StaffPermissionsController::class, 'applyDefaults'])
                 ->name('tenant.staff.permissions.defaults');
 
+            // Activity / Audit Logs
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+                ->name('tenant.activity-logs.index');
+
             Route::get('/academic-years', [AcademicYearController::class, 'index'])
                 ->name('tenant.academic-years.index');
             Route::post('/academic-years', [AcademicYearController::class, 'store'])
@@ -344,15 +402,8 @@ Route::middleware([
             Route::delete('/classes/subjects/{subject}', [ClassController::class, 'destroySubject'])
                 ->name('tenant.classes.subjects.destroy');
 
-            // Ajax: get subjects for a class (used by exam, timetable, marks)
-            Route::get('/classes/{classId}/subjects', function ($classId) {
-                return response()->json(
-                    ClassSubject::where('class_id', $classId)
-                        ->where('is_active', true)
-                        ->orderBy('sort_order')
-                        ->get(['id', 'subject_name', 'subject_name_hi', 'teacher_id'])
-                );
-            })->name('tenant.classes.subjects.list');
+            // Note: AJAX subjects-list endpoint moved to shared group (line ~163)
+            // so staff with exam/timetable permissions can access it.
 
             Route::prefix('settings')->name('tenant.settings.')->group(function () {
                 Route::get('/school', [SchoolSettingsController::class, 'edit'])
@@ -402,6 +453,10 @@ Route::middleware([
                 Route::get('/structures', [FeeStructureController::class, 'index'])->name('structures.index');
                 Route::post('/structures', [FeeStructureController::class, 'store'])->name('structures.store');
                 Route::delete('/structures/{feeStructure}', [FeeStructureController::class, 'destroy'])->name('structures.destroy');
+                Route::get('/overrides', [FeeOverrideController::class, 'index'])->name('overrides.index');
+                Route::post('/overrides', [FeeOverrideController::class, 'store'])->name('overrides.store');
+                Route::delete('/overrides/{override}', [FeeOverrideController::class, 'destroy'])->name('overrides.destroy');
+                Route::get('/overrides/search-students', [FeeOverrideController::class, 'searchStudents'])->name('overrides.search-students');
             });
 
             // Grade Scales (admin only)
@@ -425,6 +480,24 @@ Route::middleware([
                 ->name('fees');
             Route::get('/notices', [ParentPortalController::class, 'notices'])
                 ->name('notices');
+            Route::get('/results/{studentId}', [ParentPortalController::class, 'childResults'])
+                ->name('results');
+            Route::get('/results/{studentId}/print', [ParentPortalController::class, 'printChildReportCard'])
+                ->name('print-report-card');
+        });
+
+        // Student Portal (students only)
+        Route::prefix('student-portal')->name('tenant.student.')->middleware('student.only')->group(function () {
+            Route::get('/dashboard', [StudentDashboardController::class, 'index'])
+                ->name('dashboard');
+            Route::get('/attendance', [StudentDashboardController::class, 'attendance'])
+                ->name('attendance');
+            Route::get('/fees', [StudentDashboardController::class, 'fees'])
+                ->name('fees');
+            Route::get('/timetable', [StudentDashboardController::class, 'timetable'])
+                ->name('timetable');
+            Route::get('/results', [StudentDashboardController::class, 'results'])
+                ->name('results');
         });
 
         // ── Leave Management (all authenticated users) ────────────
@@ -478,4 +551,5 @@ Route::get('/translate', function (Request $request) {
     'web',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
+    'auth:tenant',
 ]);

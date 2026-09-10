@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -40,6 +41,10 @@ class SchoolSettingsController extends Controller
             'tagline' => ['nullable', 'string', 'max:255'],
             'receipt_footer_note' => ['nullable', 'string', 'max:2000'],
             'principal_name' => ['nullable', 'string', 'max:200'],
+            'timezone' => ['nullable', 'string', 'timezone:all'],
+            'date_format' => ['nullable', 'string', 'in:d/m/Y,Y-m-d,d M Y,M d, Y,d-m-Y'],
+            'currency_symbol' => ['nullable', 'string', 'max:10'],
+            'currency_code' => ['nullable', 'string', 'max:10'],
         ]);
 
         /** @var Tenant $tenant */
@@ -85,6 +90,17 @@ class SchoolSettingsController extends Controller
 
         // Save directly to central tenants table — no cross-DB sync needed.
         $tenant->update($data);
+
+        ActivityLogger::log(
+            action: 'settings_updated',
+            description: 'Updated school settings and localization preferences',
+            subject: $tenant,
+            properties: [
+                'timezone' => $tenant->timezone,
+                'date_format' => $tenant->date_format,
+                'currency_symbol' => $tenant->currency_symbol,
+            ]
+        );
 
         return redirect()
             ->route('tenant.settings.school.edit')
