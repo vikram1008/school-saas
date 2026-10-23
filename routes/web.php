@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ComponentShowcaseController;
 use App\Http\Controllers\pages\HomePage;
 use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuth;
 use App\Http\Controllers\SuperAdmin\DashboardController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomePage::class, 'index'])->name('home');
+Route::get('/components', [ComponentShowcaseController::class, 'index'])->name('components.showcase');
 
 Route::prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get('/login', [SuperAdminAuth::class, 'showLoginForm'])->name('login');

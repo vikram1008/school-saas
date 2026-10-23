@@ -6,124 +6,88 @@
 <div class="container-xxl flex-grow-1 container-p-y">
 
   {{-- ── Hero Banner ─────────────────────────────────────── --}}
-  <div class="card mb-5" style="background: linear-gradient(135deg, #696cff 0%, #9155fd 55%, #a855f7 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
-    {{-- Decorative circles --}}
-    <span style="position:absolute; width:260px; height:260px; border-radius:50%; background:rgba(255,255,255,.07); top:-60px; right:-60px; pointer-events:none;"></span>
-    <span style="position:absolute; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.05); bottom:-40px; left:40px; pointer-events:none;"></span>
-
-    <div class="card-body py-4 px-4" style="position:relative; z-index:1;">
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-        <div>
-          <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.85rem;">
-            <i class="ti tabler-shield-check" style="font-size:.85rem;"></i>
-            Super Admin
-          </span>
-          <h4 class="mb-1" style="color:#fff; font-weight:700; font-size:1.5rem;">
-            Welcome back, {{ auth()->user()->name }}! 🚀
-          </h4>
-          <p class="mb-0" style="color:rgba(255,255,255,.8);">
-            Here's a live overview of all your schools &amp; revenue today.
-          </p>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-          <div style="background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); border-radius:.75rem; padding:.6rem 1.1rem; text-align:center; min-width:90px;">
-            <div style="color:rgba(255,255,255,.75); font-size:.75rem; margin-bottom:.2rem;">Today</div>
-            <div style="color:#fff; font-weight:700; font-size:1.05rem;">{{ now()->format('d M') }}</div>
-            <div style="color:rgba(255,255,255,.75); font-size:.75rem;">{{ now()->format('Y') }}</div>
-          </div>
-          <div style="background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); border-radius:.75rem; padding:.6rem 1.1rem; text-align:center; min-width:90px; position:relative;">
-            <div style="color:rgba(255,255,255,.75); font-size:.75rem; margin-bottom:.2rem;">Schools</div>
-            <div style="color:#fff; font-weight:800; font-size:1.6rem; line-height:1.1;">{{ $totalSchools }}</div>
-            <div style="color:rgba(255,255,255,.75); font-size:.75rem;">Total</div>
-            @if($newSchoolsThisMonth > 0)
-              <span style="position:absolute; top:-8px; right:-8px; background:#28c76f; color:#fff; font-size:.65rem; font-weight:700; padding:.2rem .5rem; border-radius:50rem; border:2px solid rgba(255,255,255,.3);">
-                +{{ $newSchoolsThisMonth }} new
-              </span>
-            @endif
-          </div>
-        </div>
+  <x-hero-banner
+    badge="Super Admin"
+    badgeIcon="shield-check"
+    title="Welcome back, {{ auth()->user()->name }}! 🚀"
+    subtitle="Here's a live overview of all your schools & revenue today."
+  >
+    <x-slot:stats>
+      <div class="app-hero-stat-box">
+        <div style="color:rgba(255,255,255,.75); font-size:.75rem; margin-bottom:.2rem;">Today</div>
+        <div style="color:#fff; font-weight:700; font-size:1.05rem;">{{ now()->format('d M') }}</div>
+        <div style="color:rgba(255,255,255,.75); font-size:.75rem;">{{ now()->format('Y') }}</div>
       </div>
-    </div>
-  </div>
+      <div class="app-hero-stat-box">
+        <div style="color:rgba(255,255,255,.75); font-size:.75rem; margin-bottom:.2rem;">Schools</div>
+        <div style="color:#fff; font-weight:800; font-size:1.6rem; line-height:1.1;">{{ $totalSchools }}</div>
+        <div style="color:rgba(255,255,255,.75); font-size:.75rem;">Total</div>
+        @if($newSchoolsThisMonth > 0)
+          <span style="position:absolute; top:-8px; right:-8px; background:#28c76f; color:#fff; font-size:.65rem; font-weight:700; padding:.2rem .5rem; border-radius:50rem; border:2px solid rgba(255,255,255,.3);">
+            +{{ $newSchoolsThisMonth }} new
+          </span>
+        @endif
+      </div>
+    </x-slot:stats>
+  </x-hero-banner>
 
   {{-- ── Stat Cards ───────────────────────────────────────── --}}
   <div class="row g-4 mb-5">
 
     {{-- Total Schools --}}
     <div class="col-sm-6 col-xl-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;" onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(105,108,255,.18)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-primary" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-building text-primary"></i>
-            </span>
-            <span class="badge bg-label-primary rounded-pill">Tenants</span>
-          </div>
-          <h2 class="mb-1 fw-bolder">{{ $totalSchools }}</h2>
-          <p class="mb-3 text-muted fw-medium">Total Schools</p>
-          <div class="d-flex gap-3">
-            <span class="small d-flex align-items-center gap-1 text-success fw-semibold">
-              <i class="ti tabler-circle-filled" style="font-size:8px;"></i>
-              {{ $activeSchools }} Active
-            </span>
-            <span class="small d-flex align-items-center gap-1 text-danger fw-semibold">
-              <i class="ti tabler-circle-filled" style="font-size:8px;"></i>
-              {{ $inactiveSchools }} Inactive
-            </span>
-          </div>
+      <x-stat-card
+        title="Total Schools"
+        value="{{ $totalSchools }}"
+        icon="building"
+        color="primary"
+        badge="Tenants"
+      >
+        <div class="d-flex gap-3">
+          <x-badge color="success" dot pulse variant="label" class="fw-semibold">
+            {{ $activeSchools }} Active
+          </x-badge>
+          <x-badge color="danger" dot variant="label" class="fw-semibold">
+            {{ $inactiveSchools }} Inactive
+          </x-badge>
         </div>
-      </div>
+      </x-stat-card>
     </div>
 
     {{-- Active Students --}}
     <div class="col-sm-6 col-xl-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;" onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(40,199,111,.18)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-success" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-users text-success"></i>
-            </span>
-            <span class="badge bg-label-success rounded-pill">Live</span>
-          </div>
-          <h2 class="mb-1 fw-bolder">{{ number_format($totalStudents) }}</h2>
-          <p class="mb-3 text-muted fw-medium">Active Students</p>
-          <p class="small text-muted mb-0">Across {{ $activeSchools }} active {{ Str::plural('school', $activeSchools) }}</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Active Students"
+        value="{{ number_format($totalStudents) }}"
+        icon="users"
+        color="success"
+        badge="Live"
+        subtitle="Across {{ $activeSchools }} active {{ Str::plural('school', $activeSchools) }}"
+      />
     </div>
 
     {{-- Monthly Revenue --}}
     <div class="col-sm-6 col-xl-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;" onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(255,171,0,.18)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-warning" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-currency-rupee text-warning"></i>
-            </span>
-            <span class="badge bg-label-warning rounded-pill">{{ now()->format('M') }}</span>
-          </div>
-          <h2 class="mb-1 fw-bolder">₹{{ number_format($currentMonthRev) }}</h2>
-          <p class="mb-3 text-muted fw-medium">Monthly Revenue</p>
-          <p class="small text-muted mb-0">{{ number_format($totalStudents) }} students × avg rate</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Monthly Revenue"
+        value="₹{{ number_format($currentMonthRev) }}"
+        icon="currency-rupee"
+        color="warning"
+        badge="{{ now()->format('M') }}"
+        subtitle="{{ number_format($totalStudents) }} students × avg rate"
+      />
     </div>
 
     {{-- Annual Projection --}}
     <div class="col-sm-6 col-xl-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;" onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(3,195,236,.18)'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-info" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-chart-line text-info"></i>
-            </span>
-            <span class="badge bg-label-info rounded-pill">Projected</span>
-          </div>
-          <h2 class="mb-1 fw-bolder">₹{{ number_format($currentMonthRev * 12) }}</h2>
-          <p class="mb-3 text-muted fw-medium">Annual Projection</p>
-          <p class="small text-muted mb-0">At current student count</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Annual Projection"
+        value="₹{{ number_format($currentMonthRev * 12) }}"
+        icon="chart-line"
+        color="info"
+        badge="Projected"
+        subtitle="At current student count"
+      />
     </div>
 
   </div>
