@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParentProfile;
 use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,32 +24,67 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $request->validate([
+            'email' => ['required_without:login', 'nullable', 'string'],
+            'login' => ['required_without:email', 'nullable', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        // Check if account is active
-        $user = TenantUser::where('email', $credentials['email'])->first();
+        $inputField = $request->filled('login') ? 'login' : 'email';
+        $loginValue = trim($request->input('login', $request->input('email', '')));
+        $password = (string) $request->input('password');
 
-        if ($user && ! $user->is_active) {
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Your account has been deactivated. Contact your school administrator.']);
+        // Check if input is a 10-digit mobile number
+        $isMobile = (bool) preg_match('/^[0-9]{10}$/', $loginValue);
+
+        $user = null;
+        if ($isMobile) {
+            $user = TenantUser::where('email', $loginValue.'@parent.local')
+                ->orWhere('email', $loginValue)
+                ->first();
+
+            if (! $user) {
+                $parent = ParentProfile::where('mobile', $loginValue)
+                    ->orWhere('phone', $loginValue)
+                    ->first();
+                if ($parent?->user_id) {
+                    $user = TenantUser::find($parent->user_id);
+                }
+            }
+        } else {
+            $user = TenantUser::where('email', $loginValue)->first();
         }
+
+        if (! $user) {
+            return back()
+                ->withInput($request->only('email', 'login'))
+                ->withErrors([$inputField => 'These credentials do not match our records.']);
+        }
+
+        // Check if account is active
+        if (! $user->is_active) {
+            return back()
+                ->withInput($request->only('email', 'login'))
+                ->withErrors([$inputField => 'Your account has been deactivated. Contact your school administrator.']);
+        }
+
+        $credentials = [
+            'email' => $user->email,
+            'password' => $password,
+        ];
 
         if (Auth::guard('tenant')->attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            $user = Auth::guard('tenant')->user();
+            $authUser = Auth::guard('tenant')->user();
 
             // Role-based redirect
-            return redirect()->intended(route($user->getDashboardRoute()));
+            return redirect()->intended(route($authUser->getDashboardRoute()));
         }
 
         return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => 'These credentials do not match our records.']);
+            ->withInput($request->only('email', 'login'))
+            ->withErrors([$inputField => 'These credentials do not match our records.']);
     }
 
     public function logout(Request $request)

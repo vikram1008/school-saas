@@ -77,18 +77,21 @@
                 action="{{ route('tenant.login.submit') }}" method="POST">
             @csrf
 
-            {{-- Email --}}
+            {{-- Email or Mobile Number --}}
             <div class="mb-6 form-control-validation">
-              <label for="email" class="form-label">Email Address</label>
-              <input type="email"
-                     class="form-control @error('email') is-invalid @enderror"
+              <label for="email" class="form-label">Email or Mobile Number / ईमेल या मोबाइल</label>
+              <input type="text"
+                     class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
                      id="email"
                      name="email"
-                     placeholder="your@email.com"
-                     value="{{ old('email') }}"
+                     placeholder="e.g. 9812345678 or parent@example.com"
+                     value="{{ old('email', old('login')) }}"
                      autofocus
                      required />
               @error('email')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+              @error('login')
                 <div class="invalid-feedback">{{ $message }}</div>
               @enderror
             </div>

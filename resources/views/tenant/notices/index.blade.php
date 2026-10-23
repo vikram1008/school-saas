@@ -5,15 +5,27 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Notices / सूचनाएं</h4>
-            <p class="text-muted mb-0 small">Manage school announcements and notices.</p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #f7971e 0%, #ffd200 60%, #ffea70 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.1); top: -60px; right: -50px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.07); bottom: -35px; left: 40px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(0,0,0,.12); border:1px solid rgba(0,0,0,.1); color:#5c4200; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-bell" style="font-size:.85rem;"></i>
+                        Announcements
+                    </span>
+                    <h4 class="mb-1" style="color:#3d2c00; font-weight:700;">Notices / सूचनाएं</h4>
+                    <p class="mb-0" style="color:rgba(61,44,0,.75);">Manage school announcements and notices for all stakeholders.</p>
+                </div>
+                <button type="button" class="btn fw-semibold px-4 flex-shrink-0"
+                        style="background: rgba(0,0,0,.12); border: 1px solid rgba(0,0,0,.15); color: #3d2c00; border-radius: .75rem;"
+                        data-bs-toggle="modal" data-bs-target="#addNoticeModal">
+                    <i class="ti tabler-plus me-1"></i> Add Notice
+                </button>
+            </div>
         </div>
-        <button type="button" class="btn btn-primary"
-                data-bs-toggle="modal" data-bs-target="#addNoticeModal">
-            <i class="icon-base ti tabler-plus me-1"></i> Add Notice
-        </button>
     </div>
 
     @if(session('success'))

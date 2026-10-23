@@ -22,7 +22,7 @@ class ParentPortalController extends Controller
     private function getParentProfile(): ?ParentProfile
     {
         return ParentProfile::where('user_id', Auth::guard('tenant')->id())
-            ->with(['students.class', 'students.section'])
+            ->with(['students.class', 'students.section', 'students.familyDetail'])
             ->first();
     }
 
@@ -37,7 +37,7 @@ class ParentPortalController extends Controller
         $activeYear = AcademicYear::active();
 
         // Per-student summary
-        $studentData = $students->map(function ($student) {
+        $studentData = $students->map(function ($student) use ($activeYear) {
             // Attendance this month
             $attended = StudentAttendance::where('student_profile_id', $student->id)
                 ->whereMonth('date', now()->month)
@@ -52,17 +52,39 @@ class ParentPortalController extends Controller
                 ->where('attendance_type', 'class_wise')
                 ->count();
 
-            // Fee balance
+            // Fee balance & collections
             $feeBalance = FeeDemand::where('student_profile_id', $student->id)
                 ->whereIn('status', ['pending', 'partial', 'overdue'])
                 ->sum('balance');
+
+            $feeTotalDue = FeeDemand::where('student_profile_id', $student->id)
+                ->sum('amount_due');
+
+            $feePaid = FeeDemand::where('student_profile_id', $student->id)
+                ->sum('amount_paid');
+
+            // Latest published exam
+            $latestExam = Exam::where('academic_year_id', $activeYear?->id)
+                ->where('is_published', true)
+                ->latest('start_date')
+                ->first();
+
+            $latestResult = null;
+            if ($latestExam) {
+                $student->loadMissing(['class', 'section']);
+                $latestResult = $this->resultService->getStudentResult($student, $latestExam);
+            }
 
             return [
                 'student' => $student,
                 'attended' => $attended,
                 'total_days' => $totalDays,
                 'attendance_pct' => $totalDays > 0 ? round(($attended / $totalDays) * 100) : 0,
-                'fee_balance' => $feeBalance,
+                'fee_balance' => (float) $feeBalance,
+                'fee_total' => (float) $feeTotalDue,
+                'fee_paid' => (float) $feePaid,
+                'latest_exam' => $latestExam,
+                'latest_result' => $latestResult,
             ];
         });
 

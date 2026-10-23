@@ -5,29 +5,42 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Fee Collection / शुल्क संग्रह</h4>
-            <p class="text-muted mb-0 small">Collect fees and manage student payments.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('tenant.fees.collections.export') }}" class="btn btn-outline-success">
-                <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
-                Export Excel
-            </a>
-            <form action="{{ route('tenant.fees.collections.generate-demands') }}"
-                  method="POST"
-                  onsubmit="return confirm('Generate fee demands for this month?')">
-                @csrf
-                <button type="submit" class="btn btn-outline-primary">
-                    <i class="icon-base ti tabler-refresh me-1"></i>
-                    Generate Demands
-                </button>
-            </form>
-            <a href="{{ route('tenant.fees.collections.create') }}" class="btn btn-primary">
-                <i class="icon-base ti tabler-cash me-1"></i>
-                Collect Fee
-            </a>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #11998e 0%, #28c76f 55%, #7ff7c0 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.1); top: -70px; right: -60px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.07); bottom: -40px; left: 40px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-cash" style="font-size:.85rem;"></i>
+                        Finance
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Fee Collection / शुल्क संग्रह</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Collect fees, manage demands, and track student payments.</p>
+                </div>
+                <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
+                    <a href="{{ route('tenant.fees.collections.export') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-file-spreadsheet me-1"></i> Export
+                    </a>
+                    <form action="{{ route('tenant.fees.collections.generate-demands') }}" method="POST"
+                          onsubmit="return confirm('Generate fee demands for this month?')">
+                        @csrf
+                        <button type="submit"
+                                class="btn fw-semibold px-3"
+                                style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                            <i class="ti tabler-refresh me-1"></i> Generate Demands
+                        </button>
+                    </form>
+                    <a href="{{ route('tenant.fees.collections.create') }}"
+                       class="btn fw-semibold px-4"
+                       style="background: #fff; color: #11998e; border-radius: .75rem; border: none; font-weight: 700;">
+                        <i class="ti tabler-cash me-1"></i> Collect Fee
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 

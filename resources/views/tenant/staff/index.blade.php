@@ -9,18 +9,27 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Staff / स्टाफ</h4>
-            <p class="text-muted mb-0 small">
-                Manage all school staff members.
-            </p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 55%, #a855f7 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 250px; height: 250px; border-radius: 50%; background: rgba(255,255,255,.08); top: -65px; right: -55px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -35px; left: 40px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-users" style="font-size:.85rem;"></i>
+                        Staff Management
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Staff / स्टाफ</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Manage all school staff members — teachers, accountants & more.</p>
+                </div>
+                <a href="{{ route('tenant.staff.create') }}"
+                   class="btn fw-bold px-4 flex-shrink-0"
+                   style="background: #fff; color: #764ba2; border-radius: .75rem; border: none;">
+                    <i class="ti tabler-plus me-1"></i> Add Staff
+                </a>
+            </div>
         </div>
-        <a href="{{ route('tenant.staff.create') }}" class="btn btn-primary">
-            <i class="icon-base ti tabler-plus me-1"></i>
-            Add Staff / स्टाफ जोड़ें
-        </a>
     </div>
 
     {{-- Alerts --}}

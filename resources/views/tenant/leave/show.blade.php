@@ -5,24 +5,43 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex align-items-center gap-3 mb-4">
-        <a href="{{ route('tenant.leave.index') }}" class="btn btn-icon btn-outline-secondary btn-sm">
-            <i class="icon-base ti tabler-arrow-left"></i>
-        </a>
-        <div>
-            <h4 class="fw-bold mb-0">Leave Application <span class="text-muted fw-normal">#{{ $leave->id }}</span></h4>
-            <p class="text-muted small mb-0">Details and status of this leave request</p>
-        </div>
-        <div class="ms-auto">
-            <span class="badge bg-{{ $leave->statusColor() }} fs-6 px-3 py-2">
-                <i class="icon-base ti
-                    @if($leave->status === 'pending') tabler-clock
-                    @elseif($leave->status === 'approved') tabler-calendar-check
-                    @elseif($leave->status === 'rejected') tabler-calendar-x
-                    @else tabler-ban
-                    @endif me-1"></i>
-                {{ $leave->statusLabel() }}
-            </span>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #e14f82 0%, #f06292 55%, #f48fb1 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('tenant.leave.index') }}"
+                       class="btn btn-icon rounded-circle flex-shrink-0"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff;">
+                        <i class="icon-base ti tabler-arrow-left fs-5"></i>
+                    </a>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                            <span style="display:inline-flex; align-items:center; background:rgba(255,255,255,.2); color:#fff; font-size:.72rem; font-weight:600; padding:.15rem .65rem; border-radius:50rem;">
+                                Application #{{ $leave->id }}
+                            </span>
+                            <span style="display:inline-flex; align-items:center; background:rgba(255,255,255,.15); color:rgba(255,255,255,.9); font-size:.72rem; padding:.15rem .65rem; border-radius:50rem;">
+                                {{ ucfirst($leave->applicant_type) }}
+                            </span>
+                        </div>
+                        <h4 class="mb-1" style="color:#fff; font-weight:700;">Leave Application — {{ $leave->applicantName() }}</h4>
+                        <p class="mb-0" style="color:rgba(255,255,255,.85);">{{ $leave->from_date->format('d M Y') }} &rarr; {{ $leave->to_date->format('d M Y') }} ({{ $leave->days_count }} {{ Str::plural('day', $leave->days_count) }})</p>
+                    </div>
+                </div>
+                <div class="ms-sm-auto flex-shrink-0">
+                    <span class="badge bg-white text-{{ $leave->statusColor() }} fs-6 px-3 py-2 fw-bold shadow-sm" style="border-radius: .75rem;">
+                        <i class="icon-base ti
+                            @if($leave->status === 'pending') tabler-clock
+                            @elseif($leave->status === 'approved') tabler-calendar-check
+                            @elseif($leave->status === 'rejected') tabler-calendar-x
+                            @else tabler-ban
+                            @endif me-1"></i>
+                        {{ $leave->statusLabel() }}
+                    </span>
+                </div>
+            </div>
         </div>
     </div>
 

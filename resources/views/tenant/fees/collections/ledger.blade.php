@@ -5,25 +5,43 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex align-items-center mb-4">
-        <a href="{{ route('tenant.fees.collections.index') }}"
-           class="btn btn-icon btn-outline-secondary me-3">
-            <i class="icon-base ti tabler-arrow-left"></i>
-        </a>
-        <div class="flex-grow-1">
-            <h4 class="fw-bold mb-0">
-                Fee Ledger — {{ $student->full_name }}
-            </h4>
-            <p class="text-muted small mb-0">
-                {{ $student->class_section }} &nbsp;·&nbsp;
-                Admission: {{ $student->admission_number }}
-                @if($activeYear) &nbsp;·&nbsp; {{ $activeYear->name }} @endif
-            </p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #065f46 0%, #059669 55%, #10b981 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('tenant.fees.collections.index') }}"
+                       class="btn btn-icon rounded-circle flex-shrink-0"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff;">
+                        <i class="icon-base ti tabler-arrow-left fs-5"></i>
+                    </a>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                            <span style="display:inline-flex; align-items:center; gap:.3rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; padding:.15rem .65rem; border-radius:50rem;">
+                                {{ $student->class_section }}
+                            </span>
+                            <span style="display:inline-flex; align-items:center; gap:.3rem; background:rgba(255,255,255,.15); color:rgba(255,255,255,.9); font-size:.72rem; padding:.15rem .65rem; border-radius:50rem;">
+                                Adm: {{ $student->admission_number }}
+                            </span>
+                            @if($activeYear)
+                                <span style="display:inline-flex; align-items:center; gap:.3rem; background:rgba(255,255,255,.15); color:rgba(255,255,255,.9); font-size:.72rem; padding:.15rem .65rem; border-radius:50rem;">
+                                    {{ $activeYear->name }}
+                                </span>
+                            @endif
+                        </div>
+                        <h4 class="mb-0" style="color:#fff; font-weight:700;">Fee Ledger — {{ $student->full_name }}</h4>
+                        <p class="mb-0 small" style="color:rgba(255,255,255,.8);">Complete history of fee demands, payments, concessions, and dues.</p>
+                    </div>
+                </div>
+                <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
+                   class="btn fw-semibold px-4 flex-shrink-0"
+                   style="background: #fff; color: #065f46; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.15);">
+                    <i class="icon-base ti tabler-cash me-1"></i> Collect Fee
+                </a>
+            </div>
         </div>
-        <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
-           class="btn btn-primary">
-            <i class="icon-base ti tabler-cash me-1"></i> Collect Fee
-        </a>
     </div>
 
     {{-- Summary Cards --}}

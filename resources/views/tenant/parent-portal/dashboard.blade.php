@@ -1,158 +1,385 @@
 @extends('layouts.tenant')
 
-@section('title', 'Parent Portal')
+@section('title', 'Parent Portal / अभिभावक पोर्टल')
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
+<div class="parent-portal-dashboard">
 
-    {{-- Welcome --}}
-    <div class="card bg-primary text-white mb-4">
-        <div class="card-body d-flex justify-content-between align-items-center py-4">
-            <div>
-                <h5 class="text-white fw-bold mb-1">
-                    Welcome, {{ $parent->full_name }}! 🙏
-                </h5>
-                @if($parent->first_name_hi)
-                    <p class="mb-1 opacity-75 small">{{ $parent->full_name_hi }}</p>
-                @endif
-                <p class="mb-0 opacity-75 small">
-                    {{ tenant('school_name') }} — Parent Portal
-                </p>
+    {{-- ── 1. HERO GREETING BANNER ── --}}
+    <div class="card border-0 mb-4 overflow-hidden shadow-sm"
+         style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #9333ea 100%); color: #fff; border-radius: 1rem;">
+        <div class="card-body p-4 position-relative">
+            {{-- Decorative circles --}}
+            <div class="position-absolute end-0 top-0 translate-middle-y me-4 opacity-25 d-none d-md-block" style="pointer-events:none;">
+                <i class="icon-base ti tabler-school" style="font-size: 11rem; line-height: 1; color: #fff;"></i>
             </div>
-            <div class="d-none d-sm-block">
-                <i class="icon-base ti tabler-users-group"
-                   style="font-size:3rem; opacity:0.6;"></i>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 position-relative" style="z-index: 1;">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); font-weight: 500;">
+                            <i class="icon-base ti tabler-user-heart me-1"></i> Parent Portal / अभिभावक पोर्टल
+                        </span>
+                        @if($activeYear)
+                            <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); font-weight: 500;">
+                                <i class="icon-base ti tabler-calendar me-1"></i> {{ $activeYear->name }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <h3 class="text-white fw-bold mb-1">
+                        नमस्ते, {{ $parent->full_name }}! 🙏
+                    </h3>
+                    @if($parent->first_name_hi)
+                        <p class="mb-1 text-white-50 fs-6">{{ $parent->full_name_hi }}</p>
+                    @endif
+                    <p class="mb-0 text-white opacity-75 small">
+                        {{ tenant('school_name') }}
+                        @if(tenant('school_name_hi'))
+                            <span class="opacity-75">({{ tenant('school_name_hi') }})</span>
+                        @endif
+                    </p>
+                </div>
+
+                {{-- Hero Quick Counters --}}
+                <div class="d-flex gap-2 flex-wrap">
+                    <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); min-width: 100px;">
+                        <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">{{ $studentData->count() }}</span>
+                        <span class="text-white-50" style="font-size: 11px;">Enrolled {{ Str::plural('Child', $studentData->count()) }}</span>
+                    </div>
+
+                    @php
+                        $totalBalance = $studentData->sum('fee_balance');
+                    @endphp
+                    <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); min-width: 110px;">
+                        <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">
+                            ₹{{ number_format($totalBalance) }}
+                        </span>
+                        <span class="text-white-50" style="font-size: 11px;">
+                            {{ $totalBalance > 0 ? 'Total Due' : 'Fees Cleared ✓' }}
+                        </span>
+                    </div>
+
+                    @if($notices->count() > 0)
+                        <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); min-width: 100px;">
+                            <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">{{ $notices->count() }}</span>
+                            <span class="text-white-50" style="font-size: 11px;">Active Notices</span>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
 
-    {{-- Children Cards --}}
+    {{-- ── 2. CHILDREN SECTION ── --}}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
+            <i class="icon-base ti tabler-users text-primary"></i>
+            <span>Your Children / आपके बच्चे</span>
+        </h5>
+        @if($studentData->count() > 0)
+            <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-outline-primary rounded-pill">
+                <i class="icon-base ti tabler-calendar-plus me-1"></i> Apply for Leave / अवकाश आवेदन
+            </a>
+        @endif
+    </div>
+
     @forelse($studentData as $data)
-        @php $student = $data['student']; @endphp
-        <div class="card mb-4">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <div>
-                    <h5 class="mb-0 fw-bold">{{ $student->full_name }}</h5>
-                    @if($student->first_name_hi)
-                        <p class="text-muted small mb-0">{{ $student->full_name_hi }}</p>
-                    @endif
+        @php
+            $student = $data['student'];
+            $attPct = $data['attendance_pct'];
+            $feeBal = $data['fee_balance'];
+            $feeTot = $data['fee_total'] ?? 0;
+            $feePaid = $data['fee_paid'] ?? 0;
+            $feePct = $feeTot > 0 ? min(100, round(($feePaid / $feeTot) * 100)) : 100;
+            $latestExam = $data['latest_exam'];
+            $latestRes = $data['latest_result'];
+            $initials = strtoupper(substr($student->first_name, 0, 1) . substr($student->last_name ?? '', 0, 1));
+        @endphp
+
+        <div class="card mb-4 border-0 shadow-sm rounded-4 overflow-hidden">
+            {{-- Student Header Bar --}}
+            <div class="card-header bg-body border-bottom py-3 px-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="avatar avatar-lg rounded-circle shadow-sm d-flex align-items-center justify-content-center text-white fw-bold"
+                             style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); width: 48px; height: 48px; font-size: 1.1rem;">
+                            {{ $initials }}
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <h5 class="mb-0 fw-bold text-heading">{{ $student->full_name }}</h5>
+                                @if($student->first_name_hi)
+                                    <span class="text-muted small">({{ $student->full_name_hi }})</span>
+                                @endif
+                                <span class="badge bg-label-success rounded-pill px-2 py-1 small">
+                                    {{ ucfirst($student->status ?? 'active') }}
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mt-1 flex-wrap text-muted" style="font-size: 12px;">
+                                <span class="badge bg-label-primary rounded-pill">
+                                    <i class="icon-base ti tabler-school me-1"></i> {{ $student->class_section }}
+                                </span>
+                                <span>·</span>
+                                <span>Adm: <strong class="text-heading">{{ $student->admission_number }}</strong></span>
+                                @if($student->sr_number)
+                                    <span>·</span>
+                                    <span>SR: <strong class="text-heading">{{ $student->sr_number }}</strong></span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Quick Action Dropdown / Links --}}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
+                           class="btn btn-sm btn-label-primary rounded-pill">
+                            <i class="icon-base ti tabler-calendar-check me-1"></i> Attendance
+                        </a>
+                        <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
+                           class="btn btn-sm btn-label-success rounded-pill">
+                            <i class="icon-base ti tabler-receipt-2 me-1"></i> Fees
+                        </a>
+                        <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
+                           class="btn btn-sm btn-label-info rounded-pill">
+                            <i class="icon-base ti tabler-certificate me-1"></i> Results
+                        </a>
+                    </div>
                 </div>
-                <span class="badge bg-label-info fs-6">{{ $student->class_section }}</span>
             </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    {{-- Attendance --}}
-                    <div class="col-sm-4">
-                        <div class="border rounded p-3 text-center h-100">
-                            <i class="icon-base ti tabler-user-check mb-2"
-                               style="font-size:2rem; color:{{ $data['attendance_pct'] >= 75 ? '#28c76f' : '#ff4961' }}"></i>
-                            <h4 class="fw-bold mb-0 {{ $data['attendance_pct'] >= 75 ? 'text-success' : 'text-danger' }}">
-                                {{ $data['attendance_pct'] }}%
-                            </h4>
-                            <p class="text-muted small mb-2">Attendance This Month</p>
-                            <p class="text-muted small mb-2">
-                                {{ $data['attended'] }} / {{ $data['total_days'] }} days
-                            </p>
-                            <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
-                               class="btn btn-sm btn-outline-primary w-100">
-                                View Details
-                            </a>
+
+            {{-- 3-Column KPI Grid --}}
+            <div class="card-body p-4">
+                <div class="row g-3 mb-3">
+
+                    {{-- KPI 1: Monthly Attendance --}}
+                    <div class="col-lg-4 col-md-6">
+                        <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted fw-semibold small text-uppercase">Monthly Attendance</span>
+                                    <div class="avatar avatar-xs rounded-circle {{ $attPct >= 75 ? 'bg-label-success' : 'bg-label-danger' }}">
+                                        <i class="icon-base ti tabler-calendar-check"></i>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-baseline gap-2 mb-2">
+                                    <h3 class="fw-bold mb-0 {{ $attPct >= 75 ? 'text-success' : 'text-danger' }}">
+                                        {{ $attPct }}%
+                                    </h3>
+                                    <span class="badge {{ $attPct >= 85 ? 'bg-label-success' : ($attPct >= 75 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill small">
+                                        {{ $attPct >= 85 ? 'Excellent' : ($attPct >= 75 ? 'Regular' : 'Low') }}
+                                    </span>
+                                </div>
+
+                                {{-- Progress bar --}}
+                                <div class="progress mb-2" style="height: 6px;">
+                                    <div class="progress-bar {{ $attPct >= 75 ? 'bg-success' : 'bg-danger' }}"
+                                         role="progressbar"
+                                         style="width: {{ $attPct }}%;"
+                                         aria-valuenow="{{ $attPct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+
+                                <p class="text-muted small mb-0">
+                                    Attended <strong>{{ $data['attended'] }}</strong> of <strong>{{ $data['total_days'] }}</strong> working days this month
+                                </p>
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top">
+                                <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
+                                   class="btn btn-sm btn-outline-primary w-100 rounded-pill">
+                                    <i class="icon-base ti tabler-calendar me-1"></i> View Calendar & History
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    {{-- Fee --}}
-                    <div class="col-sm-4">
-                        <div class="border rounded p-3 text-center h-100">
-                            <i class="icon-base ti tabler-currency-rupee mb-2"
-                               style="font-size:2rem; color:{{ $data['fee_balance'] > 0 ? '#ff4961' : '#28c76f' }}"></i>
-                            <h4 class="fw-bold mb-0 {{ $data['fee_balance'] > 0 ? 'text-danger' : 'text-success' }}">
-                                ₹{{ number_format($data['fee_balance']) }}
-                            </h4>
-                            <p class="text-muted small mb-2">
-                                {{ $data['fee_balance'] > 0 ? 'Fee Balance Due' : 'All Fees Paid ✓' }}
-                            </p>
-                            <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
-                               class="btn btn-sm btn-outline-{{ $data['fee_balance'] > 0 ? 'danger' : 'success' }} w-100">
-                                View Fees
-                            </a>
+                    {{-- KPI 2: Fee Balance & Payment --}}
+                    <div class="col-lg-4 col-md-6">
+                        <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted fw-semibold small text-uppercase">Fee Status</span>
+                                    <div class="avatar avatar-xs rounded-circle {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }}">
+                                        <i class="icon-base ti tabler-currency-rupee"></i>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-baseline gap-2 mb-2">
+                                    <h3 class="fw-bold mb-0 {{ $feeBal > 0 ? 'text-danger' : 'text-success' }}">
+                                        ₹{{ number_format($feeBal) }}
+                                    </h3>
+                                    <span class="badge {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }} rounded-pill small">
+                                        {{ $feeBal > 0 ? 'Due Pending' : 'All Paid ✓' }}
+                                    </span>
+                                </div>
+
+                                {{-- Progress bar --}}
+                                <div class="progress mb-2" style="height: 6px;">
+                                    <div class="progress-bar bg-success"
+                                         role="progressbar"
+                                         style="width: {{ $feePct }}%;"
+                                         aria-valuenow="{{ $feePct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+
+                                <p class="text-muted small mb-0">
+                                    Paid <strong>₹{{ number_format($feePaid) }}</strong>
+                                    @if($feeTot > 0)
+                                        of ₹{{ number_format($feeTot) }} total fees
+                                    @else
+                                        (No fee demands pending)
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top">
+                                <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
+                                   class="btn btn-sm {{ $feeBal > 0 ? 'btn-danger' : 'btn-outline-success' }} w-100 rounded-pill">
+                                    <i class="icon-base ti tabler-receipt me-1"></i>
+                                    {{ $feeBal > 0 ? 'View Due Demands & Receipts' : 'View Payment Receipts' }}
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    {{-- Results --}}
-                    <div class="col-sm-4">
-                        <div class="border rounded p-3 text-center h-100">
-                            <i class="icon-base ti tabler-certificate mb-2"
-                               style="font-size:2rem; color:#7367f0;"></i>
-                            <h6 class="fw-bold mb-1">Exam Results</h6>
-                            <p class="text-muted small mb-3">परीक्षा परिणाम देखें</p>
-                            <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
-                               class="btn btn-sm btn-outline-primary w-100">
-                                View Results
-                            </a>
+                    {{-- KPI 3: Latest Academic Result --}}
+                    <div class="col-lg-4 col-md-12">
+                        <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted fw-semibold small text-uppercase">Academic Performance</span>
+                                    <div class="avatar avatar-xs rounded-circle bg-label-info">
+                                        <i class="icon-base ti tabler-award"></i>
+                                    </div>
+                                </div>
+
+                                @if($latestExam && $latestRes)
+                                    <div class="d-flex align-items-baseline gap-2 mb-2">
+                                        <h3 class="fw-bold mb-0 text-primary">
+                                            {{ $latestRes['overall_pct'] }}%
+                                        </h3>
+                                        @if($latestRes['overall_grade'])
+                                            <span class="badge bg-label-primary rounded-pill small">
+                                                Grade: {{ $latestRes['overall_grade']->grade }}
+                                            </span>
+                                        @endif
+                                        <span class="badge {{ $latestRes['overall_passed'] ? 'bg-label-success' : 'bg-label-danger' }} rounded-pill small">
+                                            {{ $latestRes['overall_passed'] ? 'Passed ✓' : 'Needs Retake' }}
+                                        </span>
+                                    </div>
+                                    <p class="text-heading fw-semibold small mb-1">
+                                        {{ $latestExam->name }}
+                                    </p>
+                                    <p class="text-muted small mb-0">
+                                        Score: {{ $latestRes['total_marks'] }} / {{ $latestRes['total_max'] }}
+                                    </p>
+                                @else
+                                    <div class="py-2">
+                                        <h5 class="fw-semibold text-muted mb-1">No Results Yet</h5>
+                                        <p class="text-muted small mb-0">
+                                            Exam marks will appear here as soon as the school publishes report cards.
+                                        </p>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top">
+                                <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
+                                   class="btn btn-sm btn-outline-info w-100 rounded-pill">
+                                    <i class="icon-base ti tabler-certificate me-1"></i>
+                                    {{ $latestExam ? 'View Report Card' : 'Check All Results' }}
+                                </a>
+                            </div>
                         </div>
                     </div>
 
-                    {{-- Quick Info --}}
-                    <div class="col-sm-4">
-                        <div class="border rounded p-3 h-100">
-                            <h6 class="fw-bold mb-3">Student Info</h6>
-                            <p class="text-muted small mb-1">Admission No.</p>
-                            <p class="fw-semibold mb-2">{{ $student->admission_number }}</p>
-                            @if($student->sr_number)
-                                <p class="text-muted small mb-1">SR Number</p>
-                                <p class="fw-semibold mb-2">{{ $student->sr_number }}</p>
-                            @endif
-                            <p class="text-muted small mb-1">Academic Year</p>
-                            <p class="fw-semibold mb-0">{{ $activeYear?->name ?? '—' }}</p>
+                </div>
+
+                {{-- Secondary Quick Info Ribbon --}}
+                <div class="bg-body-tertiary rounded-3 p-3 mt-3 border">
+                    <div class="row g-2 text-center text-sm-start" style="font-size: 13px;">
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <span class="text-muted d-block small">Date of Birth</span>
+                            <span class="fw-semibold text-heading">
+                                {{ $student->date_of_birth ? $student->date_of_birth->format('d M Y') : '—' }}
+                            </span>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <span class="text-muted d-block small">Blood Group</span>
+                            <span class="fw-semibold text-heading">{{ $student->blood_group ?? '—' }}</span>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <span class="text-muted d-block small">Gender</span>
+                            <span class="fw-semibold text-heading">{{ ucfirst($student->gender ?? '—') }}</span>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-3">
+                            <span class="text-muted d-block small">Admission Session</span>
+                            <span class="fw-semibold text-heading">{{ $student->admission_year ?? '—' }}</span>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     @empty
-        <div class="card">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-users-off"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">
-                    No children linked to your account. Please contact the school.
+                <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3" style="width: 70px; height: 70px;">
+                    <i class="icon-base ti tabler-users-off fs-1 text-muted"></i>
+                </div>
+                <h5 class="fw-bold mb-2">No Children Linked</h5>
+                <p class="text-muted max-w-md mx-auto mb-3">
+                    Your parent account is currently not associated with any active student record.
+                    Please get in touch with the school administrator to link your profile.
                 </p>
+                <a href="mailto:{{ tenant('email') }}" class="btn btn-primary rounded-pill">
+                    <i class="icon-base ti tabler-mail me-1"></i> Contact School Administration
+                </a>
             </div>
         </div>
     @endforelse
 
-    {{-- Recent Notices --}}
+    {{-- ── 3. RECENT NOTICES & ANNOUNCEMENTS ── --}}
     @if($notices->count() > 0)
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">
-                    <i class="icon-base ti tabler-speakerphone me-2 text-warning"></i>
-                    Recent Notices / सूचनाएं
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-body border-bottom d-flex justify-content-between align-items-center py-3 px-4">
+                <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
+                    <i class="icon-base ti tabler-speakerphone text-warning fs-5"></i>
+                    <span>Recent Notices & Circulars / सूचनाएं</span>
                 </h5>
                 <a href="{{ route('tenant.parent-portal.notices') }}"
-                   class="btn btn-sm btn-outline-warning">
-                    View All
+                   class="btn btn-sm btn-outline-warning rounded-pill">
+                    View All Notices <i class="icon-base ti tabler-arrow-right ms-1"></i>
                 </a>
             </div>
-            <div class="card-body">
-                @foreach($notices as $notice)
-                    <div class="d-flex gap-3 mb-3 {{ !$loop->last ? 'border-bottom pb-3' : '' }}">
-                        <div class="avatar avatar-sm flex-shrink-0">
-                            <span class="avatar-initial rounded bg-label-warning">
-                                <i class="icon-base ti tabler-bell"></i>
-                            </span>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    @foreach($notices as $notice)
+                        <div class="col-12 col-md-6">
+                            <div class="p-3 rounded-3 border bg-body h-100 d-flex gap-3 align-items-start shadow-none">
+                                <div class="avatar avatar-md rounded-circle bg-label-warning flex-shrink-0 mt-1">
+                                    <i class="icon-base ti tabler-bell fs-5"></i>
+                                </div>
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <h6 class="fw-bold mb-0 text-heading text-truncate">
+                                            {{ $notice->title }}
+                                        </h6>
+                                        <span class="badge bg-label-secondary text-nowrap" style="font-size: 10px;">
+                                            {{ $notice->published_at?->format('d M Y') }}
+                                        </span>
+                                    </div>
+                                    @if($notice->title_hi)
+                                        <p class="text-muted small mb-1 text-truncate">{{ $notice->title_hi }}</p>
+                                    @endif
+                                    <p class="text-muted small mb-0" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                        {{ $notice->content }}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <p class="fw-semibold mb-0">{{ $notice->title }}</p>
-                            @if($notice->title_hi)
-                                <p class="text-muted small mb-0">{{ $notice->title_hi }}</p>
-                            @endif
-                            <p class="text-muted small mb-0">
-                                {{ $notice->published_at?->format('d M Y') }}
-                            </p>
-                        </div>
-                    </div>
-                @endforeach
+                    @endforeach
+                </div>
             </div>
         </div>
     @endif

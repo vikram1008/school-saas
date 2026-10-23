@@ -5,23 +5,36 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Fee Structure / शुल्क संरचना</h4>
-            <p class="text-muted mb-0 small">
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #1565c0 0%, #1976d2 55%, #42a5f5 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.08); top: -60px; right: -50px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -35px; left: 40px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-report-money" style="font-size:.85rem;"></i>
+                        Finance
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Fee Structure / शुल्क संरचना</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">
+                        @if($activeYear)
+                            Active Year: <strong>{{ $activeYear->name }}</strong> &mdash; define class-wise fee structures.
+                        @else
+                            <span style="color:rgba(255,230,0,.95); font-weight:600;">No active academic year configured.</span>
+                        @endif
+                    </p>
+                </div>
                 @if($activeYear)
-                    Active Year: <strong>{{ $activeYear->name }}</strong>
-                @else
-                    <span class="text-warning">No active academic year</span>
+                <button type="button"
+                        class="btn fw-bold px-4 flex-shrink-0"
+                        style="background: #fff; color: #1565c0; border-radius: .75rem; border: none;"
+                        data-bs-toggle="modal" data-bs-target="#addStructureModal">
+                    <i class="ti tabler-plus me-1"></i> Add Fee Structure
+                </button>
                 @endif
-            </p>
+            </div>
         </div>
-        @if($activeYear)
-            <button type="button" class="btn btn-primary"
-                    data-bs-toggle="modal" data-bs-target="#addStructureModal">
-                <i class="icon-base ti tabler-plus me-1"></i> Add Fee Structure
-            </button>
-        @endif
     </div>
 
     @if(session('success'))

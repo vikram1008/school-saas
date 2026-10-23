@@ -5,66 +5,76 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
-            <h4 class="fw-bold mb-1">Students / छात्र</h4>
-            <p class="text-muted mb-0 small">
-                @if($activeYear)
-                    Active Year: <strong>{{ $activeYear->name }}</strong>
-                @else
-                    <span class="text-warning">No active academic year</span>
-                @endif
-            </p>
-        </div>
-        <div class="d-flex gap-2 flex-wrap">
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #f857a6 0%, #ff5858 55%, #ffac5a 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.1); top: -65px; right: -55px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.07); bottom: -40px; left: 40px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-users" style="font-size:.85rem;"></i>
+                        People
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Students / छात्र</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">
+                        @if($activeYear)
+                            Active Year: <strong>{{ $activeYear->name }}</strong> &mdash; manage all enrolled students.
+                        @else
+                            <span style="color:rgba(255,230,0,.95); font-weight:600;">No active academic year configured.</span>
+                        @endif
+                    </p>
+                </div>
 
-            {{-- Export Dropdown --}}
-            <div class="dropdown">
-                <button class="btn btn-outline-success dropdown-toggle" type="button"
-                        id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="icon-base ti tabler-download me-1"></i>
-                    Export / निर्यात
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="exportDropdown">
-                    <li>
-                        <h6 class="dropdown-header text-muted small">Export current filters</h6>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="#" onclick="exportStudents('xlsx'); return false;">
-                            <i class="icon-base ti tabler-file-spreadsheet me-2 text-success"></i>
-                            Excel (.xlsx)
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item" href="#" onclick="exportStudents('csv'); return false;">
-                            <i class="icon-base ti tabler-file-text me-2 text-info"></i>
-                            CSV (.csv)
-                        </a>
-                    </li>
-                </ul>
+                <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+
+                    {{-- Export Dropdown --}}
+                    <div class="dropdown">
+                        <button class="btn btn-sm fw-semibold dropdown-toggle"
+                                style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
+                                type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="ti tabler-download me-1"></i> Export
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="exportDropdown">
+                            <li><h6 class="dropdown-header text-muted small">Export current filters</h6></li>
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="exportStudents('xlsx'); return false;">
+                                    <i class="icon-base ti tabler-file-spreadsheet me-2 text-success"></i> Excel (.xlsx)
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="exportStudents('csv'); return false;">
+                                    <i class="icon-base ti tabler-file-text me-2 text-info"></i> CSV (.csv)
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    {{-- Import Button --}}
+                    <button type="button"
+                            class="btn btn-sm fw-semibold"
+                            style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
+                            data-bs-toggle="modal" data-bs-target="#importModal">
+                        <i class="ti tabler-upload me-1"></i> Import
+                    </button>
+
+                    {{-- Promote Students --}}
+                    @if(auth('tenant')->user()?->isSchoolAdmin())
+                    <a href="{{ route('tenant.students.promotion') }}"
+                       class="btn btn-sm fw-semibold"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-arrow-ramp-right me-1"></i> Promote
+                    </a>
+                    @endif
+
+                    {{-- Add Student --}}
+                    <a href="{{ route('tenant.students.create') }}"
+                       class="btn btn-sm fw-bold"
+                       style="background: #fff; color: #ff5858; border-radius: .75rem; border: none;">
+                        <i class="ti tabler-plus me-1"></i> Add Student
+                    </a>
+                </div>
             </div>
-
-            {{-- Import Button --}}
-            <button type="button" class="btn btn-outline-primary"
-                    data-bs-toggle="modal" data-bs-target="#importModal">
-                <i class="icon-base ti tabler-upload me-1"></i>
-                Import / आयात
-            </button>
-
-            {{-- Promote Students --}}
-            @if(auth('tenant')->user()?->isSchoolAdmin())
-            <a href="{{ route('tenant.students.promotion') }}" class="btn btn-outline-warning">
-                <i class="icon-base ti tabler-arrow-ramp-right me-1"></i>
-                Promote / पदोन्नति
-            </a>
-            @endif
-
-            {{-- Add Student --}}
-            <a href="{{ route('tenant.students.create') }}" class="btn btn-primary">
-                <i class="icon-base ti tabler-plus me-1"></i>
-                Add Student / छात्र जोड़ें
-            </a>
         </div>
     </div>
 

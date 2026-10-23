@@ -194,6 +194,9 @@ class LeaveController extends Controller
         } elseif ($user->isParent()) {
             $parentProfile = ParentProfile::where('user_id', $user->id)->with('students.class')->first();
             $students = $parentProfile?->students ?? collect();
+            $leaveTypes = LeaveType::active()->forStudents()->get();
+        } elseif ($user->isStudent()) {
+            $leaveTypes = LeaveType::active()->forStudents()->get();
         }
 
         return view('tenant.leave.create', compact('leaveTypes', 'students', 'staffList'));

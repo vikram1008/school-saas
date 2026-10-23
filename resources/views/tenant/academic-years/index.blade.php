@@ -5,18 +5,35 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Academic Years</h4>
-            <p class="text-muted mb-0 small">
-                Manage academic years for {{ tenant('school_name') }}
-            </p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #4338ca 0%, #6366f1 55%, #818cf8 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-calendar" style="font-size:.85rem;"></i>
+                        Session Control
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Academic Years / शैक्षणिक सत्र</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Manage academic sessions, dates, and active session configurations for {{ tenant('school_name') }}.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    @if($activeYear)
+                        <div class="d-none d-md-block px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(8px);">
+                            <span class="text-white-50 d-block" style="font-size: 11px;">Active Year</span>
+                            <span class="fs-6 fw-bold text-white">{{ $activeYear->name }}</span>
+                        </div>
+                    @endif
+                    <button type="button" class="btn fw-semibold px-3"
+                            style="background: #fff; color: #4338ca; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);"
+                            data-bs-toggle="modal" data-bs-target="#addYearModal">
+                        <i class="icon-base ti tabler-plus me-1"></i> Add Academic Year
+                    </button>
+                </div>
+            </div>
         </div>
-        <button type="button" class="btn btn-primary"
-                data-bs-toggle="modal" data-bs-target="#addYearModal">
-            <i class="icon-base ti tabler-plus me-1"></i> Add Academic Year
-        </button>
     </div>
 
     {{-- Alerts --}}

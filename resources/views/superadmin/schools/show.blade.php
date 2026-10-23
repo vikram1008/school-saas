@@ -54,6 +54,9 @@
               <i class="ti tabler-world me-1"></i>
               <a href="http://{{ $school->primary_domain }}" target="_blank" style="color:#818cf8;">{{ $school->primary_domain }}</a>
             @endif
+            &nbsp;·&nbsp;
+            <i class="ti tabler-route me-1"></i>
+            <a href="{{ url('/school/' . $school->id) }}" target="_blank" style="color:#67e8f9;">/school/{{ $school->id }}</a>
             @if($school->tagline)
               <br><i class="ti tabler-quote me-1 mt-1"></i><em style="color:rgba(255,255,255,.5);">{{ $school->tagline }}</em>
             @endif
@@ -255,7 +258,7 @@
         <div class="card-body">
           <div class="row g-3">
             <div class="col-md-6">
-              <p class="text-muted small mb-2 text-uppercase fw-semibold" style="font-size:.7rem; letter-spacing:.06em;">Domains</p>
+              <p class="text-muted small mb-2 text-uppercase fw-semibold" style="font-size:.7rem; letter-spacing:.06em;">Subdomain Access</p>
               @forelse($school->domains as $domain)
                 <div class="d-flex align-items-center justify-content-between p-2 rounded-3 mb-2" style="background:var(--bs-primary-bg-subtle); border:1px solid var(--bs-primary-border-subtle);">
                   <div class="d-flex align-items-center gap-2">
@@ -269,6 +272,21 @@
               @empty
                 <p class="text-muted small mb-0">No domains assigned.</p>
               @endforelse
+
+              <p class="text-muted small mb-2 mt-3 text-uppercase fw-semibold" style="font-size:.7rem; letter-spacing:.06em;">
+                <i class="ti tabler-route me-1"></i>Path-based URL <span class="badge bg-label-info rounded-pill ms-1" style="font-size:.6rem;">Single Domain</span>
+              </p>
+              @php $pathUrl = url('/school/' . $school->id); @endphp
+              <div class="d-flex align-items-center justify-content-between p-2 rounded-3 mb-2" style="background:var(--bs-info-bg-subtle); border:1px solid var(--bs-info-border-subtle);">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <i class="ti tabler-route text-info small"></i>
+                  <span class="fw-semibold small text-truncate">{{ $pathUrl }}</span>
+                </div>
+                <a href="{{ $pathUrl }}" target="_blank" class="btn btn-sm btn-icon btn-info py-1" style="border-radius:.5rem;">
+                  <i class="ti tabler-external-link" style="font-size:.8rem;"></i>
+                </a>
+              </div>
+              <p class="text-muted small mb-0" style="font-size:.7rem;">Use this URL when your hosting supports only one domain (no subdomains).</p>
             </div>
             <div class="col-md-6">
               <p class="text-muted small mb-2 text-uppercase fw-semibold" style="font-size:.7rem; letter-spacing:.06em;">Database</p>

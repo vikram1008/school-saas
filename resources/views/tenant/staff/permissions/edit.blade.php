@@ -2,22 +2,41 @@
 @section('title', 'Edit Permissions — ' . $staffUser->name)
 @section('content')
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h4 class="fw-bold mb-1"><i class="ti tabler-shield-check me-2 text-primary"></i>Edit Permissions</h4>
-    <p class="text-muted mb-0">{{ $staffUser->name }} &mdash; <span class="badge bg-label-{{ match($staffUser->role) { 'teacher'=>'success', 'accountant'=>'warning', 'receptionist'=>'primary', default=>'info' } }}">{{ ucfirst($staffUser->role) }}</span></p>
-  </div>
-  <div class="d-flex gap-2">
-    <form method="POST" action="{{ route('tenant.staff.permissions.defaults', $staffUser->id) }}">
-      @csrf @method('PUT')
-      <button type="submit" class="btn btn-outline-secondary rounded-pill" onclick="return confirm('Reset to role defaults?')">
-        <i class="ti tabler-refresh me-1"></i>Reset Defaults
-      </button>
-    </form>
-    <a href="{{ route('tenant.staff.permissions.index') }}" class="btn btn-outline-primary rounded-pill">
-      <i class="ti tabler-arrow-left me-1"></i>Back
-    </a>
-  </div>
+{{-- Hero Banner --}}
+<div class="card mb-4" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #a78bfa 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+    <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+    <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+    <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem;">
+                        <i class="ti tabler-shield-check" style="font-size:.85rem;"></i>
+                        Access Control
+                    </span>
+                    <span style="display:inline-flex; align-items:center; background:rgba(255,255,255,.2); color:#fff; font-size:.72rem; font-weight:600; padding:.25rem .75rem; border-radius:50rem;">
+                        {{ ucfirst($staffUser->role) }}
+                    </span>
+                </div>
+                <h4 class="mb-1" style="color:#fff; font-weight:700;">Edit Permissions — {{ $staffUser->name }}</h4>
+                <p class="mb-0" style="color:rgba(255,255,255,.85);">Customize granular module-level access permissions for this staff member.</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <form method="POST" action="{{ route('tenant.staff.permissions.defaults', $staffUser->id) }}">
+                    @csrf @method('PUT')
+                    <button type="submit" class="btn fw-semibold px-3"
+                            style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
+                            onclick="return confirm('Reset to role defaults?')">
+                        <i class="ti tabler-refresh me-1"></i> Reset Defaults
+                    </button>
+                </form>
+                <a href="{{ route('tenant.staff.permissions.index') }}" class="btn fw-semibold px-3"
+                   style="background: #fff; color: #4f46e5; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
+                    <i class="ti tabler-arrow-left me-1"></i> Back
+                </a>
+            </div>
+        </div>
+    </div>
 </div>
 
 @if(session('success'))

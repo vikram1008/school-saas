@@ -18,17 +18,28 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex align-items-center mb-4">
-        <a href="{{ route('tenant.staff.index') }}"
-           class="btn btn-icon btn-outline-secondary me-3">
-            <i class="icon-base ti tabler-arrow-left"></i>
-        </a>
-        <div>
-            <h4 class="fw-bold mb-0">Add Staff / नया स्टाफ जोड़ें</h4>
-            <p class="text-muted small mb-0">
-                <span class="text-danger">*</span> Required fields must be filled before proceeding.
-            </p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #a78bfa 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('tenant.staff.index') }}"
+                       class="btn btn-icon rounded-circle flex-shrink-0"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff;">
+                        <i class="icon-base ti tabler-arrow-left fs-5"></i>
+                    </a>
+                    <div>
+                        <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.5rem;">
+                            <i class="ti tabler-user-plus" style="font-size:.85rem;"></i>
+                            Staff Onboarding
+                        </span>
+                        <h4 class="mb-1" style="color:#fff; font-weight:700;">Add Staff / नया स्टाफ जोड़ें</h4>
+                        <p class="mb-0" style="color:rgba(255,255,255,.85);">Create teacher, accountant, or receptionist employee profiles and account logins.</p>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

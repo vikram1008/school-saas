@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Tenant\AuthController;
 use App\Models\TenantUser;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -75,4 +77,28 @@ test('password reset token can be stored, verified, and expires after 60 minutes
     // Expired check
     $expiredRecord = (object) ['created_at' => now()->subMinutes(61)];
     expect(Carbon::parse($expiredRecord->created_at)->addMinutes(60)->isPast())->toBeTrue();
+});
+
+test('parent can login with 10-digit mobile number', function () {
+    $parent = TenantUser::create([
+        'name' => 'Suresh Sharma',
+        'email' => '9812345678@parent.local',
+        'password' => Hash::make('secret123'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+
+    $session = app('session.store');
+    $request = Request::create('/login', 'POST', [
+        'email' => '9812345678',
+        'password' => 'secret123',
+    ]);
+    $request->setLaravelSession($session);
+
+    $controller = new AuthController;
+    $response = $controller->login($request);
+
+    expect(auth('tenant')->check())->toBeTrue()
+        ->and(auth('tenant')->user()->id)->toBe($parent->id)
+        ->and($response->isRedirect())->toBeTrue();
 });

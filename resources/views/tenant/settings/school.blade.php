@@ -9,21 +9,27 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex align-items-center justify-content-between mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">School Settings / विद्यालय सेटिंग</h4>
-            <p class="text-muted small mb-0">
-                Manage your school's profile, logo, contact and document settings.
-            </p>
-        </div>
-        <div class="d-flex gap-2 align-items-center">
-            {{-- Live logo preview --}}
-            <img id="logoLivePreview"
-                 src="{{ $settings->logo_url }}"
-                 alt="School Logo"
-                 class="rounded border"
-                 style="height:52px; width:auto; object-fit:contain; background:#f8f8f8; padding:4px;">
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #7c3aed 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-settings" style="font-size:.85rem;"></i>
+                        System Configuration
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">School Settings / विद्यालय सेटिंग</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Manage your school's profile, official logo, bilingual headers, contact details, and document templates.</p>
+                </div>
+                <div class="d-flex gap-2 align-items-center bg-white p-2 rounded-3 shadow-sm flex-shrink-0">
+                    <img id="logoLivePreview"
+                         src="{{ $settings->logo_url }}"
+                         alt="School Logo"
+                         style="height:48px; width:auto; max-width:140px; object-fit:contain;">
+                </div>
+            </div>
         </div>
     </div>
 

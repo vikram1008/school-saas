@@ -535,42 +535,101 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           {{--   PARENT PORTAL MENU            --}}
           {{-- ════════════════════════════════ --}}
           @if(auth('tenant')->user()?->isParent())
+            @php
+              $__parentProfile = auth('tenant')->user()?->parentProfile;
+              $__children = $__parentProfile?->students ?? collect();
+            @endphp
 
             <li class="menu-header small text-uppercase mt-2">
-              <span class="menu-header-text text-muted">Parent Portal</span>
+              <span class="menu-header-text">Parent Portal / अभिभावक</span>
             </li>
 
+            {{-- 1. My Dashboard --}}
             <li class="menu-item {{ request()->routeIs('tenant.parent-portal.dashboard') ? 'active' : '' }}">
               <a href="{{ route('tenant.parent-portal.dashboard') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-home"></i>
-                <div>My Dashboard</div>
+                <i class="menu-icon icon-base ti tabler-smart-home"></i>
+                <div>Dashboard / मुख्य पृष्ठ</div>
               </a>
             </li>
 
+            {{-- 2. Notices --}}
             <li class="menu-item {{ request()->routeIs('tenant.parent-portal.notices') ? 'active' : '' }}">
               <a href="{{ route('tenant.parent-portal.notices') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-speakerphone"></i>
-                <div>Notices</div>
+                <div>Notices / सूचनाएं</div>
               </a>
             </li>
 
-            {{-- Leave for parent --}}
+            {{-- 3. Leave Applications --}}
             <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.leave.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
-                <div>Leave Applications</div>
+                <i class="menu-icon icon-base ti tabler-calendar-time"></i>
+                <div>Leave Applications / अवकाश</div>
               </a>
             </li>
 
-            {{-- Results per child --}}
-            @foreach(auth('tenant')->user()?->parentProfile?->students ?? [] as $__child)
-              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.results') && request()->segment(3) == $__child->id ? 'active' : '' }}">
-                <a href="{{ route('tenant.parent-portal.results', $__child->id) }}" class="menu-link">
-                  <i class="menu-icon icon-base ti tabler-certificate"></i>
-                  <div>{{ $__child->first_name }}'s Results</div>
+            @if($__children->count() === 1)
+              @php $__singleChild = $__children->first(); @endphp
+              <li class="menu-header small text-uppercase mt-3">
+                <span class="menu-header-text">{{ $__singleChild->first_name }} ({{ $__singleChild->class?->name ?? 'Class' }})</span>
+              </li>
+
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.attendance', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-calendar-check"></i>
+                  <div>Attendance / उपस्थिति</div>
                 </a>
               </li>
-            @endforeach
+
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.fees', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-receipt-2"></i>
+                  <div>Fees & Receipts / शुल्क</div>
+                </a>
+              </li>
+
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.results', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-certificate"></i>
+                  <div>Exam Results / परिणाम</div>
+                </a>
+              </li>
+            @elseif($__children->count() > 1)
+              <li class="menu-header small text-uppercase mt-3">
+                <span class="menu-header-text">Children / बच्चे</span>
+              </li>
+
+              @foreach($__children as $__child)
+                @php
+                  $isChildActive = (request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id);
+                @endphp
+                <li class="menu-item {{ $isChildActive ? 'active open' : '' }}">
+                  <a href="javascript:void(0);" class="menu-link menu-toggle">
+                    <i class="menu-icon icon-base ti tabler-school"></i>
+                    <div>{{ $__child->first_name }} ({{ $__child->class?->name ?? 'Student' }})</div>
+                  </a>
+                  <ul class="menu-sub">
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.attendance', $__child->id) }}" class="menu-link">
+                        <div>Attendance / उपस्थिति</div>
+                      </a>
+                    </li>
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.fees', $__child->id) }}" class="menu-link">
+                        <div>Fees & Receipts / शुल्क</div>
+                      </a>
+                    </li>
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.results', $__child->id) }}" class="menu-link">
+                        <div>Exam Results / परिणाम</div>
+                      </a>
+                    </li>
+                  </ul>
+                </li>
+              @endforeach
+            @endif
 
           @endif
           {{-- /isParent --}}
@@ -656,6 +715,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 @endif
                 Contact <a href="mailto:{{ $banner['support_email'] }}" class="alert-link">{{ $banner['support_email'] }}</a>
               </div>
+            </div>
+          @endif
+
+          @if(auth('tenant')->user()?->isParent())
+            <div class="d-none d-md-flex align-items-center">
+              <span class="badge bg-label-primary rounded-pill px-3 py-2 fw-medium d-flex align-items-center gap-2">
+                <i class="icon-base ti tabler-heart-handshake fs-6 text-primary"></i>
+                <span class="text-heading fw-semibold">Parent Portal / अभिभावक पोर्टल</span>
+              </span>
             </div>
           @endif
 

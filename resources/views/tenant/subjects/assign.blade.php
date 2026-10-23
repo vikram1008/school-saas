@@ -5,19 +5,27 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    {{-- Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Assign Subjects / विषय असाइन करें</h4>
-            <p class="text-muted mb-0 small">
-                Assign subjects and teachers to each class.
-            </p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #38bdf8 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-books" style="font-size:.85rem;"></i>
+                        Subject Mapping
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Assign Subjects / विषय असाइन करें</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Assign curriculum subjects and assign subject teachers class by class.</p>
+                </div>
+                <a href="{{ route('tenant.subjects.index') }}"
+                   class="btn fw-semibold px-3"
+                   style="background: #fff; color: #0284c7; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
+                    <i class="icon-base ti tabler-list me-1"></i> All Subjects
+                </a>
+            </div>
         </div>
-        <a href="{{ route('tenant.subjects.index') }}"
-           class="btn btn-outline-secondary">
-            <i class="icon-base ti tabler-list me-1"></i>
-            View All Subjects
-        </a>
     </div>
 
     @if(session('success'))

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Resolvers\PathTenantResolver;
 use Database\Seeders\SchoolAdminSeeder;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Event;
@@ -96,7 +97,10 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function register()
     {
-        //
+        $this->app->singleton(
+            \Stancl\Tenancy\Resolvers\PathTenantResolver::class,
+            PathTenantResolver::class
+        );
     }
 
     public function boot()
@@ -106,10 +110,20 @@ class TenancyServiceProvider extends ServiceProvider
 
         $this->makeTenancyMiddlewareHighestPriority();
 
+        // Gracefully handle unidentified tenants with 404 instead of 500 error
+        Middleware\InitializeTenancyByPath::$onFail = function ($exception, $request, $next) {
+            abort(404, 'School not found.');
+        };
+        Middleware\InitializeTenancyByDomain::$onFail = function ($exception, $request, $next) {
+            abort(404, 'School not found.');
+        };
+        Middleware\InitializeTenancyBySubdomain::$onFail = function ($exception, $request, $next) {
+            abort(404, 'School not found.');
+        };
+
         config(['tenancy.migration_parameters.--path' => database_path('migrations/tenant')]);
 
         config(['tenancy.seeder_parameters.--class' => SchoolAdminSeeder::class]);
-
     }
 
     protected function bootEvents()
@@ -128,9 +142,16 @@ class TenancyServiceProvider extends ServiceProvider
     protected function mapRoutes()
     {
         $this->app->booted(function () {
+            // Domain-based tenant routes (subdomain identification)
             if (file_exists(base_path('routes/tenant.php'))) {
                 Route::namespace(static::$controllerNamespace)
                     ->group(base_path('routes/tenant.php'));
+            }
+
+            // Path-based tenant routes (/school/{tenant}/...)
+            if (file_exists(base_path('routes/tenant-path.php'))) {
+                Route::namespace(static::$controllerNamespace)
+                    ->group(base_path('routes/tenant-path.php'));
             }
         });
     }

@@ -5,23 +5,37 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Daily Summary / दैनिक सारांश</h4>
-            <p class="text-muted mb-0 small">School-wide attendance for a given date.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('tenant.attendance.reports.daily.export', ['date' => $date]) }}"
-               class="btn btn-outline-success">
-                <i class="icon-base ti tabler-file-spreadsheet me-1"></i> Export Excel
-            </a>
-            <a href="{{ route('tenant.attendance.reports.students.monthly') }}"
-               class="btn btn-outline-primary">
-                <i class="icon-base ti tabler-calendar-stats me-1"></i> Monthly Report
-            </a>
-            <button onclick="window.print()" class="btn btn-outline-secondary">
-                <i class="icon-base ti tabler-printer me-1"></i> Print
-            </button>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-report-analytics" style="font-size:.85rem;"></i>
+                        Daily Roll-Up
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Daily Summary / दैनिक सारांश</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">School-wide student and staff attendance overview for {{ \Carbon\Carbon::parse($date)->format('d F Y') }}.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ route('tenant.attendance.reports.daily.export', ['date' => $date]) }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="icon-base ti tabler-file-spreadsheet me-1"></i> Excel
+                    </a>
+                    <a href="{{ route('tenant.attendance.reports.students.monthly') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="icon-base ti tabler-calendar-stats me-1"></i> Monthly
+                    </a>
+                    <button onclick="window.print()" class="btn fw-semibold px-3"
+                            style="background: #fff; color: #1d4ed8; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
+                        <i class="icon-base ti tabler-printer me-1"></i> Print
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 

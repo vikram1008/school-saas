@@ -5,15 +5,34 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Fee Heads / शुल्क मद</h4>
-            <p class="text-muted mb-0 small">Manage fee categories for your school.</p>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #0d9488 0%, #059669 55%, #10b981 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-coins" style="font-size:.85rem;"></i>
+                        Fee Configuration
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Fee Heads / शुल्क मद</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Configure tuition, transport, exam, and other fee components.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ route('tenant.fees.structures.index') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-receipt-2 me-1"></i> Fee Structures
+                    </a>
+                    <button type="button" class="btn fw-semibold px-3"
+                            style="background: #fff; color: #0d9488; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);"
+                            data-bs-toggle="modal" data-bs-target="#addFeeHeadModal">
+                        <i class="icon-base ti tabler-plus me-1"></i> Add Fee Head
+                    </button>
+                </div>
+            </div>
         </div>
-        <button type="button" class="btn btn-primary"
-                data-bs-toggle="modal" data-bs-target="#addFeeHeadModal">
-            <i class="icon-base ti tabler-plus me-1"></i> Add Fee Head
-        </button>
     </div>
 
     @if(session('success'))

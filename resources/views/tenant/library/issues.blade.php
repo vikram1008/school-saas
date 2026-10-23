@@ -5,18 +5,33 @@
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h4 class="fw-bold mb-1">Issue & Return / जारी करें और वापस करें</h4>
-            <p class="text-muted mb-0 small">Manage book issue and return transactions.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('tenant.library.dashboard') }}" class="btn btn-outline-secondary">
-                <i class="icon-base ti tabler-arrow-left me-1"></i> Dashboard
-            </a>
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#issueBookModal">
-                <i class="icon-base ti tabler-book-upload me-1"></i> Issue Book
-            </button>
+    {{-- Hero Banner --}}
+    <div class="card mb-4" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                <div>
+                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                        <i class="ti tabler-book-upload" style="font-size:.85rem;"></i>
+                        Circulation Desk
+                    </span>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Issue & Return / जारी करें और वापस करें</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Track issued books, overdue fines, and return dates seamlessly.</p>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ route('tenant.library.dashboard') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="icon-base ti tabler-arrow-left me-1"></i> Dashboard
+                    </a>
+                    <button type="button" class="btn fw-semibold px-3"
+                            style="background: #fff; color: #0f766e; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);"
+                            data-bs-toggle="modal" data-bs-target="#issueBookModal">
+                        <i class="icon-base ti tabler-book-upload me-1"></i> Issue Book
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
