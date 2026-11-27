@@ -291,8 +291,28 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center py-5">
-                                    <i class="icon-base ti tabler-calendar-off text-muted mb-2" style="font-size:2rem"></i>
-                                    <p class="text-muted mb-0">No leave applications found.</p>
+                                    <div class="py-3">
+                                        <div class="avatar rounded-circle bg-label-secondary mx-auto mb-3 d-flex align-items-center justify-content-center"
+                                             style="width: 68px; height: 68px;">
+                                            <i class="icon-base ti tabler-calendar-off icon-32px text-muted"></i>
+                                        </div>
+                                        <h6 class="fw-bold text-heading mb-1">No leave applications found</h6>
+                                        @if(request('status') || request('applicant_type') || request('type'))
+                                            <p class="text-muted small mx-auto mb-3" style="max-width: 340px;">
+                                                No applications match your current filters. Try clearing or adjusting them.
+                                            </p>
+                                            <a href="{{ route('tenant.leave.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-4">
+                                                <i class="icon-base ti tabler-x me-1"></i>Clear Filters
+                                            </a>
+                                        @else
+                                            <p class="text-muted small mx-auto mb-3" style="max-width: 340px;">
+                                                Submitted leave requests from students and staff will appear here for review.
+                                            </p>
+                                            <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-primary rounded-pill px-4">
+                                                <i class="icon-base ti tabler-plus me-1"></i>Apply for Leave
+                                            </a>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @endforelse

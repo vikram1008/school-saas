@@ -1,12 +1,16 @@
 <?php
 
+use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\ParentPortalController;
 use App\Models\FeeCollection;
+use App\Models\LeaveApplication;
+use App\Models\LeaveType;
 use App\Models\ParentProfile;
 use App\Models\ParentStudentLink;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -157,4 +161,79 @@ test('parent cannot view fee receipt belonging to another student', function () 
 
     expect(fn () => $controller->childFeeReceipt($otherStudent->id, $otherCollection))
         ->toThrow(HttpException::class);
+});
+
+test('parent can apply for child leave and applicantName resolves correctly', function () {
+    $parentUser = TenantUser::create([
+        'name' => 'Parent Leave User',
+        'email' => 'parent-leave@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+
+    $parent = ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Anita',
+        'last_name' => 'Gupta',
+        'relation' => 'mother',
+        'is_active' => true,
+    ]);
+
+    $studentUser = TenantUser::create([
+        'name' => 'Rohan Gupta',
+        'email' => 'rohan@student.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-LV-001',
+        'first_name' => 'Rohan',
+        'last_name' => 'Gupta',
+        'status' => 'active',
+    ]);
+
+    ParentStudentLink::create([
+        'parent_profile_id' => $parent->id,
+        'student_profile_id' => $student->id,
+        'relation' => 'mother',
+        'is_primary' => true,
+    ]);
+
+    $leaveType = LeaveType::create([
+        'name' => 'Sick Leave',
+        'max_days_per_year' => 10,
+        'requires_document' => false,
+        'applicable_to_students' => true,
+        'applicable_to_staff' => true,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    Auth::guard('tenant')->login($parentUser);
+
+    $request = Request::create('/leave', 'POST', [
+        'applicant_id' => $student->id,
+        'leave_type_id' => $leaveType->id,
+        'from_date' => '2026-12-01',
+        'to_date' => '2026-12-02',
+        'reason' => 'Fever and rest advised',
+    ]);
+
+    $controller = app(LeaveController::class);
+    $response = $controller->store($request);
+
+    $leave = LeaveApplication::first();
+
+    expect($response->isRedirect())->toBeTrue()
+        ->and($leave)->not->toBeNull()
+        ->and($leave->applied_by_parent)->toBeTrue()
+        ->and($leave->total_days)->toBe(2)
+        ->and($leave->applicantName())->toBe('Rohan Gupta');
+
+    $showView = $controller->show($leave);
+    expect($showView->name())->toBe('tenant.leave.show');
 });

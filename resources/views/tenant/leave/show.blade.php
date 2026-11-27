@@ -27,7 +27,7 @@
                             </span>
                         </div>
                         <h4 class="mb-1" style="color:#fff; font-weight:700;">Leave Application — {{ $leave->applicantName() }}</h4>
-                        <p class="mb-0" style="color:rgba(255,255,255,.85);">{{ $leave->from_date->format('d M Y') }} &rarr; {{ $leave->to_date->format('d M Y') }} ({{ $leave->days_count }} {{ Str::plural('day', $leave->days_count) }})</p>
+                        <p class="mb-0" style="color:rgba(255,255,255,.85);">{{ $leave->from_date->format('d M Y') }} &rarr; {{ $leave->to_date->format('d M Y') }} ({{ $leave->total_days }} {{ Str::plural('day', $leave->total_days) }})</p>
                     </div>
                 </div>
                 <div class="ms-sm-auto flex-shrink-0">

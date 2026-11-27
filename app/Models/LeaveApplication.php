@@ -100,6 +100,13 @@ class LeaveApplication extends Model
             : $this->staffProfile;
     }
 
+    public function applicantName(): string
+    {
+        return $this->applicant?->full_name
+            ?? $this->user?->name
+            ?? 'Unknown';
+    }
+
     /** @return array<string, string> */
     public static function statusColors(): array
     {
