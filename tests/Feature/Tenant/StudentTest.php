@@ -3,6 +3,7 @@
 use App\Http\Controllers\Tenant\StudentController;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
+use App\Models\StudentFamilyDetail;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -145,4 +146,55 @@ test('student details page renders with login info and wrapping tabs', function 
         ->and($html)->toContain('kavya@wishcraft.student')
         ->and($html)->toContain('Documents')
         ->and($html)->toContain('Login & Access');
+});
+
+test('student show page renders string and pre-formatted annual incomes safely', function () {
+    $admin = TenantUser::create([
+        'name' => 'Admin User',
+        'email' => 'admin2@wishcraft.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $studentUser = TenantUser::create([
+        'name' => 'Aarav Patel',
+        'email' => 'aarav@wishcraft.student',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $tenant = App\Models\Tenant::withoutEvents(fn () => App\Models\Tenant::create([
+        'id' => 'wishcraft-2',
+        'school_name' => 'Wishcraft Academy',
+        'email' => 'info2@wishcraft.test',
+        'per_student_rate' => 150.00,
+    ]));
+
+    app()->instance(Tenant::class, $tenant);
+    Auth::guard('tenant')->login($admin);
+
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-2026-004',
+        'sr_number' => 'SR-304',
+        'first_name' => 'Aarav',
+        'last_name' => 'Patel',
+        'gender' => 'male',
+        'status' => 'active',
+    ]);
+
+    StudentFamilyDetail::create([
+        'student_profile_id' => $student->id,
+        'father_name' => 'Ramesh Patel',
+        'father_annual_income' => '₹ 800000',
+        'mother_name' => 'Sunita Patel',
+        'mother_annual_income' => '5 LPA',
+    ]);
+
+    $html = app(StudentController::class)->show($student)->render();
+
+    expect($html)->toContain('₹800,000')
+        ->and($html)->toContain('5 LPA');
 });

@@ -31,4 +31,26 @@ class StudentFamilyDetail extends Model
     {
         return $this->belongsTo(StudentProfile::class, 'student_profile_id');
     }
+
+    /**
+     * Format an annual income value for display, safely handling non-numeric strings.
+     */
+    public static function formatAnnualIncome(int|float|string|null $income): string
+    {
+        if ($income === null || trim((string) $income) === '') {
+            return '—';
+        }
+
+        if (is_numeric($income)) {
+            return '₹'.number_format((float) $income);
+        }
+
+        $normalized = str_replace(['₹', ',', ' '], '', trim((string) $income));
+
+        if ($normalized !== '' && is_numeric($normalized)) {
+            return '₹'.number_format((float) $normalized);
+        }
+
+        return trim((string) $income);
+    }
 }

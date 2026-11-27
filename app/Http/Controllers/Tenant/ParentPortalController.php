@@ -173,6 +173,26 @@ class ParentPortalController extends Controller
         ));
     }
 
+    public function childFeeReceipt(int $studentId, FeeCollection $feeCollection)
+    {
+        $parent = $this->getParentProfile();
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $student || $feeCollection->student_profile_id !== $student->id) {
+            abort(403, 'Access denied.');
+        }
+
+        $feeCollection->load([
+            'student.class',
+            'student.section',
+            'student.familyDetail',
+            'items.demand.feeHead',
+            'collectedBy',
+        ]);
+
+        return view('tenant.fees.collections.receipt', compact('feeCollection'));
+    }
+
     public function notices()
     {
         $parent = $this->getParentProfile();

@@ -612,7 +612,7 @@
                                         <div class="col-sm-4">
                                             <div class="info-label">Annual Income</div>
                                             <div class="info-value">
-                                                {{ $student->familyDetail->father_annual_income ? '₹'.number_format($student->familyDetail->father_annual_income) : '—' }}
+                                                {{ \App\Models\StudentFamilyDetail::formatAnnualIncome($student->familyDetail->father_annual_income) }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
@@ -655,7 +655,7 @@
                                         <div class="col-sm-4">
                                             <div class="info-label">Annual Income</div>
                                             <div class="info-value">
-                                                {{ $student->familyDetail->mother_annual_income ? '₹'.number_format($student->familyDetail->mother_annual_income) : '—' }}
+                                                {{ \App\Models\StudentFamilyDetail::formatAnnualIncome($student->familyDetail->mother_annual_income) }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">

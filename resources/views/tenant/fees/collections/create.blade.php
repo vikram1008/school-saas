@@ -210,11 +210,16 @@
                                         </table>
                                     </div>
                                 @else
-                                    <div class="text-center py-4">
-                                        <i class="icon-base ti tabler-check-circle"
-                                           style="font-size:3rem; color:#28c76f;"></i>
-                                        <p class="text-success mt-2 mb-0 fw-semibold">
+                                    <div class="text-center py-5">
+                                        <div class="avatar rounded-circle bg-label-success mx-auto mb-3 d-flex align-items-center justify-content-center"
+                                             style="width: 72px; height: 72px;">
+                                            <i class="icon-base ti tabler-circle-check icon-42px text-success"></i>
+                                        </div>
+                                        <h6 class="text-success fw-bold mb-1">
                                             No pending demands! All fees are paid.
+                                        </h6>
+                                        <p class="text-muted small mb-0">
+                                            This student has no outstanding fee balance at the moment.
                                         </p>
                                     </div>
                                 @endif

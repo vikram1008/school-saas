@@ -490,6 +490,8 @@ Route::middleware([
                 ->name('attendance');
             Route::get('/fees/{studentId}', [ParentPortalController::class, 'childFees'])
                 ->name('fees');
+            Route::get('/fees/{studentId}/receipt/{feeCollection}', [ParentPortalController::class, 'childFeeReceipt'])
+                ->name('fee-receipt');
             Route::get('/notices', [ParentPortalController::class, 'notices'])
                 ->name('notices');
             Route::get('/results/{studentId}', [ParentPortalController::class, 'childResults'])

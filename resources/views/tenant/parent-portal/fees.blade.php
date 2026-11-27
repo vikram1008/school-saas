@@ -238,8 +238,9 @@
                                     <h5 class="fw-bold text-success mb-1">
                                         ₹{{ number_format($collection->total_amount) }}
                                     </h5>
-                                    <a href="{{ route('tenant.fees.receipt', $collection) }}"
+                                    <a href="{{ route('tenant.parent-portal.fee-receipt', [$student->id, $collection]) }}"
                                        target="_blank"
+                                       rel="noopener noreferrer"
                                        class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1">
                                         <i class="icon-base ti tabler-printer me-1"></i> Receipt
                                     </a>
