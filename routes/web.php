@@ -8,6 +8,7 @@ use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolLogoController;
 use App\Http\Controllers\SuperAdmin\SettingsController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
+use App\Http\Controllers\Tenant\TranslateController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomePage::class, 'index'])->name('home');
@@ -45,6 +46,8 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
             ->name('subscriptions.reactivate');
         Route::post('/subscriptions/run-check', [SubscriptionController::class, 'runCheck'])
             ->name('subscriptions.run-check');
+
+        Route::get('/translate', TranslateController::class)->name('translate');
     });
 });
 

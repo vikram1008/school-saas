@@ -115,7 +115,8 @@
                                        name="school_name"
                                        class="form-control @error('school_name') is-invalid @enderror"
                                        value="{{ old('school_name', $school->school_name) }}"
-                                       placeholder="Full school name">
+                                       placeholder="Full school name"
+                                       data-hindi-target="[name='school_name_hi']">
                                 @error('school_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 

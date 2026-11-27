@@ -173,7 +173,7 @@
           <p class="text-muted small mb-0">Breakdown by gender</p>
         </div>
       </div>
-      <div class="card-body">
+      <div class="card-body {{ array_sum($genderStats) === 0 ? 'd-flex flex-column justify-content-center' : '' }}">
         @php $gTotal = array_sum($genderStats); $gColors = ['male'=>'primary','female'=>'danger','other'=>'warning']; @endphp
         @if($gTotal > 0)
           @foreach($genderStats as $gender => $count)
@@ -193,9 +193,19 @@
             <span class="fw-semibold small">{{ $gTotal }}</span>
           </div>
         @else
-          <div class="text-center py-4">
-            <i class="ti tabler-chart-donut d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-            <p class="text-muted small mb-0">No student profiles yet.</p>
+          <div class="d-flex flex-column align-items-center justify-content-center text-center py-4 my-auto">
+            <div class="avatar avatar-xl mb-3" style="width:64px;height:64px;">
+              <span class="avatar-initial rounded-circle bg-label-info">
+                <i class="ti tabler-chart-donut fs-2"></i>
+              </span>
+            </div>
+            <h6 class="fw-semibold text-heading mb-1">No Student Profiles Yet</h6>
+            <p class="text-muted small mb-0" style="max-width:240px;">Gender breakdown will appear once students are enrolled.</p>
+            @if($user->isSchoolAdmin())
+              <a href="{{ route('tenant.students.create') }}" class="btn btn-sm btn-outline-info rounded-pill mt-3">
+                <i class="ti tabler-user-plus me-1"></i>Add Student
+              </a>
+            @endif
           </div>
         @endif
       </div>
@@ -306,7 +316,7 @@
         </div>
         <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-info rounded-pill"><i class="ti tabler-arrow-right me-1"></i>View All</a>
       </div>
-      <div class="card-body">
+      <div class="card-body {{ $recentNotices->isEmpty() ? 'd-flex flex-column justify-content-center' : '' }}">
         @forelse($recentNotices as $notice)
           @php
             $audienceColor = match($notice->visible_to) {
@@ -326,11 +336,18 @@
             </div>
           </div>
         @empty
-          <div class="text-center py-5">
-            <i class="ti tabler-bell-off d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-            <p class="text-muted small mb-0">No notices published yet.</p>
+          <div class="d-flex flex-column align-items-center justify-content-center text-center py-4 my-auto">
+            <div class="avatar avatar-xl mb-3" style="width:64px;height:64px;">
+              <span class="avatar-initial rounded-circle bg-label-info">
+                <i class="ti tabler-bell-off fs-2"></i>
+              </span>
+            </div>
+            <h6 class="fw-semibold text-heading mb-1">No Notices Published Yet</h6>
+            <p class="text-muted small mb-0" style="max-width:280px;">Announcements and circulars shared with parents, staff, or students will appear here.</p>
             @if($user->isSchoolAdmin())
-              <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-primary mt-2">Post First Notice</a>
+              <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-info rounded-pill mt-3">
+                <i class="ti tabler-speakerphone me-1"></i>Post First Notice
+              </a>
             @endif
           </div>
         @endforelse

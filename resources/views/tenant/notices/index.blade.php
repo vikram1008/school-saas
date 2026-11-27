@@ -125,16 +125,20 @@
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-5">
-                                <div class="avatar avatar-xl bg-label-info mx-auto mb-3">
-                                    <i class="icon-base ti tabler-speakerphone fs-1"></i>
+                                <div class="d-flex flex-column align-items-center justify-content-center py-3">
+                                    <div class="avatar avatar-xl mb-3" style="width: 72px; height: 72px;">
+                                        <span class="avatar-initial rounded-circle bg-label-info">
+                                            <i class="icon-base ti tabler-speakerphone fs-1"></i>
+                                        </span>
+                                    </div>
+                                    <h5 class="fw-bold text-heading mb-1">No Notices Published / कोई सूचना नहीं</h5>
+                                    <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">
+                                        There are currently no active announcements or circulars. You can broadcast notices to parents, students, or staff members.
+                                    </p>
+                                    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addNoticeModal">
+                                        <i class="icon-base ti tabler-plus me-1"></i> Create Notice / सूचना बनाएं
+                                    </button>
                                 </div>
-                                <h6 class="mb-1">No Notices Published / कोई सूचना नहीं</h6>
-                                <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">
-                                    There are currently no active announcements or circulars. You can broadcast notices to parents, students, or staff members.
-                                </p>
-                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createNoticeModal">
-                                    <i class="icon-base ti tabler-plus me-1"></i> Create Notice / सूचना बनाएं
-                                </button>
                             </td>
                         </tr>
                     @endforelse

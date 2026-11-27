@@ -20,6 +20,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 @push('head')
 @php $__schoolSettings = \App\Models\SchoolSettings::current(); @endphp
 <link rel="icon" type="image/x-icon" href="{{ asset($__schoolSettings->favicon_url) }}" />
+<meta name="translate-url" content="{{ str_starts_with(request()->getPathInfo(), '/school/') && tenant() ? route('path.tenant.translate', ['tenant' => tenant('id')]) : route('tenant.translate') }}" />
 @endpush
 
 @section('layoutContent')

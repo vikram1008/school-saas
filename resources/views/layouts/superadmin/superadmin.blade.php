@@ -6,6 +6,10 @@
 @endphp
 @extends('layouts/commonMaster')
 
+@push('head')
+  <meta name="translate-url" content="{{ route('superadmin.translate') }}">
+@endpush
+
 @php
   /* Display elements */
   $contentNavbar = $contentNavbar ?? true;
@@ -90,3 +94,7 @@
   </div>
   <!-- / Layout wrapper -->
 @endsection
+
+@push('scripts')
+  @vite(['resources/assets/js/hindi-autofill.js'])
+@endpush

@@ -14,7 +14,9 @@ async function translateToHindi(text) {
     if (translateCache[cacheKey]) return translateCache[cacheKey];
 
     try {
-        const res  = await fetch(`/translate?q=${encodeURIComponent(text)}&to=hi`);
+        const translateUrl = document.querySelector('meta[name="translate-url"]')?.getAttribute('content') || '/translate';
+        const separator    = translateUrl.includes('?') ? '&' : '?';
+        const res  = await fetch(`${translateUrl}${separator}q=${encodeURIComponent(text)}&to=hi`);
         const data = await res.json();
         if (data.text) {
             translateCache[cacheKey] = data.text;
@@ -40,7 +42,7 @@ function initHindiAutofill() {
         badge.textContent = 'Auto';
         badge.style.display = 'none';
 
-        const label = targetField.closest('.col-sm-6, .col-sm-4, .col-12, .col-md-6')
+        const label = targetField.closest('.col-sm-6, .col-sm-5, .col-sm-4, .col-md-6, .col-md-5, .col-md-4, .col-12')
             ?.querySelector('label');
         if (label) label.appendChild(badge);
 
