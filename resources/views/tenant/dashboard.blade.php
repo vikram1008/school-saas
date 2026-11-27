@@ -3,60 +3,44 @@
 @section('content')
 
 {{-- Hero Banner --}}
-<div class="card mb-4" style="background:linear-gradient(135deg,#696cff 0%,#9155fd 55%,#a855f7 100%);border:none;border-radius:1rem;overflow:hidden;position:relative;">
-  <span style="position:absolute;width:250px;height:250px;border-radius:50%;background:rgba(255,255,255,.07);top:-60px;right:-60px;pointer-events:none;"></span>
-  <span style="position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.05);bottom:-40px;left:40px;pointer-events:none;"></span>
-  <div class="card-body py-4 px-4" style="position:relative;z-index:1;">
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-      <div>
-        <span style="display:inline-flex;align-items:center;gap:.4rem;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:.25rem .85rem;border-radius:50rem;margin-bottom:.75rem;">
-          <i class="ti tabler-school" style="font-size:.85rem;"></i>
-          School Admin
-        </span>
-        <h4 class="mb-1" style="color:#fff;font-weight:700;">Welcome back, {{ $user->name }}! 👋</h4>
-        <p class="mb-0" style="color:rgba(255,255,255,.8);">{{ $school->school_name }} &mdash; {{ now()->format('l, d F Y') }}</p>
-      </div>
-      <div class="d-flex gap-2">
-        <div style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:.75rem;padding:.6rem 1rem;text-align:center;min-width:80px;">
-          <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Academic Year</div>
-          <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ $activeAcademicYear?->name ?? '—' }}</div>
-        </div>
-        <div style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:.75rem;padding:.6rem 1rem;text-align:center;min-width:80px;">
-          <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Role</div>
-          <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ ucfirst(str_replace('_',' ',$user->role)) }}</div>
-        </div>
-      </div>
+<x-hero-banner
+  badge="School Admin"
+  badgeIcon="school"
+  title="Welcome back, {{ $user->name }}! 👋"
+  subtitle="{{ $school->school_name }} — {{ now()->format('l, d F Y') }}"
+>
+  <x-slot:stats>
+    <div class="app-hero-stat-box">
+      <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Academic Year</div>
+      <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ $activeAcademicYear?->name ?? '—' }}</div>
     </div>
-  </div>
-</div>
+    <div class="app-hero-stat-box">
+      <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Role</div>
+      <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ ucfirst(str_replace('_',' ',$user->role)) }}</div>
+    </div>
+  </x-slot:stats>
+</x-hero-banner>
 
 {{-- Stat Cards Row 1 --}}
 <div class="row g-3 mb-4">
   @php
   $cards = [
-    ['label'=>'Total Students','value'=>number_format($totalStudents),'sub'=>number_format($activeStudents).' active','badge'=>$recentStudents>0?'+'.$recentStudents.' this month':null,'icon'=>'tabler-users','color'=>'primary','shadow'=>'rgba(105,108,255,.18)'],
-    ['label'=>'Total Staff','value'=>number_format($totalStaff),'sub'=>number_format($activeStaff).' active','badge'=>$recentStaff>0?'+'.$recentStaff.' this month':null,'icon'=>'tabler-chalkboard','color'=>'success','shadow'=>'rgba(40,199,111,.18)'],
-    ['label'=>'Total Parents','value'=>number_format($totalParents),'sub'=>number_format($activeParents).' active','badge'=>null,'icon'=>'tabler-users-group','color'=>'info','shadow'=>'rgba(3,195,236,.18)'],
-    ['label'=>'Monthly Bill','value'=>'₹'.number_format($monthlyBill),'sub'=>number_format($activeStudents).' × ₹'.$school->per_student_rate,'badge'=>$subscription?ucfirst(str_replace('_',' ',$subscription->status)):null,'icon'=>'tabler-currency-rupee','color'=>'warning','shadow'=>'rgba(255,171,0,.18)'],
+    ['label'=>'Total Students','value'=>number_format($totalStudents),'sub'=>number_format($activeStudents).' active','badge'=>$recentStudents>0?'+'.$recentStudents.' this month':null,'icon'=>'users','color'=>'primary'],
+    ['label'=>'Total Staff','value'=>number_format($totalStaff),'sub'=>number_format($activeStaff).' active','badge'=>$recentStaff>0?'+'.$recentStaff.' this month':null,'icon'=>'chalkboard','color'=>'success'],
+    ['label'=>'Total Parents','value'=>number_format($totalParents),'sub'=>number_format($activeParents).' active','badge'=>null,'icon'=>'users-group','color'=>'info'],
+    ['label'=>'Monthly Bill','value'=>'₹'.number_format($monthlyBill),'sub'=>number_format($activeStudents).' × ₹'.$school->per_student_rate,'badge'=>$subscription?ucfirst(str_replace('_',' ',$subscription->status)):null,'icon'=>'currency-rupee','color'=>'warning'],
   ];
   @endphp
   @foreach($cards as $c)
   <div class="col-sm-6 col-xl-3">
-    <div class="card h-100" style="border-radius:1rem;border:none;transition:transform .2s,box-shadow .2s;" onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 28px {{ $c['shadow'] }}'" onmouseleave="this.style.transform='';this.style.boxShadow=''">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start mb-3">
-          <span class="avatar-initial rounded bg-label-{{ $c['color'] }}" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.4rem;">
-            <i class="ti {{ $c['icon'] }} text-{{ $c['color'] }}"></i>
-          </span>
-          <span class="badge bg-label-{{ $c['color'] }} rounded-pill">{{ $c['label'] }}</span>
-        </div>
-        <h2 class="fw-bolder mb-1">{{ $c['value'] }}</h2>
-        <p class="text-muted mb-2 small">{{ $c['sub'] }}</p>
-        @if($c['badge'])
-          <span class="badge bg-label-{{ $c['color'] }}">{{ $c['badge'] }}</span>
-        @endif
-      </div>
-    </div>
+    <x-stat-card
+      title="{{ $c['label'] }}"
+      value="{{ $c['value'] }}"
+      icon="{{ $c['icon'] }}"
+      color="{{ $c['color'] }}"
+      badge="{{ $c['badge'] ?? null }}"
+      subtitle="{{ $c['sub'] }}"
+    />
   </div>
   @endforeach
 </div>

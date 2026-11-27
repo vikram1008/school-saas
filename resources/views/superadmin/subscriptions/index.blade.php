@@ -6,123 +6,83 @@
 <div class="container-xxl flex-grow-1 container-p-y">
 
   {{-- ── Hero Banner ──────────────────────────────────────────────── --}}
-  <div class="card mb-5" style="background: linear-gradient(135deg, #1b1033 0%, #2d1b4e 50%, #1b2d4e 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
-    <span style="position:absolute;width:280px;height:280px;border-radius:50%;background:rgba(255,171,0,.08);top:-80px;right:-60px;pointer-events:none;"></span>
-    <span style="position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(105,108,255,.06);bottom:-50px;left:60px;pointer-events:none;"></span>
-    <div class="card-body py-4 px-4" style="position:relative;z-index:1;">
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-        <div>
-          <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,171,0,.2); border:1px solid rgba(255,171,0,.35); color:#ffd060; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.85rem;">
-            <i class="ti tabler-receipt" style="font-size:.85rem;"></i>
-            Billing &amp; Subscriptions
-          </span>
-          <h4 class="mb-1" style="color:#fff; font-weight:700; font-size:1.45rem;">Subscription Management</h4>
-          <p class="mb-0" style="color:rgba(255,255,255,.6);">Monitor and manage all school subscriptions and billing cycles.</p>
+  <x-hero-banner
+    badge="Billing & Subscriptions"
+    badgeIcon="receipt"
+    title="Subscription Management"
+    subtitle="Monitor and manage all school subscriptions and billing cycles."
+    gradient="dark"
+  >
+    <x-slot:stats>
+      @if($overdueRevenue > 0)
+        <div class="app-hero-stat-box" style="background: rgba(255,75,75,.15); border-color: rgba(255,75,75,.3);">
+          <div style="color:rgba(255,255,255,.7); font-size:.72rem; margin-bottom:.15rem;">Revenue at Risk</div>
+          <div style="color:#ff6b6b; font-weight:800; font-size:1.2rem;">₹{{ number_format($overdueRevenue) }}</div>
         </div>
-        <div class="d-flex align-items-center gap-3">
-          @if($overdueRevenue > 0)
-            <div style="background:rgba(255,75,75,.15); border:1px solid rgba(255,75,75,.3); border-radius:.75rem; padding:.6rem 1.2rem; text-align:center;">
-              <div style="color:rgba(255,255,255,.7); font-size:.72rem; margin-bottom:.15rem;">Revenue at Risk</div>
-              <div style="color:#ff6b6b; font-weight:800; font-size:1.2rem;">₹{{ number_format($overdueRevenue) }}</div>
-            </div>
-          @endif
-          <form action="{{ route('superadmin.subscriptions.run-check') }}" method="POST">
-            @csrf
-            <button type="submit" class="btn btn-warning fw-semibold px-4" style="border-radius:.75rem; box-shadow: 0 4px 15px rgba(255,171,0,.3);"
-                    onclick="return confirm('Run subscription check now?')">
-              <i class="ti tabler-refresh me-1"></i> Run Check
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
+      @endif
+
+      <form action="{{ route('superadmin.subscriptions.run-check') }}" method="POST">
+        @csrf
+        <x-button type="submit" variant="warning" icon="refresh" class="fw-semibold px-4 shadow-sm" onclick="return confirm('Run subscription check now?')">
+          Run Check
+        </x-button>
+      </form>
+    </x-slot:stats>
+  </x-hero-banner>
 
   {{-- ── Alerts ──────────────────────────────────────────────────── --}}
   @if(session('success'))
-    <div class="alert alert-success alert-dismissible mb-4" role="alert" style="border-radius:.85rem; border:none; border-left:4px solid #28c76f; background:rgba(40,199,111,.1);">
-      <i class="icon-base ti tabler-circle-check me-2 text-success"></i>
+    <x-alert color="success" class="mb-4">
       {{ session('success') }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    </x-alert>
   @endif
   @if(session('check_output'))
-    <div class="alert alert-info alert-dismissible mb-4" style="border-radius:.85rem; border:none; border-left:4px solid #03c9ec; background:rgba(3,195,236,.1);">
-      <strong>Check Output:</strong>
-      <pre class="mb-0 mt-2 small">{{ session('check_output') }}</pre>
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <x-alert color="info" title="Check Output:" class="mb-4">
+      <pre class="mb-0 mt-2 small text-wrap">{{ session('check_output') }}</pre>
+    </x-alert>
   @endif
 
   {{-- ── Stat Cards ───────────────────────────────────────────────── --}}
   <div class="row g-4 mb-5">
 
     <div class="col-sm-6 col-lg-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;"
-           onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(105,108,255,.18)'"
-           onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-primary" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-school text-primary"></i>
-            </span>
-            <span class="badge bg-label-primary rounded-pill">Total</span>
-          </div>
-          <h2 class="mb-1 fw-bolder">{{ $stats['total'] }}</h2>
-          <p class="mb-0 text-muted fw-medium">Total Schools</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Total Schools"
+        value="{{ $stats['total'] }}"
+        icon="school"
+        color="primary"
+        badge="Total"
+      />
     </div>
 
     <div class="col-sm-6 col-lg-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;"
-           onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(40,199,111,.18)'"
-           onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-success" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-circle-check text-success"></i>
-            </span>
-            <span class="badge bg-label-success rounded-pill">Healthy</span>
-          </div>
-          <h2 class="mb-1 fw-bolder text-success">{{ $stats['active'] }}</h2>
-          <p class="mb-0 text-muted fw-medium">Active</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Active"
+        value="{{ $stats['active'] }}"
+        icon="circle-check"
+        color="success"
+        badge="Healthy"
+      />
     </div>
 
     <div class="col-sm-6 col-lg-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;"
-           onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(255,171,0,.18)'"
-           onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-warning" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-alert-triangle text-warning"></i>
-            </span>
-            <span class="badge bg-label-warning rounded-pill">At Risk</span>
-          </div>
-          <h2 class="mb-1 fw-bolder text-warning">{{ $stats['grace_warning'] + $stats['grace_readonly'] }}</h2>
-          <p class="mb-0 text-muted fw-medium">In Grace Period</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="In Grace Period"
+        value="{{ $stats['grace_warning'] + $stats['grace_readonly'] }}"
+        icon="alert-triangle"
+        color="warning"
+        badge="At Risk"
+      />
     </div>
 
     <div class="col-sm-6 col-lg-3">
-      <div class="card h-100" style="border-radius:1rem; border:none; transition:transform .2s ease, box-shadow .2s ease;"
-           onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='0 12px 32px rgba(255,75,75,.18)'"
-           onmouseleave="this.style.transform='';this.style.boxShadow=''">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-4">
-            <span class="avatar-initial rounded bg-label-danger" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.45rem;">
-              <i class="ti tabler-lock text-danger"></i>
-            </span>
-            <span class="badge bg-label-danger rounded-pill">Locked</span>
-          </div>
-          <h2 class="mb-1 fw-bolder text-danger">{{ $stats['suspended'] }}</h2>
-          <p class="mb-0 text-muted fw-medium">Suspended</p>
-        </div>
-      </div>
+      <x-stat-card
+        title="Suspended"
+        value="{{ $stats['suspended'] }}"
+        icon="lock"
+        color="danger"
+        badge="Locked"
+      />
     </div>
 
   </div>

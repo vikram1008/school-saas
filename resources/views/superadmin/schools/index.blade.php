@@ -6,49 +6,35 @@
 <div class="container-xxl flex-grow-1 container-p-y">
 
   {{-- ── Hero Banner ──────────────────────────────────────────────── --}}
-  <div class="card mb-5" style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
-    <span style="position:absolute; width:300px; height:300px; border-radius:50%; background:rgba(105,108,255,.1); top:-80px; right:-60px; pointer-events:none;"></span>
-    <span style="position:absolute; width:180px; height:180px; border-radius:50%; background:rgba(40,199,111,.07); bottom:-50px; left:60px; pointer-events:none;"></span>
-    <div class="card-body py-4 px-4" style="position:relative; z-index:1;">
-      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-        <div>
-          <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(105,108,255,.25); border:1px solid rgba(105,108,255,.4); color:#a5b4fc; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.85rem;">
-            <i class="ti tabler-building" style="font-size:.85rem;"></i>
-            Tenant Management
-          </span>
-          <h4 class="mb-1" style="color:#fff; font-weight:700; font-size:1.45rem;">
-            Schools Overview
-          </h4>
-          <p class="mb-0" style="color:rgba(255,255,255,.6);">
-            All registered tenants on the platform — manage, edit, and monitor.
-          </p>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-          <div style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:.75rem; padding:.6rem 1.2rem; text-align:center; min-width:80px;">
-            <div style="color:rgba(255,255,255,.6); font-size:.72rem; margin-bottom:.2rem;">Total</div>
-            <div style="color:#fff; font-weight:800; font-size:1.7rem; line-height:1.1;">{{ $schools->total() }}</div>
-            <div style="color:rgba(255,255,255,.6); font-size:.72rem;">Schools</div>
-          </div>
-          <div style="background:rgba(40,199,111,.15); border:1px solid rgba(40,199,111,.3); border-radius:.75rem; padding:.6rem 1.2rem; text-align:center; min-width:80px;">
-            <div style="color:rgba(255,255,255,.6); font-size:.72rem; margin-bottom:.2rem;">Active</div>
-            <div style="color:#28c76f; font-weight:800; font-size:1.7rem; line-height:1.1;">{{ $activeCount }}</div>
-            <div style="color:rgba(255,255,255,.6); font-size:.72rem;">Online</div>
-          </div>
-          <a href="{{ route('superadmin.schools.create') }}" class="btn btn-primary fw-semibold px-4" style="border-radius:.75rem; box-shadow: 0 4px 15px rgba(105,108,255,.4);">
-            <i class="ti tabler-plus me-1"></i> Add School
-          </a>
-        </div>
+  <x-hero-banner
+    badge="Tenant Management"
+    badgeIcon="building"
+    title="Schools Overview"
+    subtitle="All registered tenants on the platform — manage, edit, and monitor."
+    gradient="dark"
+  >
+    <x-slot:stats>
+      <div class="app-hero-stat-box">
+        <div style="color:rgba(255,255,255,.6); font-size:.72rem; margin-bottom:.2rem;">Total</div>
+        <div style="color:#fff; font-weight:800; font-size:1.7rem; line-height:1.1;">{{ $schools->total() }}</div>
+        <div style="color:rgba(255,255,255,.6); font-size:.72rem;">Schools</div>
       </div>
-    </div>
-  </div>
+      <div class="app-hero-stat-box" style="border-color: rgba(40,199,111,.3); background: rgba(40,199,111,.15);">
+        <div style="color:rgba(255,255,255,.6); font-size:.72rem; margin-bottom:.2rem;">Active</div>
+        <div style="color:#28c76f; font-weight:800; font-size:1.7rem; line-height:1.1;">{{ $activeCount }}</div>
+        <div style="color:rgba(255,255,255,.6); font-size:.72rem;">Online</div>
+      </div>
+      <x-button href="{{ route('superadmin.schools.create') }}" variant="primary" icon="plus" class="fw-semibold px-4 rounded-3 shadow">
+        Add School
+      </x-button>
+    </x-slot:stats>
+  </x-hero-banner>
 
   {{-- ── Alerts ──────────────────────────────────────────────────── --}}
   @if(session('success'))
-    <div class="alert alert-success alert-dismissible mb-4" role="alert" style="border-radius:.85rem; border:none; background: linear-gradient(135deg,rgba(40,199,111,.15),rgba(40,199,111,.05)); border-left: 4px solid #28c76f;">
-      <i class="icon-base ti tabler-circle-check me-2 text-success"></i>
+    <x-alert color="success" class="mb-4">
       {{ session('success') }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    </x-alert>
   @endif
 
   {{-- ── Schools Table Card ──────────────────────────────────────── --}}
@@ -148,10 +134,9 @@
 
               {{-- Status --}}
               <td class="text-center">
-                <span class="badge rounded-pill bg-label-{{ $school->is_active ? 'success' : 'danger' }}" style="font-size:.75rem; padding:.35em .85em;">
-                  <i class="ti tabler-circle-filled me-1" style="font-size:7px;"></i>
+                <x-badge color="{{ $school->is_active ? 'success' : 'danger' }}" dot pill variant="label">
                   {{ $school->is_active ? 'Active' : 'Inactive' }}
-                </span>
+                </x-badge>
               </td>
 
               {{-- Registered --}}
