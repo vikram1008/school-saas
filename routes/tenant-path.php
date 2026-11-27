@@ -44,6 +44,7 @@ use App\Http\Controllers\Tenant\StudentPromotionController;
 use App\Http\Controllers\Tenant\SubjectController;
 use App\Http\Controllers\Tenant\TimetableController;
 use App\Http\Controllers\Tenant\TransferCertificateController;
+use App\Http\Controllers\Tenant\TranslateController;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\PathTenantRouteResolver;
 use App\Http\Middleware\TenantAdminOnly;
@@ -51,7 +52,6 @@ use App\Http\Middleware\TenantAssetUrl;
 use App\Models\ClassSubject;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByPath;
 
@@ -549,34 +549,10 @@ Route::prefix('/school/{tenant}')->middleware([
 });
 
 // Translate route (path-based)
-Route::get('/school/{tenant}/translate', function (Request $request) {
-    $text = $request->q;
-    $to = $request->to ?? 'hi';
-
-    if (! $text) {
-        return response()->json(['text' => '']);
-    }
-
-    try {
-        $response = Http::get(
-            'https://translate.googleapis.com/translate_a/single', [
-                'client' => 'gtx',
-                'sl' => 'en',
-                'tl' => $to,
-                'dt' => 't',
-                'q' => $text,
-            ]
-        );
-
-        $translated = $response->json()[0][0][0] ?? '';
-
-        return response()->json(['text' => $translated]);
-
-    } catch (Exception $e) {
-        return response()->json(['text' => '']);
-    }
-})->name('path.tenant.translate')->middleware([
-    'web',
-    InitializeTenancyByPath::class,
-    'auth:tenant',
-]);
+Route::get('/school/{tenant}/translate', TranslateController::class)
+    ->name('path.tenant.translate')
+    ->middleware([
+        'web',
+        InitializeTenancyByPath::class,
+        'auth:tenant',
+    ]);

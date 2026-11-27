@@ -158,8 +158,10 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="text-muted fw-semibold small text-uppercase">Monthly Attendance</span>
-                                    <div class="avatar avatar-xs rounded-circle {{ $attPct >= 75 ? 'bg-label-success' : 'bg-label-danger' }}">
-                                        <i class="icon-base ti tabler-calendar-check"></i>
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle {{ $attPct >= 75 ? 'bg-label-success' : 'bg-label-danger' }}">
+                                            <i class="icon-base ti tabler-calendar-check fs-5"></i>
+                                        </span>
                                     </div>
                                 </div>
 
@@ -200,8 +202,10 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="text-muted fw-semibold small text-uppercase">Fee Status</span>
-                                    <div class="avatar avatar-xs rounded-circle {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }}">
-                                        <i class="icon-base ti tabler-currency-rupee"></i>
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }}">
+                                            <i class="icon-base ti tabler-currency-rupee fs-5"></i>
+                                        </span>
                                     </div>
                                 </div>
 
@@ -248,8 +252,10 @@
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="text-muted fw-semibold small text-uppercase">Academic Performance</span>
-                                    <div class="avatar avatar-xs rounded-circle bg-label-info">
-                                        <i class="icon-base ti tabler-award"></i>
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle bg-label-info">
+                                            <i class="icon-base ti tabler-award fs-5"></i>
+                                        </span>
                                     </div>
                                 </div>
 
@@ -324,7 +330,7 @@
     @empty
         <div class="card border-0 shadow-sm rounded-4 mb-4">
             <div class="card-body text-center py-5">
-                <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3" style="width: 70px; height: 70px;">
+                <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
                     <i class="icon-base ti tabler-users-off fs-1 text-muted"></i>
                 </div>
                 <h5 class="fw-bold mb-2">No Children Linked</h5>
@@ -356,25 +362,34 @@
                 <div class="row g-3">
                     @foreach($notices as $notice)
                         <div class="col-12 col-md-6">
-                            <div class="p-3 rounded-3 border bg-body h-100 d-flex gap-3 align-items-start shadow-none">
-                                <div class="avatar avatar-md rounded-circle bg-label-warning flex-shrink-0 mt-1">
-                                    <i class="icon-base ti tabler-bell fs-5"></i>
+                            <div class="p-3 rounded-3 border bg-body h-100 d-flex gap-3 align-items-start shadow-none position-relative notice-card"
+                                 style="cursor: pointer;"
+                                 data-bs-toggle="modal"
+                                 data-bs-target="#noticeModal{{ $notice->id }}">
+                                <div class="avatar avatar-md flex-shrink-0">
+                                    <span class="avatar-initial rounded-circle bg-label-warning">
+                                        <i class="icon-base ti tabler-bell fs-5"></i>
+                                    </span>
                                 </div>
                                 <div class="flex-grow-1" style="min-width: 0;">
                                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                         <h6 class="fw-bold mb-0 text-heading text-truncate">
                                             {{ $notice->title }}
                                         </h6>
-                                        <span class="badge bg-label-secondary text-nowrap" style="font-size: 10px;">
+                                        <span class="badge bg-label-secondary text-nowrap flex-shrink-0" style="font-size: 10px;">
                                             {{ $notice->published_at?->format('d M Y') }}
                                         </span>
                                     </div>
                                     @if($notice->title_hi)
                                         <p class="text-muted small mb-1 text-truncate">{{ $notice->title_hi }}</p>
                                     @endif
-                                    <p class="text-muted small mb-0" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                    <p class="text-muted small mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5;">
                                         {{ $notice->content }}
                                     </p>
+                                    <div class="d-flex align-items-center text-warning small fw-semibold">
+                                        <span>View Full Notice / पूरा देखें</span>
+                                        <i class="icon-base ti tabler-chevron-right ms-1"></i>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -382,7 +397,95 @@
                 </div>
             </div>
         </div>
+
+        {{-- Notice Details Modals --}}
+        @foreach($notices as $notice)
+            <div class="modal fade" id="noticeModal{{ $notice->id }}" tabindex="-1" aria-labelledby="noticeModalLabel{{ $notice->id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content border-0 shadow-lg rounded-4">
+                        <div class="modal-header border-bottom py-3 px-4 bg-body">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="avatar avatar-md flex-shrink-0">
+                                    <span class="avatar-initial rounded-circle bg-label-warning">
+                                        <i class="icon-base ti tabler-speakerphone fs-5"></i>
+                                    </span>
+                                </div>
+                                <div>
+                                    <h5 class="modal-title fw-bold text-heading mb-0" id="noticeModalLabel{{ $notice->id }}">
+                                        {{ $notice->title }}
+                                    </h5>
+                                    @if($notice->title_hi)
+                                        <div class="text-muted small fw-medium">{{ $notice->title_hi }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4">
+                            <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                                <span class="badge bg-label-secondary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 11px;">
+                                    <i class="icon-base ti tabler-calendar fs-6"></i>
+                                    Published: {{ $notice->published_at?->format('d M Y, h:i A') ?? '—' }}
+                                </span>
+                                @if($notice->expires_at)
+                                    <span class="badge bg-label-warning rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 11px;">
+                                        <i class="icon-base ti tabler-clock fs-6"></i>
+                                        Valid until: {{ $notice->expires_at->format('d M Y') }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            {{-- English Content --}}
+                            <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
+                                <div class="text-heading" style="line-height: 1.7; font-size: 0.95rem;">
+                                    {!! nl2br(e(trim($notice->content))) !!}
+                                </div>
+                            </div>
+
+                            {{-- Hindi Content --}}
+                            @if($notice->content_hi)
+                                <div class="p-3 bg-body-tertiary rounded-3 border-start border-3 border-warning">
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge bg-label-warning">हिन्दी संस्करण</span>
+                                    </div>
+                                    <div class="text-body" style="line-height: 1.7; font-size: 0.95rem;">
+                                        {!! nl2br(e(trim($notice->content_hi))) !!}
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                        <div class="modal-footer border-top py-3 px-4 bg-body d-flex justify-content-between">
+                            <a href="{{ route('tenant.parent-portal.notices') }}#notice-{{ $notice->id }}"
+                               class="btn btn-outline-warning rounded-pill btn-sm">
+                                <i class="icon-base ti tabler-arrow-right me-1"></i> View in All Notices Page
+                            </a>
+                            <button type="button" class="btn btn-secondary rounded-pill btn-sm" data-bs-dismiss="modal">
+                                Close / बंद करें
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     @endif
 
 </div>
+
+<style>
+.notice-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.notice-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+    border-color: var(--bs-warning) !important;
+}
+.transition-hover {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.transition-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06) !important;
+}
+</style>
 @endsection
