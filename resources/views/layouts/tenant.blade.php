@@ -73,76 +73,9 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
-            {{-- ── 1. DAILY OPERATIONS (highest priority) ── --}}
-            @if(Helper::hasModule('fees', 'student_attendance', 'staff_attendance', 'exams_results', 'notices', 'leave'))
+            {{-- ── 1. PEOPLE & ADMISSIONS ── --}}
             <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Daily Operations</span>
-            </li>
-            @endif
-
-            {{-- Fee Collection --}}
-            @if(Helper::hasModule('fees'))
-            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.collections.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-cash"></i>
-                <div>Fee Collection / शुल्क संग्रह</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Student Attendance --}}
-            @if(Helper::hasModule('student_attendance'))
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.attendance.students.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-user-check"></i>
-                <div>Student Attendance / उपस्थिति</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Staff Attendance --}}
-            @if(Helper::hasModule('staff_attendance'))
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.staff.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.attendance.staff.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-id-badge"></i>
-                <div>Staff Attendance</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Enter Marks --}}
-            @if(Helper::hasModule('exams_results'))
-            <li class="menu-item {{ request()->routeIs('tenant.results.marks.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.marks.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-pencil"></i>
-                <div>Enter Marks / अंक दर्ज</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Notices --}}
-            @if(Helper::hasModule('notices'))
-            <li class="menu-item {{ request()->routeIs('tenant.notices.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.notices.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-speakerphone"></i>
-                <div>Notices / सूचनाएं</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Leave Management --}}
-            @if(Helper::hasModule('leave'))
-            <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.leave.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
-                <div>Leave Management / अवकाश</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── 2. PEOPLE MANAGEMENT ── --}}
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">People / लोग</span>
+              <span class="menu-header-text">People &amp; Admissions</span>
             </li>
 
             <li class="menu-item {{ request()->routeIs('tenant.students.*') ? 'active open' : '' }}">
@@ -151,9 +84,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 <div>Students / छात्र</div>
               </a>
               <ul class="menu-sub">
-                <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit', 'tenant.students.create') ? 'active' : '' }}">
+                <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit') ? 'active' : '' }}">
                   <a href="{{ route('tenant.students.index') }}" class="menu-link">
                     <div>All Students / सभी छात्र</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.students.create') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.students.create') }}" class="menu-link">
+                    <div>Add Student</div>
                   </a>
                 </li>
                 @if(Helper::hasModule('student_promotion'))
@@ -173,13 +111,6 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </ul>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
-              <a href="{{ route('tenant.staff.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-chalkboard"></i>
-                <div>Staff / स्टाफ</div>
-              </a>
-            </li>
-
             <li class="menu-item {{ request()->routeIs('tenant.parents.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.parents.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-users-group"></i>
@@ -187,7 +118,143 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
-            {{-- ── 3. TIMETABLE ── --}}
+            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-chalkboard"></i>
+                <div>Staff / स्टाफ</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.staff.index') }}" class="menu-link">
+                    <div>All Staff</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.staff.create') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.staff.create') }}" class="menu-link">
+                    <div>Add Staff</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
+
+            {{-- ── 2. ATTENDANCE & LEAVE ── --}}
+            @if(Helper::hasModule('student_attendance', 'staff_attendance', 'leave'))
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Attendance &amp; Leave</span>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('student_attendance'))
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.students.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-user-check"></i>
+                <div>Student Attendance / उपस्थिति</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('staff_attendance'))
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.staff.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.staff.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-id-badge"></i>
+                <div>Staff Attendance</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('student_attendance'))
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                <div>Attendance Reports</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.daily') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.attendance.reports.daily') }}" class="menu-link">
+                    <div>Daily Summary</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.students.monthly') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.attendance.reports.students.monthly') }}" class="menu-link">
+                    <div>Student Monthly</div>
+                  </a>
+                </li>
+                @if(Helper::hasModule('staff_attendance'))
+                <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.staff.monthly') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
+                    <div>Staff Monthly</div>
+                  </a>
+                </li>
+                @endif
+              </ul>
+            </li>
+            @elseif(Helper::hasModule('staff_attendance'))
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                <div>Staff Attendance Report</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('leave'))
+            <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.leave.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
+                <div>Leave Management / अवकाश</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- ── 3. FEES & FINANCE ── --}}
+            @if(Helper::hasModule('fees'))
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Fees &amp; Finance / वित्त</span>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.create') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.collections.create') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-cash"></i>
+                <div>Collect Fee / शुल्क संग्रह</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.index', 'tenant.fees.collections.ledger', 'tenant.fees.receipt') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.collections.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-report-money"></i>
+                <div>Collections &amp; Ledger</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.fees.structures.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.structures.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-file-invoice"></i>
+                <div>Fee Structure</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.fees.heads.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.heads.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-tags"></i>
+                <div>Fee Heads</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.fees.overrides.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.overrides.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-percentage"></i>
+                <div>Fee Concessions / छूट</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- ── 4. ACADEMICS & EXAMS ── --}}
+            @if(Helper::hasModule('timetable', 'exams_results'))
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Academics &amp; Exams / परीक्षा</span>
+            </li>
+            @endif
+
             @if(Helper::hasModule('timetable'))
             <li class="menu-item {{ request()->routeIs('tenant.timetable.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.timetable.index') }}" class="menu-link">
@@ -197,7 +264,52 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
 
-            {{-- ── LIBRARY ── --}}
+            @if(Helper::hasModule('exams_results'))
+            <li class="menu-item {{ request()->routeIs('tenant.results.marks.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.marks.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-pencil"></i>
+                <div>Enter Marks / अंक दर्ज</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.results.exams.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.exams.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-clipboard-list"></i>
+                <div>Exams / परीक्षाएं</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.results.report-cards.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.report-cards.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-certificate"></i>
+                <div>Report Cards</div>
+              </a>
+            </li>
+
+            <li class="menu-item {{ request()->routeIs('tenant.results.grade-scales.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.grade-scales.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-award"></i>
+                <div>Grade Scale</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- ── 5. CAMPUS & COMMUNICATION ── --}}
+            @if(Helper::hasModule('notices', 'library'))
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Campus &amp; Library</span>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('notices'))
+            <li class="menu-item {{ request()->routeIs('tenant.notices.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.notices.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-speakerphone"></i>
+                <div>Notices / सूचनाएं</div>
+              </a>
+            </li>
+            @endif
+
             @if(Helper::hasModule('library'))
             <li class="menu-item {{ request()->routeIs('tenant.library.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -233,73 +345,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
 
-            {{-- ── 4. ATTENDANCE REPORTS ── --}}
-            @if(Helper::hasModule('student_attendance', 'staff_attendance'))
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active' : '' }}">
-              <a href="{{ Helper::hasModule('student_attendance') ? route('tenant.attendance.reports.daily') : route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-chart-bar"></i>
-                <div>Attendance Reports</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── 5. RESULTS / EXAMS ── --}}
-            @if(Helper::hasModule('exams_results'))
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Results / परीक्षा</span>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.results.exams.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.exams.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-clipboard-list"></i>
-                <div>Exams / परीक्षाएं</div>
-              </a>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.results.report-cards.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.report-cards.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-certificate"></i>
-                <div>Report Cards</div>
-              </a>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.results.grade-scales.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.grade-scales.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-award"></i>
-                <div>Grade Scale</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── 6. FINANCE (setup / reports) ── --}}
-            @if(Helper::hasModule('fees'))
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Finance / वित्त</span>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.fees.structures.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.structures.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-file-invoice"></i>
-                <div>Fee Structure</div>
-              </a>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.fees.heads.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.heads.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-tags"></i>
-                <div>Fee Heads</div>
-              </a>
-            </li>
-
-            <li class="menu-item {{ request()->routeIs('tenant.fees.overrides.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.overrides.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-percentage"></i>
-                <div>Fee Concessions / छूट</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── 7. ACADEMIC SETUP ── --}}
+            {{-- ── 6. ACADEMIC SETUP ── --}}
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Academic Setup</span>
             </li>
@@ -314,7 +360,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             <li class="menu-item {{ request()->routeIs('tenant.classes.*') || request()->routeIs('tenant.subjects.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon icon-base ti tabler-layout-grid"></i>
-                <div>Classes & Subjects</div>
+                <div>Classes &amp; Subjects</div>
               </a>
               <ul class="menu-sub">
                 <li class="menu-item {{ request()->routeIs('tenant.classes.index') ? 'active' : '' }}">
@@ -338,7 +384,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </ul>
             </li>
 
-            {{-- ── 8. SETTINGS (rarely visited, always last) ── --}}
+            {{-- ── 7. ADMINISTRATION ── --}}
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Administration</span>
             </li>
@@ -390,6 +436,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowFeeReports = $staffUser->hasPermission('can_view_fee_reports');
               $staffShowFeeSetup = $staffUser->hasPermission('can_manage_fee_setup');
               $staffShowStudents = $staffUser->hasAnyPermission('can_view_students', 'can_manage_students');
+              $staffShowManageStudents = $staffUser->hasPermission('can_manage_students');
               $staffShowPromoteStudents = $staffUser->hasPermission('can_promote_students');
               $staffShowTC = $staffUser->hasPermission('can_manage_transfer_certificates');
               $staffShowStaff = $staffUser->hasPermission('can_view_staff');
@@ -405,181 +452,30 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
-            {{-- ── DAILY OPERATIONS ── --}}
-            @if($staffShowStudentAtt || $staffShowStaffAtt || $staffShowMarks || $staffShowCollectFees || $staffShowNotices || $staffShowLeave)
+            {{-- ── 1. PEOPLE & DIRECTORY ── --}}
+            @if($staffShowStudents || $staffShowPromoteStudents || $staffShowTC || $staffShowParents || $staffShowStaff)
             <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Daily Operations</span>
+              <span class="menu-header-text">People &amp; Directory</span>
             </li>
-            @endif
-
-            @if($staffShowStudentAtt)
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.attendance.students.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-user-check"></i>
-                <div>Student Attendance</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowStaffAtt)
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.staff.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.attendance.staff.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-id-badge"></i>
-                <div>Staff Attendance</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowMarks)
-            <li class="menu-item {{ request()->routeIs('tenant.results.marks.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.marks.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-pencil"></i>
-                <div>Enter Marks</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowCollectFees)
-            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.create') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.collections.create') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-cash"></i>
-                <div>Fee Collection</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowNotices)
-            <li class="menu-item {{ request()->routeIs('tenant.notices.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.notices.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-speakerphone"></i>
-                <div>Notices</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- Leave — visible when leave module is enabled --}}
-            @if($staffShowLeave)
-            <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.leave.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
-                <div>My Leave</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── ACADEMICS ── --}}
-            @if($staffShowExams || $staffShowManageExams || $staffShowReportCards || $staffShowManageTimetable || $staffShowViewTimetable || $staffShowAttReports)
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Academics</span>
-            </li>
-            @endif
-
-            @if($staffShowManageTimetable)
-            <li class="menu-item {{ request()->routeIs('tenant.timetable.index', 'tenant.timetable.slots') ? 'active' : '' }}">
-              <a href="{{ route('tenant.timetable.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar-time"></i>
-                <div>Manage Timetable</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowViewTimetable)
-            <li class="menu-item {{ request()->routeIs('tenant.timetable.teacher') ? 'active' : '' }}">
-              <a href="{{ route('tenant.timetable.teacher') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-calendar"></i>
-                <div>My Timetable</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowExams)
-            <li class="menu-item {{ request()->routeIs('tenant.results.exams.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.exams.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-clipboard-list"></i>
-                <div>Exams</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowReportCards)
-            <li class="menu-item {{ request()->routeIs('tenant.results.report-cards.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.report-cards.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-certificate"></i>
-                <div>Report Cards</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowManageExams)
-            <li class="menu-item {{ request()->routeIs('tenant.results.grade-scales.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.results.grade-scales.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-award"></i>
-                <div>Grade Scale</div>
-              </a>
-            </li>
-            @endif
-
-            @if($staffShowAttReports)
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active' : '' }}">
-              <a href="{{ Helper::hasModule('student_attendance') ? route('tenant.attendance.reports.daily') : route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-chart-bar"></i>
-                <div>Attendance Reports</div>
-              </a>
-            </li>
-            @endif
-
-            {{-- ── FINANCE ── --}}
-            @if($staffShowFeeReports || $staffShowCollectFees || $staffShowFeeSetup)
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Finance</span>
-            </li>
-            @if($staffShowFeeReports || $staffShowCollectFees)
-            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.index', 'tenant.fees.collections.ledger', 'tenant.fees.receipt') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.collections.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-report-money"></i>
-                <div>Fee Collections &amp; Reports</div>
-              </a>
-            </li>
-            @endif
-            @if($staffShowFeeSetup)
-            <li class="menu-item {{ request()->routeIs('tenant.fees.structures.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.structures.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-file-invoice"></i>
-                <div>Fee Structure</div>
-              </a>
-            </li>
-            <li class="menu-item {{ request()->routeIs('tenant.fees.heads.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.heads.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-tags"></i>
-                <div>Fee Heads</div>
-              </a>
-            </li>
-            <li class="menu-item {{ request()->routeIs('tenant.fees.overrides.*') ? 'active' : '' }}">
-              <a href="{{ route('tenant.fees.overrides.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-percentage"></i>
-                <div>Fee Concessions</div>
-              </a>
-            </li>
-            @endif
-            @endif
-
-            {{-- ── PEOPLE ── --}}
-            @if($staffShowStudents || $staffShowPromoteStudents || $staffShowTC || $staffShowStaff || $staffShowParents)
-            <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">People</span>
-            </li>
-            @if($staffShowStudents && ($staffShowPromoteStudents || $staffShowTC))
+            @if($staffShowStudents && ($staffShowManageStudents || $staffShowPromoteStudents || $staffShowTC))
             <li class="menu-item {{ request()->routeIs('tenant.students.*') ? 'active open' : '' }}">
               <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon icon-base ti tabler-users"></i>
                 <div>Students</div>
               </a>
               <ul class="menu-sub">
-                <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit', 'tenant.students.create') ? 'active' : '' }}">
+                <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit') ? 'active' : '' }}">
                   <a href="{{ route('tenant.students.index') }}" class="menu-link">
                     <div>All Students</div>
                   </a>
                 </li>
+                @if($staffShowManageStudents)
+                <li class="menu-item {{ request()->routeIs('tenant.students.create') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.students.create') }}" class="menu-link">
+                    <div>Add Student</div>
+                  </a>
+                </li>
+                @endif
                 @if($staffShowPromoteStudents)
                 <li class="menu-item {{ request()->routeIs('tenant.students.promotion') ? 'active' : '' }}">
                   <a href="{{ route('tenant.students.promotion') }}" class="menu-link">
@@ -622,14 +518,6 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </li>
               @endif
             @endif
-            @if($staffShowStaff)
-            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
-              <a href="{{ route('tenant.staff.index') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-chalkboard"></i>
-                <div>Staff</div>
-              </a>
-            </li>
-            @endif
             @if($staffShowParents)
             <li class="menu-item {{ request()->routeIs('tenant.parents.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.parents.index') }}" class="menu-link">
@@ -638,36 +526,239 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
             @endif
+            @if($staffShowStaff)
+            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
+              <a href="{{ route('tenant.staff.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chalkboard"></i>
+                <div>Staff Directory</div>
+              </a>
+            </li>
+            @endif
             @endif
 
-            {{-- ── LIBRARY (librarian + anyone with permission) ── --}}
-            @if($staffShowLibrary)
+            {{-- ── 2. ATTENDANCE & LEAVE ── --}}
+            @if($staffShowStudentAtt || $staffShowStaffAtt || $staffShowAttReports || $staffShowLeave)
             <li class="menu-header small text-uppercase">
-              <span class="menu-header-text">Library / पुस्तकालय</span>
+              <span class="menu-header-text">Attendance &amp; Leave</span>
             </li>
-            <li class="menu-item {{ request()->routeIs('tenant.library.dashboard') ? 'active' : '' }}">
-              <a href="{{ route('tenant.library.dashboard') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
-                <div>Library Dashboard</div>
+            @endif
+
+            @if($staffShowStudentAtt)
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.students.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-user-check"></i>
+                <div>Student Attendance</div>
               </a>
             </li>
-            <li class="menu-item {{ request()->routeIs('tenant.library.books') ? 'active' : '' }}">
-              <a href="{{ route('tenant.library.books') }}" class="menu-link">
+            @endif
+
+            @if($staffShowStaffAtt)
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.staff.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.staff.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-id-badge"></i>
+                <div>Staff Attendance</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowAttReports)
+              @if(Helper::hasModule('student_attendance'))
+              <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active open' : '' }}">
+                <a href="javascript:void(0);" class="menu-link menu-toggle">
+                  <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                  <div>Attendance Reports</div>
+                </a>
+                <ul class="menu-sub">
+                  <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.daily') ? 'active' : '' }}">
+                    <a href="{{ route('tenant.attendance.reports.daily') }}" class="menu-link">
+                      <div>Daily Summary</div>
+                    </a>
+                  </li>
+                  <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.students.monthly') ? 'active' : '' }}">
+                    <a href="{{ route('tenant.attendance.reports.students.monthly') }}" class="menu-link">
+                      <div>Student Monthly</div>
+                    </a>
+                  </li>
+                  @if(Helper::hasModule('staff_attendance'))
+                  <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.staff.monthly') ? 'active' : '' }}">
+                    <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
+                      <div>Staff Monthly</div>
+                    </a>
+                  </li>
+                  @endif
+                </ul>
+              </li>
+              @elseif(Helper::hasModule('staff_attendance'))
+              <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active' : '' }}">
+                <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                  <div>Staff Attendance Report</div>
+                </a>
+              </li>
+              @endif
+            @endif
+
+            @if($staffShowLeave)
+            <li class="menu-item {{ request()->routeIs('tenant.leave.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.leave.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-off"></i>
+                <div>{{ $staffUser->hasPermission('can_approve_student_leave') ? 'Leave Management' : 'My Leave' }}</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- ── 3. FEES & FINANCE ── --}}
+            @if($staffShowCollectFees || $staffShowFeeReports || $staffShowFeeSetup)
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Fees &amp; Finance</span>
+            </li>
+            @if($staffShowCollectFees)
+            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.create') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.collections.create') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-cash"></i>
+                <div>Collect Fee</div>
+              </a>
+            </li>
+            @endif
+            @if($staffShowFeeReports || $staffShowCollectFees)
+            <li class="menu-item {{ request()->routeIs('tenant.fees.collections.index', 'tenant.fees.collections.ledger', 'tenant.fees.receipt') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.collections.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-report-money"></i>
+                <div>Collections &amp; Ledger</div>
+              </a>
+            </li>
+            @endif
+            @if($staffShowFeeSetup)
+            <li class="menu-item {{ request()->routeIs('tenant.fees.structures.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.structures.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-file-invoice"></i>
+                <div>Fee Structure</div>
+              </a>
+            </li>
+            <li class="menu-item {{ request()->routeIs('tenant.fees.heads.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.heads.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-tags"></i>
+                <div>Fee Heads</div>
+              </a>
+            </li>
+            <li class="menu-item {{ request()->routeIs('tenant.fees.overrides.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.overrides.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-percentage"></i>
+                <div>Fee Concessions</div>
+              </a>
+            </li>
+            @endif
+            @endif
+
+            {{-- ── 4. ACADEMICS & EXAMS ── --}}
+            @if($staffShowManageTimetable || $staffShowViewTimetable || $staffShowMarks || $staffShowExams || $staffShowReportCards || $staffShowManageExams)
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Academics &amp; Exams</span>
+            </li>
+            @endif
+
+            @if($staffShowManageTimetable)
+            <li class="menu-item {{ request()->routeIs('tenant.timetable.index', 'tenant.timetable.slots') ? 'active' : '' }}">
+              <a href="{{ route('tenant.timetable.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-time"></i>
+                <div>Manage Timetable</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowViewTimetable)
+            <li class="menu-item {{ request()->routeIs('tenant.timetable.teacher') ? 'active' : '' }}">
+              <a href="{{ route('tenant.timetable.teacher') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar"></i>
+                <div>My Timetable</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowMarks)
+            <li class="menu-item {{ request()->routeIs('tenant.results.marks.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.marks.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-pencil"></i>
+                <div>Enter Marks</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowExams)
+            <li class="menu-item {{ request()->routeIs('tenant.results.exams.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.exams.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-clipboard-list"></i>
+                <div>Exams</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowReportCards)
+            <li class="menu-item {{ request()->routeIs('tenant.results.report-cards.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.report-cards.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-certificate"></i>
+                <div>Report Cards</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowManageExams)
+            <li class="menu-item {{ request()->routeIs('tenant.results.grade-scales.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.results.grade-scales.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-award"></i>
+                <div>Grade Scale</div>
+              </a>
+            </li>
+            @endif
+
+            {{-- ── 5. CAMPUS & LIBRARY ── --}}
+            @if($staffShowNotices || $staffShowLibrary)
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Campus &amp; Library</span>
+            </li>
+            @endif
+
+            @if($staffShowNotices)
+            <li class="menu-item {{ request()->routeIs('tenant.notices.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.notices.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-speakerphone"></i>
+                <div>Notices</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowLibrary)
+            <li class="menu-item {{ request()->routeIs('tenant.library.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
                 <i class="menu-icon icon-base ti tabler-books"></i>
-                <div>Book Catalogue</div>
+                <div>Library / पुस्तकालय</div>
               </a>
-            </li>
-            <li class="menu-item {{ request()->routeIs('tenant.library.members') ? 'active' : '' }}">
-              <a href="{{ route('tenant.library.members') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-id-badge-2"></i>
-                <div>Members</div>
-              </a>
-            </li>
-            <li class="menu-item {{ request()->routeIs('tenant.library.issues') ? 'active' : '' }}">
-              <a href="{{ route('tenant.library.issues') }}" class="menu-link">
-                <i class="menu-icon icon-base ti tabler-book-upload"></i>
-                <div>Issue & Return</div>
-              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.library.dashboard') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.library.dashboard') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
+                    <div>Dashboard</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.library.books') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.library.books') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-books"></i>
+                    <div>Book Catalogue</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.library.members') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.library.members') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-id-badge-2"></i>
+                    <div>Members</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.library.issues') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.library.issues') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-book-upload"></i>
+                    <div>Issue & Return</div>
+                  </a>
+                </li>
+              </ul>
             </li>
             @endif
 

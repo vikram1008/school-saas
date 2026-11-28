@@ -28,8 +28,15 @@
                     <a href="{{ route('tenant.attendance.reports.students.monthly') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
-                        <i class="icon-base ti tabler-calendar-stats me-1"></i> Monthly
+                        <i class="icon-base ti tabler-calendar-stats me-1"></i> Student Monthly
                     </a>
+                    @if(Helper::hasModule('staff_attendance'))
+                    <a href="{{ route('tenant.attendance.reports.staff.monthly') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="icon-base ti tabler-users me-1"></i> Staff Monthly
+                    </a>
+                    @endif
                     <button onclick="window.print()" class="btn fw-semibold px-3"
                             style="background: #fff; color: #1d4ed8; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
                         <i class="icon-base ti tabler-printer me-1"></i> Print

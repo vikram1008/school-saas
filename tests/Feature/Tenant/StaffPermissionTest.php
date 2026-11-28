@@ -83,10 +83,13 @@ test('receptionist is managed in staff permissions and staff role mapping is cas
         ->get("http://{$domain}/staff-permissions")
         ->assertOk()
         ->assertSee($receptionist->name)
-        ->assertSee('Receptionist');
+        ->assertSee('Receptionist')
+        ->assertSee('Add Student')
+        ->assertSee('Add Staff');
 
     $sidebarHtml = $permissionsIndexResponse->getContent();
-    expect($sidebarHtml)->toMatch('/<li class="menu-item ">\s*<a href="[^"]*\/staff"/')
+    expect($sidebarHtml)->toMatch('/<li class="menu-item ">\s*<a href="javascript:void\(0\);" class="menu-link menu-toggle">\s*<i[^>]*><\/i>\s*<div>Staff \/ स्टाफ<\/div>/')
+        ->and($sidebarHtml)->toMatch('/<li class="menu-item ">\s*<a href="[^"]*\/staff"/')
         ->and($sidebarHtml)->toMatch('/<li class="menu-item active">\s*<a href="[^"]*\/staff-permissions"/');
 
     $this->actingAs($admin, 'tenant')
@@ -383,6 +386,7 @@ test('new fine-grained permissions default to false and control students, parent
         'can_manage_fee_setup' => true,
         'can_manage_timetable' => true,
         'can_manage_parents' => true,
+        'can_view_attendance_reports' => true,
     ]);
     $teacher->unsetRelation('staffPermission');
     $teacher->refresh();
@@ -390,8 +394,26 @@ test('new fine-grained permissions default to false and control students, parent
     $this->actingAs($teacher, 'tenant')
         ->get("http://{$domain}/staff-dashboard")
         ->assertOk()
+        ->assertSee('Add Student')
+        ->assertDontSee('Add Staff')
         ->assertSee('Transfer Certificates')
-        ->assertSee('Promotions');
+        ->assertSee('Promotions')
+        ->assertSee('Daily Summary')
+        ->assertSee('Student Monthly')
+        ->assertSee('Staff Monthly')
+        ->assertSee('Leave Management');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/daily")
+        ->assertOk()
+        ->assertSee('Student Monthly')
+        ->assertSee('Staff Monthly');
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/staff-dashboard")
+        ->assertOk()
+        ->assertSee('My Leave')
+        ->assertDontSee('Add Student');
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/students/create")->assertOk();
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/students/{$student->id}/edit")->assertOk();
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/students/promotion")->assertOk();
