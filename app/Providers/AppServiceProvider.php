@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\AcademicYear;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -65,5 +67,35 @@ class AppServiceProvider extends ServiceProvider
                 $view->with('schoolSettings', tenant());
             }
         );
+
+        // ── Share Academic Year setup banner for School Admins ────────────
+        View::composer('layouts.tenant', function ($view): void {
+            if (! function_exists('tenant') || ! tenant()) {
+                $view->with('academicYearSetupBanner', null);
+
+                return;
+            }
+
+            $user = Auth::guard('tenant')->user();
+
+            if (! $user?->isSchoolAdmin() || request()->routeIs(['tenant.academic-years.*', 'path.tenant.academic-years.*'])) {
+                $view->with('academicYearSetupBanner', null);
+
+                return;
+            }
+
+            $status = AcademicYear::setupStatus();
+
+            if ($status['has_active']) {
+                $view->with('academicYearSetupBanner', null);
+
+                return;
+            }
+
+            $view->with('academicYearSetupBanner', [
+                'has_any' => $status['has_any'],
+                'action_url' => route('tenant.academic-years.index'),
+            ]);
+        });
     }
 }

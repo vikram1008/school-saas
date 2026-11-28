@@ -841,6 +841,44 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
         {{-- Content Wrapper --}}
         <div class="content-wrapper">
           <div class="{{ $container }} flex-grow-1 container-p-y">
+            @if(! empty($academicYearSetupBanner))
+              <div class="card app-card mb-4 border-start border-4 border-warning" role="region" aria-label="Academic Year Setup">
+                <div class="card-body py-3 px-4">
+                  <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                    <div class="d-flex align-items-start align-items-sm-center gap-3">
+                      <span class="avatar-initial rounded bg-label-warning text-warning flex-shrink-0" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:.75rem!important;font-size:1.35rem;">
+                        <i class="ti tabler-calendar-off"></i>
+                      </span>
+                      <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                          <h6 class="mb-0 fw-bold text-heading">
+                            {{ $academicYearSetupBanner['has_any'] ? 'No Active Academic Year' : 'Academic Year Setup Required' }}
+                          </h6>
+                          <span class="badge bg-label-warning rounded-pill">First Step</span>
+                        </div>
+                        <p class="mb-0 text-muted small">
+                          @if($academicYearSetupBanner['has_any'])
+                            You have academic years created, but none is currently active. Activate one to manage classes and daily operations.
+                          @else
+                            Create your first academic year under <strong>Academic Setup → Academic Years</strong> to start setting up classes, students, attendance, fees, and exams.
+                          @endif
+                        </p>
+                      </div>
+                    </div>
+                    <x-button
+                      :href="$academicYearSetupBanner['action_url']"
+                      variant="primary"
+                      size="sm"
+                      icon="calendar"
+                      class="flex-shrink-0"
+                    >
+                      {{ $academicYearSetupBanner['has_any'] ? 'Activate Academic Year' : 'Create Academic Year' }}
+                    </x-button>
+                  </div>
+                </div>
+              </div>
+            @endif
+
             @yield('content')
           </div>
           <div class="content-backdrop fade"></div>

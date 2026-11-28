@@ -16,11 +16,12 @@
     ];
 
     $resolvedIcon = $icon ?? ($defaultIcons[$color] ?? 'info-circle');
+    $dismissibleClass = $dismissible ? 'alert-dismissible' : '';
 @endphp
 
-<div {{ $attributes->merge(['class' => "alert alert-{$color} alert-dismissible d-flex align-items-center"]) }} role="alert">
+<div {{ $attributes->merge(['class' => trim("alert alert-{$color} {$dismissibleClass} d-flex align-items-center")]) }} role="alert">
     @if ($resolvedIcon)
-        <span class="alert-icon text-{{ $color }} me-2">
+        <span class="alert-icon rounded flex-shrink-0 me-2">
             <i class="ti tabler-{{ $resolvedIcon }} fs-4"></i>
         </span>
     @endif
