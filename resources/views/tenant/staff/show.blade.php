@@ -135,18 +135,20 @@
 
                     {{-- Actions --}}
                     <div class="d-flex flex-column gap-2">
+                        @if(auth('tenant')->user()?->isSchoolAdmin())
                         <a href="{{ route('tenant.staff.edit', $staff) }}" class="btn btn-primary">
                             <i class="icon-base ti tabler-edit me-1"></i> Edit
                         </a>
+                        @endif
                         <button type="button" class="btn btn-outline-secondary"
                                 onclick="window.print()">
                             <i class="icon-base ti tabler-printer me-1"></i> Print
                         </button>
+                        @if(auth('tenant')->user()?->isSchoolAdmin())
                         <button type="button" class="btn btn-outline-warning"
                                 data-bs-toggle="modal" data-bs-target="#changeStatusModal">
                             <i class="icon-base ti tabler-refresh me-1"></i> Change Status
                         </button>
-                        @if(auth('tenant')->user()?->isSchoolAdmin())
                         <button type="button" class="btn btn-outline-info"
                                 data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
                             <i class="icon-base ti tabler-key me-1"></i> Reset Password
@@ -501,6 +503,7 @@
                                                        class="btn btn-sm btn-icon btn-outline-primary">
                                                         <i class="icon-base ti tabler-eye"></i>
                                                     </a>
+                                                    @if(auth('tenant')->user()?->isSchoolAdmin())
                                                     <form action="{{ route('tenant.staff.documents.verify', $doc) }}"
                                                           method="POST">
                                                         @csrf @method('PATCH')
@@ -510,6 +513,7 @@
                                                             <i class="icon-base ti tabler-{{ $doc->is_verified ? 'shield-x' : 'shield-check' }}"></i>
                                                         </button>
                                                     </form>
+                                                    @endif
                                                 </div>
                                             @endif
                                         </div>
@@ -525,6 +529,7 @@
     </div>
 </div>
 
+@if(auth('tenant')->user()?->isSchoolAdmin())
 {{-- Change Status Modal --}}
 <div class="modal fade" id="changeStatusModal" tabindex="-1">
     <div class="modal-dialog modal-sm">
@@ -595,5 +600,6 @@
         </div>
     </div>
 </div>
+@endif
 
 @endsection

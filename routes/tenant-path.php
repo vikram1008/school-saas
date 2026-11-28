@@ -138,6 +138,7 @@ Route::prefix('/school/{tenant}')->middleware([
 
         // Staff Dashboard
         Route::get('/staff-dashboard', [StaffDashboardController::class, 'index'])
+            ->middleware('not.parent')
             ->name('tenant.staff.dashboard');
 
         /*
@@ -354,6 +355,40 @@ Route::prefix('/school/{tenant}')->middleware([
                 Route::get('/teacher-free-slots', [TimetableController::class, 'teacherFreeSlots'])
                     ->name('teacher-free-slots');
             });
+
+            // ── Staff Directory
+            Route::get('/staff', [StaffController::class, 'index'])
+                ->name('tenant.staff.index');
+            Route::get('/staff/{staff}', [StaffController::class, 'show'])
+                ->whereNumber('staff')
+                ->name('tenant.staff.show');
+
+            // ── Fee Setup & Concessions
+            Route::prefix('fees')->name('tenant.fees.')->middleware('module:fees')->group(function () {
+                Route::get('/heads', [FeeHeadController::class, 'index'])->name('heads.index');
+                Route::post('/heads', [FeeHeadController::class, 'store'])->name('heads.store');
+                Route::put('/heads/{feeHead}', [FeeHeadController::class, 'update'])->name('heads.update');
+                Route::delete('/heads/{feeHead}', [FeeHeadController::class, 'destroy'])->name('heads.destroy');
+                Route::get('/structures', [FeeStructureController::class, 'index'])->name('structures.index');
+                Route::post('/structures', [FeeStructureController::class, 'store'])->name('structures.store');
+                Route::delete('/structures/{feeStructure}', [FeeStructureController::class, 'destroy'])->name('structures.destroy');
+                Route::get('/overrides', [FeeOverrideController::class, 'index'])->name('overrides.index');
+                Route::post('/overrides', [FeeOverrideController::class, 'store'])->name('overrides.store');
+                Route::delete('/overrides/{override}', [FeeOverrideController::class, 'destroy'])->name('overrides.destroy');
+                Route::get('/overrides/search-students', [FeeOverrideController::class, 'searchStudents'])->name('overrides.search-students');
+            });
+
+            // ── Grade Scales
+            Route::middleware('module:exams_results')->group(function () {
+                Route::get('/results/grade-scales', [GradeScaleController::class, 'index'])
+                    ->name('tenant.results.grade-scales.index');
+                Route::post('/results/grade-scales', [GradeScaleController::class, 'store'])
+                    ->name('tenant.results.grade-scales.store');
+                Route::delete('/results/grade-scales/{gradeScale}', [GradeScaleController::class, 'destroy'])
+                    ->name('tenant.results.grade-scales.destroy');
+                Route::post('/results/grade-scales/apply-default', [GradeScaleController::class, 'applyDefault'])
+                    ->name('tenant.results.grade-scales.apply-default');
+            });
         });
 
         /*
@@ -361,7 +396,7 @@ Route::prefix('/school/{tenant}')->middleware([
         | LIBRARY
         |-----------------------------------------------------------
         */
-        Route::prefix('library')->name('tenant.library.')->middleware('module:library')->group(function () {
+        Route::prefix('library')->name('tenant.library.')->middleware(['not.parent', 'module:library'])->group(function () {
             Route::get('/', [LibraryController::class, 'dashboard'])
                 ->name('dashboard');
             Route::get('/books', [LibraryController::class, 'books'])
@@ -457,14 +492,10 @@ Route::prefix('/school/{tenant}')->middleware([
             });
 
             // Staff CRUD
-            Route::get('/staff', [StaffController::class, 'index'])
-                ->name('tenant.staff.index');
             Route::get('/staff/create', [StaffController::class, 'create'])
                 ->name('tenant.staff.create');
             Route::post('/staff', [StaffController::class, 'store'])
                 ->name('tenant.staff.store');
-            Route::get('/staff/{staff}', [StaffController::class, 'show'])
-                ->name('tenant.staff.show');
             Route::get('/staff/{staff}/edit', [StaffController::class, 'edit'])
                 ->name('tenant.staff.edit');
             Route::put('/staff/{staff}', [StaffController::class, 'update'])
@@ -487,33 +518,6 @@ Route::prefix('/school/{tenant}')->middleware([
                 Route::get('/assign', [SubjectController::class, 'assign'])->name('assign');
                 Route::post('/assign', [SubjectController::class, 'saveAssign'])->name('assign.save');
                 Route::delete('/assign/{subject}', [SubjectController::class, 'removeAssign'])->name('assign.remove');
-            });
-
-            // Fee Heads & Structures
-            Route::prefix('fees')->name('tenant.fees.')->middleware('module:fees')->group(function () {
-                Route::get('/heads', [FeeHeadController::class, 'index'])->name('heads.index');
-                Route::post('/heads', [FeeHeadController::class, 'store'])->name('heads.store');
-                Route::put('/heads/{feeHead}', [FeeHeadController::class, 'update'])->name('heads.update');
-                Route::delete('/heads/{feeHead}', [FeeHeadController::class, 'destroy'])->name('heads.destroy');
-                Route::get('/structures', [FeeStructureController::class, 'index'])->name('structures.index');
-                Route::post('/structures', [FeeStructureController::class, 'store'])->name('structures.store');
-                Route::delete('/structures/{feeStructure}', [FeeStructureController::class, 'destroy'])->name('structures.destroy');
-                Route::get('/overrides', [FeeOverrideController::class, 'index'])->name('overrides.index');
-                Route::post('/overrides', [FeeOverrideController::class, 'store'])->name('overrides.store');
-                Route::delete('/overrides/{override}', [FeeOverrideController::class, 'destroy'])->name('overrides.destroy');
-                Route::get('/overrides/search-students', [FeeOverrideController::class, 'searchStudents'])->name('overrides.search-students');
-            });
-
-            // Grade Scales
-            Route::middleware('module:exams_results')->group(function () {
-                Route::get('/results/grade-scales', [GradeScaleController::class, 'index'])
-                    ->name('tenant.results.grade-scales.index');
-                Route::post('/results/grade-scales', [GradeScaleController::class, 'store'])
-                    ->name('tenant.results.grade-scales.store');
-                Route::delete('/results/grade-scales/{gradeScale}', [GradeScaleController::class, 'destroy'])
-                    ->name('tenant.results.grade-scales.destroy');
-                Route::post('/results/grade-scales/apply-default', [GradeScaleController::class, 'applyDefault'])
-                    ->name('tenant.results.grade-scales.apply-default');
             });
         });
 

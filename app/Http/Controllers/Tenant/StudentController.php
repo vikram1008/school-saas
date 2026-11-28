@@ -34,7 +34,7 @@ class StudentController extends Controller
 
     public function index(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_view_students');
+        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
         $activeYear = AcademicYear::active();
         $classes = $activeYear
@@ -75,7 +75,7 @@ class StudentController extends Controller
 
     public function create()
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $activeYear = AcademicYear::active();
         $classes = $activeYear
@@ -88,7 +88,7 @@ class StudentController extends Controller
 
     public function store(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $request->validate([
             // Office Use
@@ -307,7 +307,7 @@ class StudentController extends Controller
 
     public function show(StudentProfile $student)
     {
-        $this->tenantUser()->authorizePermission('can_view_students');
+        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
         $student->load([
             'class', 'section', 'academicYear',
@@ -329,7 +329,7 @@ class StudentController extends Controller
 
     public function edit(StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $student->load([
             'familyDetail', 'address', 'academicHistory',
@@ -353,7 +353,7 @@ class StudentController extends Controller
 
     public function update(Request $request, StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
@@ -492,7 +492,7 @@ class StudentController extends Controller
 
     public function destroy(StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $student->user()->update(['is_active' => false]);
         $student->update(['status' => 'inactive']);
@@ -504,7 +504,7 @@ class StudentController extends Controller
 
     public function resetPassword(Request $request, StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $request->validate([
             'password' => ['nullable', 'string', 'min:6'],
@@ -552,7 +552,7 @@ class StudentController extends Controller
 
     public function updateStatus(Request $request, StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $request->validate([
             'status' => ['required', 'in:active,inactive,graduated,transferred,dropped'],
@@ -572,7 +572,7 @@ class StudentController extends Controller
 
     public function verifyDocument(StudentDocument $document)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $document->update(['is_verified' => ! $document->is_verified]);
 
@@ -587,7 +587,7 @@ class StudentController extends Controller
 
     public function export(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_view_students');
+        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
         $format = $request->input('format', 'xlsx');
 
@@ -611,7 +611,7 @@ class StudentController extends Controller
 
     public function importTemplate()
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         return Excel::download(new StudentImportTemplateExport, 'students-import-template.xlsx');
     }
@@ -620,7 +620,7 @@ class StudentController extends Controller
 
     public function import(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_students');
 
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],

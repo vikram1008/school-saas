@@ -19,17 +19,24 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Exams / परीक्षाएं</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Manage exams, weightages, and publish results for {{ $activeYear?->name ?? 'current year' }}.</p>
                 </div>
+                @php
+                    $examUser = auth('tenant')->user();
+                @endphp
                 <div class="d-flex gap-2 flex-wrap">
+                    @if($examUser?->hasPermission('can_enter_marks'))
                     <a href="{{ route('tenant.results.marks.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-clipboard-check me-1"></i> Enter Marks
                     </a>
+                    @endif
+                    @if($examUser?->hasPermission('can_manage_exams'))
                     <button type="button" class="btn fw-semibold px-3"
                             style="background: #fff; color: #4f46e5; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);"
                             data-bs-toggle="modal" data-bs-target="#addExamModal">
                         <i class="icon-base ti tabler-plus me-1"></i> Add Exam
                     </button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -88,23 +95,30 @@
                                     <i class="icon-base ti tabler-book me-1"></i>
                                     Subjects ({{ $exam->subjects_count }})
                                 </a>
+                                @if($examUser?->hasPermission('can_enter_marks'))
                                 <a href="{{ route('tenant.results.marks.index', ['exam_id' => $exam->id]) }}"
                                    class="btn btn-outline-success btn-sm">
                                     <i class="icon-base ti tabler-pencil me-1"></i>
                                     Enter Marks
                                 </a>
+                                @endif
+                                @if($examUser?->hasPermission('can_view_report_cards'))
                                 <a href="{{ route('tenant.results.report-cards.index', ['exam_id' => $exam->id]) }}"
                                    class="btn btn-outline-info btn-sm">
                                     <i class="icon-base ti tabler-certificate me-1"></i>
                                     Report Cards
                                 </a>
+                                @endif
+                                @if($examUser?->hasAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards'))
                                 <a href="{{ route('tenant.results.exams.export-marks', $exam) }}"
                                    class="btn btn-outline-secondary btn-sm">
                                     <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
                                     Export Marks
                                 </a>
+                                @endif
                             </div>
                         </div>
+                        @if($examUser?->hasPermission('can_manage_exams'))
                         <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <form action="{{ route('tenant.results.exams.toggle-publish', $exam) }}" method="POST" class="d-inline">
                                 @csrf
@@ -130,6 +144,7 @@
                                 </form>
                             </div>
                         </div>
+                        @endif
                     </div>
                 </div>
 
@@ -167,6 +182,7 @@
                     color="primary"
                     title="No exams created yet."
                 >
+                    @if($examUser?->hasPermission('can_manage_exams'))
                     <x-slot:action>
                         <x-button
                             variant="primary"
@@ -178,6 +194,7 @@
                             Create First Exam
                         </x-button>
                     </x-slot:action>
+                    @endif
                 </x-empty-state>
             </div>
         </div>

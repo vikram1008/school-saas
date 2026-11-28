@@ -21,7 +21,7 @@ class TransferCertificateController extends Controller
 
     public function index(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $activeYear = AcademicYear::active();
         $academicYears = AcademicYear::orderByDesc('start_date')->get();
@@ -48,7 +48,7 @@ class TransferCertificateController extends Controller
 
     public function create(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $activeYear = AcademicYear::active();
         $academicYears = AcademicYear::orderByDesc('start_date')->get();
@@ -117,7 +117,7 @@ class TransferCertificateController extends Controller
 
     public function store(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $validated = $request->validate([
             'tc_number' => ['required', 'string', 'max:100', Rule::unique(TransferCertificate::class, 'tc_number')],
@@ -186,7 +186,7 @@ class TransferCertificateController extends Controller
 
     public function show(TransferCertificate $tc)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $tc->load(['studentProfile.class', 'studentProfile.section', 'academicYear', 'issuer']);
 
@@ -195,7 +195,7 @@ class TransferCertificateController extends Controller
 
     public function print(TransferCertificate $tc)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $tc->load(['studentProfile.class', 'studentProfile.section', 'academicYear', 'issuer']);
         $school = tenant();
@@ -205,7 +205,7 @@ class TransferCertificateController extends Controller
 
     public function cancel(Request $request, TransferCertificate $tc)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
 
         $request->validate([
             'cancelled_reason' => ['required', 'string', 'max:255'],

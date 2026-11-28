@@ -188,6 +188,8 @@ class FeeCollectionController extends Controller
     // Receipt view
     public function receipt(FeeCollection $feeCollection)
     {
+        $this->tenantUser()->authorizeAnyPermission('can_view_fee_reports', 'can_collect_fees');
+
         $feeCollection->load([
             'student.class',
             'student.section',

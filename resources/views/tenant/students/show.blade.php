@@ -85,24 +85,26 @@
 
         {{-- Top Action Toolbar --}}
         <div class="d-flex align-items-center gap-2 flex-wrap">
+            @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-sm btn-primary">
                 <i class="ti tabler-edit me-1"></i> Edit Profile
             </a>
+            @endif
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
                 <i class="ti tabler-printer me-1"></i> Print
             </button>
+            @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
                 <i class="ti tabler-refresh me-1"></i> Status
             </button>
-            @if(auth('tenant')->user()?->isSchoolAdmin())
-                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
-                    <i class="ti tabler-key me-1"></i> Login Credentials
-                </button>
-                @if(Helper::hasModule('transfer_certificates'))
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+                <i class="ti tabler-key me-1"></i> Login Credentials
+            </button>
+            @endif
+            @if(auth('tenant')->user()?->hasPermission('can_manage_transfer_certificates') && Helper::hasModule('transfer_certificates'))
                 <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-primary">
                     <i class="ti tabler-certificate me-1"></i> Issue TC
                 </a>
-                @endif
             @endif
         </div>
     </div>
@@ -1010,6 +1012,7 @@
                                                     <a href="{{ Storage::url($doc->file_path) }}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="View Document">
                                                         <i class="ti tabler-eye"></i>
                                                     </a>
+                                                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                                                     <form action="{{ route('tenant.students.documents.verify', $doc) }}" method="POST">
                                                         @csrf
                                                         @method('PATCH')
@@ -1018,6 +1021,7 @@
                                                             <i class="ti tabler-{{ $doc->is_verified ? 'shield-x' : 'shield-check' }}"></i>
                                                         </button>
                                                     </form>
+                                                    @endif
                                                 </div>
                                             @endif
                                         </div>

@@ -14,7 +14,7 @@ class StaffPermissionsController extends Controller
 {
     public function index(): View
     {
-        $staffMembers = TenantUser::whereIn('role', ['teacher', 'accountant', 'librarian'])
+        $staffMembers = TenantUser::whereIn('role', TenantUser::STAFF_ROLES)
             ->where('is_active', true)
             ->with('staffPermission')
             ->orderBy('name')
@@ -31,27 +31,27 @@ class StaffPermissionsController extends Controller
 
     public function edit(int $userId): View
     {
-        $staffUser = TenantUser::whereIn('role', ['teacher', 'accountant', 'librarian'])
+        $staffUser = TenantUser::whereIn('role', TenantUser::STAFF_ROLES)
             ->findOrFail($userId);
 
         $permissions = $staffUser->resolvedPermissions();
         $permissionMeta = StaffPermission::permissionMeta();
         $currentTenant = function_exists('tenant') ? tenant() : null;
 
-        // Group by 'group' label while preserving the permission key and module availability
+        // Only expose permissions whose parent module is enabled for this school
         $grouped = collect($permissionMeta)
-            ->map(fn ($meta, $key) => array_merge($meta, [
+            ->filter(fn (array $meta, string $key): bool => ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key))
+            ->map(fn (array $meta, string $key): array => array_merge($meta, [
                 'key' => $key,
-                'module_enabled' => ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key),
             ]))
             ->groupBy('group');
 
-        return view('tenant.staff.permissions.edit', compact('staffUser', 'permissions', 'grouped', 'permissionMeta'));
+        return view('tenant.staff.permissions.edit', compact('staffUser', 'permissions', 'grouped'));
     }
 
     public function update(Request $request, int $userId): RedirectResponse
     {
-        $staffUser = TenantUser::whereIn('role', ['teacher', 'accountant', 'librarian'])
+        $staffUser = TenantUser::whereIn('role', TenantUser::STAFF_ROLES)
             ->findOrFail($userId);
 
         $permissionKeys = array_keys(StaffPermission::permissionMeta());
@@ -78,7 +78,7 @@ class StaffPermissionsController extends Controller
 
     public function applyDefaults(int $userId): RedirectResponse
     {
-        $staffUser = TenantUser::whereIn('role', ['teacher', 'accountant', 'librarian'])
+        $staffUser = TenantUser::whereIn('role', TenantUser::STAFF_ROLES)
             ->findOrFail($userId);
 
         StaffPermission::updateOrCreate(

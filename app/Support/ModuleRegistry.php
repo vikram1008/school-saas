@@ -18,6 +18,7 @@ class ModuleRegistry
         'can_view_attendance_reports' => ['student_attendance', 'staff_attendance'],
         'can_enter_marks' => ['exams_results'],
         'can_view_exams' => ['exams_results'],
+        'can_manage_exams' => ['exams_results'],
         'can_view_report_cards' => ['exams_results'],
         'can_manage_timetable' => ['timetable'],
         'can_view_timetable' => ['timetable'],
@@ -25,11 +26,16 @@ class ModuleRegistry
         'can_view_notices' => ['notices'],
         'can_collect_fees' => ['fees'],
         'can_view_fee_reports' => ['fees'],
-        'can_manage_library' => ['library'],
-        'can_approve_student_leave' => ['leave'],
+        'can_manage_fee_setup' => ['fees'],
         'can_view_students' => [],
+        'can_manage_students' => [],
+        'can_promote_students' => ['student_promotion'],
+        'can_manage_transfer_certificates' => ['transfer_certificates'],
         'can_view_staff' => [],
         'can_view_parents' => [],
+        'can_manage_parents' => [],
+        'can_manage_library' => ['library'],
+        'can_approve_student_leave' => ['leave'],
     ];
 
     /**

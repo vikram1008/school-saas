@@ -51,15 +51,17 @@
                     </div>
 
                     {{-- Import Button --}}
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                     <button type="button"
                             class="btn btn-sm fw-semibold"
                             style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
                             data-bs-toggle="modal" data-bs-target="#importModal">
                         <i class="ti tabler-upload me-1"></i> Import
                     </button>
+                    @endif
 
                     {{-- Promote Students --}}
-                    @if(auth('tenant')->user()?->isSchoolAdmin())
+                    @if(auth('tenant')->user()?->hasPermission('can_promote_students') && Helper::hasModule('student_promotion'))
                     <a href="{{ route('tenant.students.promotion') }}"
                        class="btn btn-sm fw-semibold"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
@@ -68,11 +70,13 @@
                     @endif
 
                     {{-- Add Student --}}
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                     <a href="{{ route('tenant.students.create') }}"
                        class="btn btn-sm fw-bold"
                        style="background: #fff; color: #ff5858; border-radius: .75rem; border: none;">
                         <i class="ti tabler-plus me-1"></i> Add Student
                     </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -312,6 +316,7 @@
                                        title="View">
                                         <i class="icon-base ti tabler-eye"></i>
                                     </a>
+                                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                                     <a href="{{ route('tenant.students.edit', $student) }}"
                                        class="btn btn-sm btn-icon btn-outline-warning"
                                        title="Edit">
@@ -328,6 +333,7 @@
                                             <i class="icon-base ti tabler-user-off"></i>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -360,6 +366,7 @@
 
 </div>
 
+@if(auth('tenant')->user()?->hasPermission('can_manage_students'))
 {{-- ─── Import Modal ──────────────────────────────────────────────────── --}}
 <div class="modal fade" id="importModal" tabindex="-1"
      aria-labelledby="importModalLabel" aria-hidden="true">
@@ -464,6 +471,7 @@
         </div>
     </div>
 </div>
+@endif
 
 @push('scripts')
 <script>
@@ -495,6 +503,7 @@
         window.location.href = '{{ route('tenant.students.export') }}?' + params.toString();
     }
 
+    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
     // ─── Import drag-and-drop ──────────────────────────────────────────────
     function handleDrop(e) {
         e.preventDefault();
@@ -533,11 +542,12 @@
         document.getElementById('importBtn').setAttribute('disabled', '');
     }
 
-    document.getElementById('importForm').addEventListener('submit', function () {
+    document.getElementById('importForm')?.addEventListener('submit', function () {
         const btn = document.getElementById('importBtn');
         btn.setAttribute('disabled', '');
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Importing...';
     });
+    @endif
 </script>
 @endpush
 

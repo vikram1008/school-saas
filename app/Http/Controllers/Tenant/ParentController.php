@@ -18,7 +18,7 @@ class ParentController extends Controller
 
     public function index(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_view_parents');
+        $this->tenantUser()->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
         $query = ParentProfile::with(['user', 'students'])
             ->orderBy('first_name');
@@ -44,7 +44,7 @@ class ParentController extends Controller
 
     public function show(ParentProfile $parent)
     {
-        $this->tenantUser()->authorizePermission('can_view_parents');
+        $this->tenantUser()->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
         $parent->load(['user', 'students.class', 'students.section']);
 
@@ -53,7 +53,7 @@ class ParentController extends Controller
 
     public function edit(ParentProfile $parent)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_parents');
 
         $parent->load(['user', 'students']);
         $allStudents = StudentProfile::where('status', 'active')
@@ -64,7 +64,7 @@ class ParentController extends Controller
 
     public function update(Request $request, ParentProfile $parent)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_parents');
 
         $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
@@ -94,7 +94,7 @@ class ParentController extends Controller
 
     public function resetPassword(Request $request, ParentProfile $parent)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_parents');
 
         $request->validate([
             'password' => ['nullable', 'string', 'min:6'],
@@ -120,7 +120,7 @@ class ParentController extends Controller
 
     public function linkStudent(Request $request, ParentProfile $parent)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_parents');
 
         $request->validate([
             'student_profile_id' => ['required', 'exists:student_profiles,id'],
@@ -140,7 +140,7 @@ class ParentController extends Controller
 
     public function unlinkStudent(ParentProfile $parent, StudentProfile $student)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_parents');
 
         ParentStudentLink::where('parent_profile_id', $parent->id)
             ->where('student_profile_id', $student->id)

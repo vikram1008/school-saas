@@ -75,6 +75,7 @@
                         </li>
                     </ul>
 
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                     <hr>
 
                     <div class="d-flex flex-column gap-2">
@@ -88,6 +89,7 @@
                             <i class="icon-base ti tabler-key me-1"></i> Reset Password
                         </button>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -102,11 +104,13 @@
                         <i class="icon-base ti tabler-users me-2 text-primary"></i>
                         Children / बच्चे
                     </h5>
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                     <button type="button" class="btn btn-sm btn-outline-primary"
                             data-bs-toggle="modal"
                             data-bs-target="#linkStudentModal">
                         <i class="icon-base ti tabler-link me-1"></i> Link Student
                     </button>
+                    @endif
                 </div>
                 <div class="card-body">
                     @if($parent->students->count() > 0)
@@ -129,6 +133,7 @@
                                                 {{ ucfirst($student->pivot->relationship ?? '') }}
                                             </span>
                                         </div>
+                                        @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                                         <form action="{{ route('tenant.parents.unlink-student', [$parent, $student]) }}"
                                               method="POST"
                                               onsubmit="return confirm('Unlink this student?')">
@@ -138,6 +143,7 @@
                                                 <i class="icon-base ti tabler-unlink"></i>
                                             </button>
                                         </form>
+                                        @endif
                                     </div>
                                 </div>
                             @endforeach

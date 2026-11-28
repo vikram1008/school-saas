@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\StaffAddress;
@@ -19,8 +20,12 @@ use Illuminate\Support\Str;
 
 class StaffController extends Controller
 {
+    use TenantAuthorization;
+
     public function index(Request $request)
     {
+        $this->tenantUser()->authorizePermission('can_view_staff');
+
         $query = StaffProfile::with(['user'])
             ->orderBy('first_name');
 
@@ -48,6 +53,8 @@ class StaffController extends Controller
 
     public function create()
     {
+        $this->requireAdmin();
+
         $activeYear = AcademicYear::active();
         $classes = $activeYear
             ? SchoolClass::where('academic_year_id', $activeYear->id)
@@ -59,8 +66,10 @@ class StaffController extends Controller
 
     public function store(Request $request)
     {
+        $this->requireAdmin();
+
         $request->validate([
-            'employee_code' => ['required', 'string', 'unique:staff_profiles,employee_code'],
+            'employee_code' => ['required', 'string', 'unique:tenant.staff_profiles,employee_code'],
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'gender' => ['required', 'in:male,female,other'],
@@ -204,6 +213,8 @@ class StaffController extends Controller
 
     public function show(StaffProfile $staff)
     {
+        $this->tenantUser()->authorizePermission('can_view_staff');
+
         $staff->load([
             'user', 'address', 'documents',
             'subjectAssignments.class',
@@ -215,6 +226,8 @@ class StaffController extends Controller
 
     public function edit(StaffProfile $staff)
     {
+        $this->requireAdmin();
+
         $staff->load(['address', 'documents', 'subjectAssignments']);
 
         $activeYear = AcademicYear::active();
@@ -228,6 +241,8 @@ class StaffController extends Controller
 
     public function update(Request $request, StaffProfile $staff)
     {
+        $this->requireAdmin();
+
         $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
@@ -321,6 +336,8 @@ class StaffController extends Controller
 
     public function destroy(StaffProfile $staff)
     {
+        $this->requireAdmin();
+
         $staff->user->update(['is_active' => false]);
         $staff->update(['status' => 'inactive']);
 
@@ -331,6 +348,8 @@ class StaffController extends Controller
 
     public function updateStatus(Request $request, StaffProfile $staff)
     {
+        $this->requireAdmin();
+
         $request->validate([
             'status' => ['required', 'in:active,inactive,on_leave,resigned,terminated'],
         ]);
@@ -347,6 +366,8 @@ class StaffController extends Controller
 
     public function resetPassword(Request $request, StaffProfile $staff)
     {
+        $this->requireAdmin();
+
         $request->validate([
             'password' => ['nullable', 'string', 'min:6'],
         ]);
@@ -371,6 +392,8 @@ class StaffController extends Controller
 
     public function verifyDocument(StaffDocument $document)
     {
+        $this->requireAdmin();
+
         $document->update(['is_verified' => ! $document->is_verified]);
 
         return back()->with('success', $document->is_verified
@@ -379,18 +402,25 @@ class StaffController extends Controller
 
     private function mapRole(string $staffType, ?string $designation): string
     {
+        $normalizedDesignation = strtolower(trim((string) $designation));
+
         if ($staffType === 'administrative') {
-            return match ($designation) {
-                'principal', 'vice_principal' => 'school_admin',
+            return match ($normalizedDesignation) {
+                'principal', 'vice_principal', 'vice principal' => 'school_admin',
                 'receptionist' => 'receptionist',
                 'librarian' => 'librarian',
+                'accountant' => 'accountant',
                 default => 'teacher',
             };
         }
 
         return match ($staffType) {
             'teaching' => 'teacher',
-            'non_teaching' => 'accountant',
+            'non_teaching' => match ($normalizedDesignation) {
+                'librarian' => 'librarian',
+                'receptionist' => 'receptionist',
+                default => 'accountant',
+            },
             default => 'teacher',
         };
     }

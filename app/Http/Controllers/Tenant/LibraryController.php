@@ -23,10 +23,7 @@ class LibraryController extends Controller
 
     public function dashboard()
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403, "You don't have permission to access the library.");
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         // Sync overdue statuses before loading stats
         $this->syncOverdueStatuses();
@@ -71,10 +68,7 @@ class LibraryController extends Controller
 
     public function books(Request $request)
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $query = LibraryBook::query();
 
@@ -118,10 +112,7 @@ class LibraryController extends Controller
 
     public function storeBook(Request $request)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $data = $request->validate([
             'accession_number' => ['required', 'string', 'max:50', 'unique:library_books,accession_number'],
@@ -151,10 +142,7 @@ class LibraryController extends Controller
 
     public function updateBook(Request $request, LibraryBook $book)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $data = $request->validate([
             'accession_number' => ['required', 'string', 'max:50', Rule::unique('library_books', 'accession_number')->ignore($book->id)],
@@ -210,10 +198,7 @@ class LibraryController extends Controller
 
     public function members(Request $request)
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $query = LibraryMember::with(['studentProfile', 'staffProfile'])
             ->withCount(['activeIssues']);
@@ -259,10 +244,7 @@ class LibraryController extends Controller
 
     public function storeMember(Request $request)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $data = $request->validate([
             'member_type' => ['required', 'in:student,staff'],
@@ -299,10 +281,7 @@ class LibraryController extends Controller
 
     public function updateMember(Request $request, LibraryMember $member)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $data = $request->validate([
             'membership_expiry' => ['nullable', 'date'],
@@ -322,10 +301,7 @@ class LibraryController extends Controller
 
     public function issues(Request $request)
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $this->syncOverdueStatuses();
 
@@ -366,10 +342,7 @@ class LibraryController extends Controller
 
     public function storeIssue(Request $request)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $data = $request->validate([
             'book_id' => ['required', 'exists:library_books,id'],
@@ -426,10 +399,7 @@ class LibraryController extends Controller
 
     public function returnBook(Request $request, BookIssue $issue)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         if ($issue->status === 'returned') {
             return back()->withErrors(['error' => 'This book has already been returned.']);
@@ -472,10 +442,7 @@ class LibraryController extends Controller
 
     public function markLost(BookIssue $issue)
     {
-        $user = $this->tenantUser();
-        if (! $user->isSchoolAdmin() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         if ($issue->status !== 'issued' && $issue->status !== 'overdue') {
             return back()->withErrors(['error' => 'Only active issues can be marked as lost.']);
@@ -507,10 +474,7 @@ class LibraryController extends Controller
      */
     public function searchBooks(Request $request)
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $q = $request->q;
         $books = LibraryBook::where('is_active', true)
@@ -538,10 +502,7 @@ class LibraryController extends Controller
      */
     public function searchMembers(Request $request)
     {
-        $user = $this->tenantUser();
-        if ($user->isStaff() && ! $user->hasPermission('can_manage_library')) {
-            abort(403);
-        }
+        $this->tenantUser()->authorizePermission('can_manage_library');
 
         $q = $request->q;
         $members = LibraryMember::with(['studentProfile', 'staffProfile'])

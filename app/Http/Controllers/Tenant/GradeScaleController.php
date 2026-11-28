@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\GradeScale;
 use Illuminate\Http\Request;
 
 class GradeScaleController extends Controller
 {
+    use TenantAuthorization;
+
     public function index()
     {
+        $this->tenantUser()->authorizePermission('can_manage_exams');
+
         $activeYear = AcademicYear::active();
         $scales = GradeScale::where('academic_year_id', $activeYear?->id)
             ->orderByDesc('min_percentage')
@@ -21,6 +26,8 @@ class GradeScaleController extends Controller
 
     public function store(Request $request)
     {
+        $this->tenantUser()->authorizePermission('can_manage_exams');
+
         $request->validate([
             'grade' => ['required', 'string', 'max:10'],
             'min_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -46,6 +53,8 @@ class GradeScaleController extends Controller
 
     public function destroy(GradeScale $gradeScale)
     {
+        $this->tenantUser()->authorizePermission('can_manage_exams');
+
         $gradeScale->delete();
 
         return redirect()
@@ -55,6 +64,8 @@ class GradeScaleController extends Controller
 
     public function applyDefault(Request $request)
     {
+        $this->tenantUser()->authorizePermission('can_manage_exams');
+
         $activeYear = AcademicYear::active();
         if (! $activeYear) {
             return back()->withErrors(['No active academic year.']);

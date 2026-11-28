@@ -241,7 +241,7 @@ class TimetableController extends Controller
 
     public function teacherView(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_view_timetable');
+        $this->tenantUser()->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
 
         $activeYear = AcademicYear::active();
         $teachers = StaffProfile::where('staff_type', 'teaching')
@@ -287,7 +287,7 @@ class TimetableController extends Controller
 
     public function print(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_view_timetable');
+        $this->tenantUser()->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
 
         $activeYear = AcademicYear::active();
         $classId = $request->class_id;
@@ -325,6 +325,8 @@ class TimetableController extends Controller
 
     public function teacherFreeSlots(Request $request)
     {
+        $this->tenantUser()->authorizePermission('can_manage_timetable');
+
         $activeYear = AcademicYear::active();
         if (! $activeYear || ! $request->teacher_id) {
             return response()->json([]);

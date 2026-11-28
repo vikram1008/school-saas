@@ -21,7 +21,7 @@ class ExamController extends Controller
 
     public function index()
     {
-        $this->tenantUser()->authorizePermission('can_view_exams');
+        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_manage_exams');
 
         $activeYear = AcademicYear::active();
         $exams = Exam::where('academic_year_id', $activeYear?->id)
@@ -34,7 +34,7 @@ class ExamController extends Controller
 
     public function store(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -54,7 +54,7 @@ class ExamController extends Controller
 
     public function update(Request $request, Exam $exam)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -74,7 +74,7 @@ class ExamController extends Controller
 
     public function destroy(Exam $exam)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         $exam->delete();
 
@@ -85,7 +85,7 @@ class ExamController extends Controller
 
     public function togglePublish(Exam $exam)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         $exam->update(['is_published' => ! $exam->is_published]);
 
@@ -110,7 +110,7 @@ class ExamController extends Controller
     // Manage subjects for an exam
     public function subjects(Request $request, Exam $exam)
     {
-        $this->tenantUser()->authorizePermission('can_view_exams');
+        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_manage_exams');
 
         $activeYear = AcademicYear::active();
         $classes = SchoolClass::where('academic_year_id', $activeYear?->id)
@@ -153,7 +153,7 @@ class ExamController extends Controller
 
     public function storeSubject(Request $request, Exam $exam)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         // Bulk import from class subjects
         if ($request->boolean('import_all') && $request->class_id) {
@@ -255,7 +255,7 @@ class ExamController extends Controller
 
     public function destroySubject(Exam $exam, ExamSubject $subject)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_exams');
 
         $classId = $subject->class_id;
         $sectionId = $subject->section_id;
@@ -272,7 +272,7 @@ class ExamController extends Controller
 
     public function exportMarks(Request $request, Exam $exam)
     {
-        $this->tenantUser()->authorizePermission('can_view_exam_results');
+        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards');
 
         $filename = 'marks_'.str_replace(' ', '_', strtolower($exam->name)).'_'.now()->format('Ymd').'.xlsx';
 

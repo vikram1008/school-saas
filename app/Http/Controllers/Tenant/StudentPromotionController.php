@@ -18,7 +18,7 @@ class StudentPromotionController extends Controller
 
     public function index(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_promote_students');
 
         $academicYears = AcademicYear::orderByDesc('start_date')->get();
         $fromYearId = $request->get('from_year_id', AcademicYear::active()?->id);
@@ -52,7 +52,7 @@ class StudentPromotionController extends Controller
 
     public function promote(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_promote_students');
 
         $request->validate([
             'from_year_id' => ['required', 'exists:academic_years,id'],

@@ -17,7 +17,7 @@ class FeeOverrideController extends Controller
 
     public function index(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_fee_setup');
 
         $activeYear = AcademicYear::active();
         $academicYears = AcademicYear::orderByDesc('start_date')->get();
@@ -61,7 +61,7 @@ class FeeOverrideController extends Controller
 
     public function store(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_fee_setup');
 
         $request->validate([
             'student_profile_id' => ['required', 'exists:student_profiles,id'],
@@ -90,7 +90,7 @@ class FeeOverrideController extends Controller
 
     public function destroy(StudentFeeOverride $override)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_fee_setup');
 
         $override->delete();
 
@@ -101,7 +101,7 @@ class FeeOverrideController extends Controller
 
     public function searchStudents(Request $request)
     {
-        $this->requireAdmin();
+        $this->tenantUser()->authorizePermission('can_manage_fee_setup');
 
         $q = $request->get('q', '');
         if (strlen($q) < 2) {

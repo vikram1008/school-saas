@@ -144,11 +144,13 @@
                                        title="View">
                                         <i class="icon-base ti tabler-eye"></i>
                                     </a>
+                                    @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                                     <a href="{{ route('tenant.parents.edit', $parent) }}"
                                        class="btn btn-sm btn-icon btn-outline-warning"
                                        title="Edit">
                                         <i class="icon-base ti tabler-edit"></i>
                                     </a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -167,6 +167,7 @@
                                             title="Edit">
                                         <i class="icon-base ti tabler-edit"></i>
                                     </button>
+                                    @if(auth('tenant')->user()?->isSchoolAdmin())
                                     @if(!$book->activeIssues()->exists())
                                     <form action="{{ route('tenant.library.books.destroy', $book) }}" method="POST"
                                           onsubmit="return confirm('Delete this book? This cannot be undone.')">
@@ -179,6 +180,7 @@
                                         <button class="btn btn-sm btn-icon btn-outline-secondary" disabled title="Book has active issues">
                                             <i class="icon-base ti tabler-lock"></i>
                                         </button>
+                                    @endif
                                     @endif
                                 </div>
                             </td>

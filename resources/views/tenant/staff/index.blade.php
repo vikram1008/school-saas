@@ -23,11 +23,13 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Staff / स्टाफ</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Manage all school staff members — teachers, accountants & more.</p>
                 </div>
+                @if(auth('tenant')->user()?->isSchoolAdmin())
                 <a href="{{ route('tenant.staff.create') }}"
                    class="btn fw-bold px-4 flex-shrink-0"
                    style="background: #fff; color: #764ba2; border-radius: .75rem; border: none;">
                     <i class="ti tabler-plus me-1"></i> Add Staff
                 </a>
+                @endif
             </div>
         </div>
     </div>
@@ -243,6 +245,7 @@
                                        title="View">
                                         <i class="icon-base ti tabler-eye"></i>
                                     </a>
+                                    @if(auth('tenant')->user()?->isSchoolAdmin())
                                     <a href="{{ route('tenant.staff.edit', $member) }}"
                                        class="btn btn-sm btn-icon btn-outline-warning"
                                        title="Edit">
@@ -259,6 +262,7 @@
                                             <i class="icon-base ti tabler-user-off"></i>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -270,11 +274,13 @@
                                     color="primary"
                                     title="No staff members found."
                                 >
+                                    @if(auth('tenant')->user()?->isSchoolAdmin())
                                     <x-slot:action>
                                         <x-button href="{{ route('tenant.staff.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
                                             Add First Staff Member
                                         </x-button>
                                     </x-slot:action>
+                                    @endif
                                 </x-empty-state>
                             </td>
                         </tr>

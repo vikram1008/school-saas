@@ -11,6 +11,19 @@ class StaffDashboardController extends Controller
     public function index()
     {
         $user = Auth::guard('tenant')->user();
+
+        if (! $user) {
+            return redirect()->route('tenant.login');
+        }
+
+        if ($user->isSchoolAdmin()) {
+            return redirect()->route('tenant.dashboard');
+        }
+
+        if (! $user->isStaff()) {
+            abort(403, 'Unauthorized.');
+        }
+
         $school = tenant();
 
         // Ensure permissions exist (auto-seed with role defaults)

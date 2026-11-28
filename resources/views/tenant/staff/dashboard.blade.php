@@ -186,20 +186,34 @@
       <div class="card-body d-flex flex-column gap-2">
         @php
           $actions = [];
-          if($permissions->can_mark_student_attendance && Helper::hasModule('student_attendance'))
+          if($user->hasPermission('can_mark_student_attendance'))
             $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-user-check','color'=>'primary'];
-          if($permissions->can_enter_marks && Helper::hasModule('exams_results'))
+          if($user->hasPermission('can_enter_marks'))
             $actions[] = ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'];
-          if($permissions->can_collect_fees && Helper::hasModule('fees'))
+          if($user->hasPermission('can_collect_fees'))
             $actions[] = ['route'=>'tenant.fees.collections.create','label'=>'Collect Fee','sub'=>'Record a fee payment','icon'=>'tabler-cash','color'=>'warning'];
-          if($permissions->can_view_timetable && Helper::hasModule('timetable'))
-            $actions[] = ['route'=>'tenant.timetable.teacher','label'=>'My Timetable','sub'=>'View today\'s schedule','icon'=>'tabler-calendar-time','color'=>'info'];
-          if(($permissions->can_post_notices || $permissions->can_view_notices) && Helper::hasModule('notices'))
+          if($user->hasAnyPermission('can_view_timetable', 'can_manage_timetable'))
+            $actions[] = ['route'=>$user->hasPermission('can_manage_timetable') ? 'tenant.timetable.index' : 'tenant.timetable.teacher','label'=>'Timetable','sub'=>$user->hasPermission('can_manage_timetable') ? 'Manage school schedule' : 'View today\'s schedule','icon'=>'tabler-calendar-time','color'=>'info'];
+          if($user->hasAnyPermission('can_post_notices', 'can_view_notices'))
             $actions[] = ['route'=>'tenant.notices.index','label'=>'Notices','sub'=>'View school notices','icon'=>'tabler-speakerphone','color'=>'secondary'];
-          if($permissions->can_view_fee_reports && Helper::hasModule('fees'))
+          if($user->hasPermission('can_view_fee_reports'))
             $actions[] = ['route'=>'tenant.fees.collections.index','label'=>'Fee Collections','sub'=>'View all collections','icon'=>'tabler-report-money','color'=>'info'];
-          if($permissions->can_manage_library && Helper::hasModule('library'))
+          if($user->hasPermission('can_manage_fee_setup'))
+            $actions[] = ['route'=>'tenant.fees.structures.index','label'=>'Fee Setup','sub'=>'Configure heads & structures','icon'=>'tabler-settings-dollar','color'=>'primary'];
+          if($user->hasPermission('can_manage_library'))
             $actions[] = ['route'=>'tenant.library.dashboard','label'=>'Library','sub'=>'Manage books & circulation','icon'=>'tabler-books','color'=>'primary'];
+          if($user->hasAnyPermission('can_manage_students', 'can_view_students'))
+            $actions[] = ['route'=>'tenant.students.index','label'=>'Students','sub'=>$user->hasPermission('can_manage_students') ? 'View & manage students' : 'View student directory','icon'=>'tabler-users','color'=>'primary'];
+          if($user->hasAnyPermission('can_manage_parents', 'can_view_parents'))
+            $actions[] = ['route'=>'tenant.parents.index','label'=>'Parents','sub'=>$user->hasPermission('can_manage_parents') ? 'View & manage guardians' : 'View parent directory','icon'=>'tabler-users-group','color'=>'info'];
+          if($user->hasPermission('can_manage_transfer_certificates'))
+            $actions[] = ['route'=>'tenant.students.tc.index','label'=>'Transfer Certificates','sub'=>'Issue & manage TCs','icon'=>'tabler-certificate','color'=>'warning'];
+          if($user->hasPermission('can_promote_students'))
+            $actions[] = ['route'=>'tenant.students.promotion','label'=>'Promotions','sub'=>'Promote students to next class','icon'=>'tabler-arrow-up-circle','color'=>'success'];
+          if($user->hasAnyPermission('can_manage_exams', 'can_view_exams'))
+            $actions[] = ['route'=>'tenant.results.exams.index','label'=>'Exams & Results','sub'=>$user->hasPermission('can_manage_exams') ? 'Manage exams & publishing' : 'View exams & marks','icon'=>'tabler-award','color'=>'primary'];
+          if($user->hasPermission('can_view_staff'))
+            $actions[] = ['route'=>'tenant.staff.index','label'=>'Staff Directory','sub'=>'View school staff','icon'=>'tabler-id-badge-2','color'=>'secondary'];
         @endphp
         @forelse($actions as $a)
           <a href="{{ route($a['route']) }}" class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3"

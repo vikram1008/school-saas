@@ -25,6 +25,7 @@
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-file-spreadsheet me-1"></i> Export
                     </a>
+                    @if(auth('tenant')->user()?->hasPermission('can_collect_fees'))
                     <form action="{{ route('tenant.fees.collections.generate-demands') }}" method="POST"
                           onsubmit="return confirm('Generate fee demands for this month?')">
                         @csrf
@@ -39,6 +40,7 @@
                        style="background: #fff; color: #11998e; border-radius: .75rem; border: none; font-weight: 700;">
                         <i class="ti tabler-cash me-1"></i> Collect Fee
                     </a>
+                    @endif
                 </div>
             </div>
         </div>

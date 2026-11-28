@@ -13,6 +13,13 @@ class TenantUser extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    /**
+     * Non-admin staff roles that have configurable permissions.
+     *
+     * @var list<string>
+     */
+    public const STAFF_ROLES = ['teacher', 'accountant', 'librarian', 'receptionist'];
+
     // Points to tenant DB connection
     protected $connection = 'tenant';
 
@@ -106,7 +113,7 @@ class TenantUser extends Authenticatable
      */
     public function isStaff(): bool
     {
-        return in_array($this->role, ['teacher', 'accountant', 'librarian', 'receptionist'], true);
+        return in_array($this->role, self::STAFF_ROLES, true);
     }
 
     public function getDashboardRoute(): string
@@ -173,12 +180,36 @@ class TenantUser extends Authenticatable
     }
 
     /**
+     * Check whether the user has at least one of the specified permissions.
+     */
+    public function hasAnyPermission(string ...$abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            if ($this->hasPermission($ability)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Abort with 403 if the user does not have the given permission.
      * School admins are always allowed through.
      */
     public function authorizePermission(string $ability): void
     {
         if (! $this->hasPermission($ability)) {
+            abort(403, "You don't have permission to perform this action. Contact your school admin.");
+        }
+    }
+
+    /**
+     * Abort with 403 if the user does not have at least one of the given permissions.
+     */
+    public function authorizeAnyPermission(string ...$abilities): void
+    {
+        if (! $this->hasAnyPermission(...$abilities)) {
             abort(403, "You don't have permission to perform this action. Contact your school admin.");
         }
     }

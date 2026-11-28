@@ -17,12 +17,14 @@
                     </p>
                 </div>
             </div>
+            @if(auth('tenant')->user()?->hasAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards'))
             <div>
                 <a href="{{ route('tenant.results.exams.export-marks', $exam) }}" class="btn btn-outline-success">
                     <i class="icon-base ti tabler-file-spreadsheet me-1"></i>
                     Export Marks
                 </a>
             </div>
+            @endif
         </div>
 
         @if(session('success'))
@@ -78,9 +80,12 @@
         </div>
 
         @if($classId)
+            @php
+                $canManageExams = auth('tenant')->user()?->hasPermission('can_manage_exams') ?? false;
+            @endphp
             <div class="row g-4">
                 {{-- Subject List --}}
-                <div class="col-lg-8">
+                <div class="{{ $canManageExams ? 'col-lg-8' : 'col-12' }}">
                     <div class="card">
                         <div class="card-header">
                             <h5 class="mb-0">
@@ -97,7 +102,9 @@
                                             <th>Subject / विषय</th>
                                             <th class="text-center">Max Marks</th>
                                             <th class="text-center">Pass Marks</th>
+                                            @if($canManageExams)
                                             <th class="text-center">Action</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -119,6 +126,7 @@
                                                 <td class="text-center text-warning">
                                                     {{ $subject->pass_marks }}
                                                 </td>
+                                                @if($canManageExams)
                                                 <td class="text-center">
                                                     <form
                                                         action="{{ route('tenant.results.exams.subjects.destroy', [$exam, $subject]) }}"
@@ -129,6 +137,7 @@
                                                         </button>
                                                     </form>
                                                 </td>
+                                                @endif
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -141,7 +150,9 @@
                                             <td class="text-center fw-bold text-warning">
                                                 {{ $subjects->sum('pass_marks') }}
                                             </td>
+                                            @if($canManageExams)
                                             <td></td>
+                                            @endif
                                         </tr>
                                     </tfoot>
                                 </table>
@@ -159,6 +170,7 @@
                     </div>
                 </div>
 
+                @if($canManageExams)
                 {{-- Add Subject Form --}}
                 <div class="col-lg-4">
                     <div class="card">
@@ -253,6 +265,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
         @else
             <div class="card">
