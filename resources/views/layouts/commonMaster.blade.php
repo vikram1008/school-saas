@@ -25,10 +25,16 @@
   // Get semiDark value from configData - only applies to admin layouts
   $semiDarkEnabled = $isAdminLayout && filter_var($configData['semiDark'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-  // Generate primary color CSS if color is set
+  $isTenantContext = function_exists('tenancy') && tenancy()->initialized && tenant();
+  $tenantModel = $isTenantContext ? tenant() : null;
+
+  // Generate primary color CSS if color is set (or from tenant branding)
   $primaryColorCSS = '';
   if (isset($configData['color']) && $configData['color']) {
       $primaryColorCSS = Helpers::generatePrimaryColorCSS($configData['color']);
+  }
+  if (! $primaryColorCSS && $isTenantContext && $tenantModel?->primary_color) {
+      $primaryColorCSS = Helpers::generatePrimaryColorCSS($tenantModel->primary_color, force: true);
   }
 
 @endphp
@@ -111,7 +117,8 @@
 
   @if (
       $primaryColorCSS &&
-          (config('custom.custom.primaryColor') ||
+          (($isTenantContext && $tenantModel?->primary_color) ||
+              config('custom.custom.primaryColor') ||
               isset($_COOKIE['admin-primaryColor']) ||
               isset($_COOKIE['front-primaryColor'])))
     <!-- Primary Color Style -->

@@ -49,7 +49,7 @@ class SaasSettings extends Model
     {
         // Load all settings once per request and keep in static property.
         if (static::$memo === null) {
-            static::$memo = DB::connection('mysql')
+            static::$memo = DB::connection((new static)->getConnectionName())
                 ->table('saas_settings')
                 ->get()
                 ->keyBy('key');

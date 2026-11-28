@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\TenantUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -32,17 +33,19 @@ class DashboardController extends Controller
 
         // Consolidated live user stats from tenant DB in a single query
         $sub30Days = now()->subDays(30);
+        $staffRolesSql = "'".implode("', '", TenantUser::STAFF_ROLES)."'";
+        $allStaffRolesSql = "'".implode("', '", array_merge(TenantUser::STAFF_ROLES, ['school_admin']))."'";
         $userStats = DB::connection('tenant')
             ->table('users')
             ->selectRaw("
                 count(case when role = 'student' then 1 end) as total_students,
                 count(case when role = 'student' and is_active = 1 then 1 end) as active_students,
-                count(case when role in ('teacher', 'accountant', 'librarian', 'school_admin') then 1 end) as total_staff,
-                count(case when role in ('teacher', 'accountant', 'librarian', 'school_admin') and is_active = 1 then 1 end) as active_staff,
+                count(case when role in ({$allStaffRolesSql}) then 1 end) as total_staff,
+                count(case when role in ({$allStaffRolesSql}) and is_active = 1 then 1 end) as active_staff,
                 count(case when role = 'parent' then 1 end) as total_parents,
                 count(case when role = 'parent' and is_active = 1 then 1 end) as active_parents,
                 count(case when role = 'student' and created_at >= ? then 1 end) as recent_students,
-                count(case when role in ('teacher', 'accountant', 'librarian') and created_at >= ? then 1 end) as recent_staff
+                count(case when role in ({$staffRolesSql}) and created_at >= ? then 1 end) as recent_staff
             ", [$sub30Days, $sub30Days])
             ->first();
 

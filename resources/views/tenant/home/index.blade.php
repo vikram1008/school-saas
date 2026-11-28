@@ -625,11 +625,15 @@ textarea.form-control { resize: none; height: 100px; }
     </div>
     <div class="ticker-track">
         <div class="ticker-inner">
-            <span>🎓 Admissions open for 2025–26 — Apply now at the school office</span>
-            <span>📅 Annual Sports Day on 15 January 2025 — All parents invited</span>
-            <span>📋 Half-yearly exam schedule published — Check notices section</span>
-            <span>🏆 Our students ranked 1st in District Science Olympiad 2024</span>
-            <span>📢 Republic Day celebration on 26 January — Flag hoisting at 8:00 AM</span>
+            @if(isset($notices) && $notices->isNotEmpty())
+                @foreach($notices as $tickerNotice)
+                    <span>📢 {{ $tickerNotice->title }}</span>
+                @endforeach
+            @else
+                <span>🎓 Admissions open for {{ now()->year }}–{{ substr(now()->year + 1, -2) }} — Apply now at the school office</span>
+                <span>📅 Welcome to {{ $schoolName ?? config('app.name') }} — {{ $board ?? 'CBSE' }} Affiliated</span>
+                <span>📋 Check the notices section below for latest circulars &amp; updates</span>
+            @endif
         </div>
     </div>
 </div>
@@ -641,7 +645,7 @@ textarea.form-control { resize: none; height: 100px; }
             <div class="col-lg-6 pb-lg-5">
                 <div class="hero-badge">
                     <i class="icon-base ti tabler-star me-1" style="font-size:11px"></i>
-                    Admissions open &nbsp;·&nbsp; 2025–26
+                    Admissions open &nbsp;·&nbsp; {{ now()->year }}–{{ substr(now()->year + 1, -2) }}
                 </div>
                 <h1 class="hero-title">
                     Nurturing Minds,<br>
@@ -797,7 +801,7 @@ textarea.form-control { resize: none; height: 100px; }
                                  alt="Principal"
                                  style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
                         </div>
-                        <div class="principal-name">Dr. Rajesh Pandey</div>
+                        <div class="principal-name">{{ $principalName ?: 'School Principal' }}</div>
                         <div class="principal-designation">Principal</div>
                     </div>
                     <div>
@@ -889,30 +893,34 @@ textarea.form-control { resize: none; height: 100px; }
                     <div class="sec-badge-dark">Notices & circulars</div>
                     <h2 class="sec-title">Latest notices</h2>
                 </div>
-                @php
-                    $notices = [
-                        ['dot' => 'new', 'badge' => 'badge-new', 'badge_text' => 'New', 'text' => 'Admission form for Class I — Academic year 2025–26 now available at school office and for download below.', 'date' => '08 Jan 2025'],
-                        ['dot' => 'new', 'badge' => 'badge-exam', 'badge_text' => 'Exam', 'text' => 'Half-yearly examination schedule for Classes VI–XII published. Download from student portal.', 'date' => '05 Jan 2025'],
-                        ['dot' => 'info', 'badge' => 'badge-info', 'badge_text' => 'Holiday', 'text' => 'Winter vacation: School will remain closed from 25 Dec 2024 to 05 Jan 2025.', 'date' => '22 Dec 2024'],
-                        ['dot' => 'warn', 'badge' => '', 'badge_text' => '', 'text' => 'Parent–Teacher Meeting for Classes IX & X scheduled on 28 December at 2:00 PM.', 'date' => '18 Dec 2024'],
-                        ['dot' => 'warn', 'badge' => '', 'badge_text' => '', 'text' => 'Annual school fees for Term 2 due by 31 January 2025. Late fee applicable thereafter.', 'date' => '15 Dec 2024'],
-                    ];
-                @endphp
-                @foreach($notices as $n)
-                <div class="notice-item">
-                    <div class="notice-dot {{ $n['dot'] }}"></div>
-                    <div class="notice-text">{{ $n['text'] }}</div>
-                    <div class="notice-right">
-                        @if($n['badge'])
-                            <div class="notice-badge {{ $n['badge'] }}">{{ $n['badge_text'] }}</div><br>
-                        @endif
-                        <span class="notice-date">{{ $n['date'] }}</span>
+                @if(isset($notices) && $notices->isNotEmpty())
+                    @foreach($notices as $n)
+                    <div class="notice-item">
+                        <div class="notice-dot new"></div>
+                        <div class="notice-text">
+                            <strong>{{ $n->title }}</strong>
+                            @if($n->content)
+                                <div class="small text-muted mt-1">{{ \Illuminate\Support\Str::limit(strip_tags($n->content), 140) }}</div>
+                            @endif
+                        </div>
+                        <div class="notice-right">
+                            <div class="notice-badge badge-new">Notice</div><br>
+                            <span class="notice-date">{{ \App\Helpers\Helpers::formatDate($n->published_at ?? $n->created_at) }}</span>
+                        </div>
                     </div>
-                </div>
-                @endforeach
+                    @endforeach
+                @else
+                    <div class="notice-item">
+                        <div class="notice-dot info"></div>
+                        <div class="notice-text">No public notices published yet. Check back soon for circulars and announcements.</div>
+                        <div class="notice-right">
+                            <span class="notice-date">{{ \App\Helpers\Helpers::formatDate(now()) }}</span>
+                        </div>
+                    </div>
+                @endif
                 <div class="mt-3">
-                    <a href="#" class="view-all-link">
-                        View all notices
+                    <a href="{{ route('tenant.login') }}" class="view-all-link">
+                        Student &amp; Parent Portal
                         <i class="icon-base ti tabler-arrow-right" style="font-size:14px"></i>
                     </a>
                 </div>
@@ -1030,7 +1038,7 @@ textarea.form-control { resize: none; height: 100px; }
                         </div>
                         <div>
                             <strong>Phone</strong>
-                            <span>{{ $phone ?? '+91 77100 00000' }} (Office)<br>{{ $principalPhone ?? '+91 98100 00000' }} (Principal)</span>
+                            <span>{{ $phone ?? '+91 77100 00000' }} (Office)@if(!empty($principalPhone) && $principalPhone !== $phone)<br>{{ $principalPhone }} (Principal)@endif</span>
                         </div>
                     </div>
                     <div class="contact-row-item">
@@ -1039,7 +1047,7 @@ textarea.form-control { resize: none; height: 100px; }
                         </div>
                         <div>
                             <strong>Email</strong>
-                            <span>{{ $email ?? 'info@school.edu.in' }}<br>admissions@school.edu.in</span>
+                            <span>{{ $email ?? 'info@school.edu.in' }}</span>
                         </div>
                     </div>
                     <div class="office-hours-box">

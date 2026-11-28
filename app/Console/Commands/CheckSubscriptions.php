@@ -79,11 +79,11 @@ class CheckSubscriptions extends Command
                 continue;
             }
 
-            // Overdue — determine phase
+            // Overdue — determine phase using configured thresholds
             $newStatus = match (true) {
                 $daysOverdue >= $suspendDays => 'suspended',
-                $daysOverdue >= $warningDays => 'grace_readonly',
-                $daysOverdue >= 1 => 'grace_warning',
+                $daysOverdue >= $readonlyDays => 'grace_readonly',
+                $daysOverdue >= $warningDays => 'grace_warning',
                 default => 'active',
             };
 

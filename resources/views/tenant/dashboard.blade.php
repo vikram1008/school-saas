@@ -81,7 +81,7 @@
           <i class="ti tabler-cash text-warning"></i>
         </span>
         <div>
-          <h4 class="fw-bolder mb-0">₹{{ number_format($monthlyFeeCollection->total ?? 0) }}</h4>
+          <h4 class="fw-bolder mb-0">{{ Helper::formatCurrency($monthlyFeeCollection->total ?? 0) }}</h4>
           <p class="text-muted mb-0 small">Fees This Month <span class="badge bg-label-secondary">{{ $monthlyFeeCollection->receipts ?? 0 }} receipts</span></p>
         </div>
       </div>

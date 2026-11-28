@@ -403,6 +403,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            @if(Helper::hasModule('public_website'))
+            <li class="menu-item {{ request()->routeIs('tenant.enquiries.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.enquiries.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-mail-opened"></i>
+                <div>Website Enquiries</div>
+              </a>
+            </li>
+            @endif
+
             @if(Helper::hasModule('activity_logs'))
             <li class="menu-item {{ request()->routeIs('tenant.activity-logs.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.activity-logs.index') }}" class="menu-link">
@@ -1043,11 +1052,9 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                       </li>
                     @endforelse
                   </div>
-                  @if(Helper::hasModule('leave'))
                   <li class="text-center py-2 border-top">
-                    <a href="{{ route('tenant.leave.index') }}" class="small text-primary">View all activity</a>
+                    <a href="{{ route('tenant.notifications.index') }}" class="small text-primary">View all notifications</a>
                   </li>
-                  @endif
                 </ul>
               </li>
 

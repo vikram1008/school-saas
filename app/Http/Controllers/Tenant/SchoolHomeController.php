@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\ContactEnquiry;
+use App\Models\Notice;
 use App\Models\Tenant;
 use App\Models\TenantUser;
+use App\Notifications\NewContactEnquiry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 class SchoolHomeController extends Controller
 {
@@ -29,12 +33,25 @@ class SchoolHomeController extends Controller
         $address = $tenant->address ?? null;
         $phone = $tenant->phone ?? null;
         $email = $tenant->email ?? null;
-        $principalPhone = $tenant->principal_phone ?? null;
+        $principalName = $tenant->principal_name ?? null;
+        $principalPhone = $tenant->phone ?? null;
 
-        // Live counts from tenant DB
+        // Live counts & latest public notices from tenant DB
+        $notices = collect();
         try {
             $totalStudents = TenantUser::where('role', 'student')->count();
             $totalStaff = TenantUser::where('role', '!=', 'student')->count();
+            $notices = Notice::query()
+                ->where('is_published', true)
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', now());
+                })
+                ->whereIn('visible_to', ['all', 'parents'])
+                ->latest('published_at')
+                ->latest('id')
+                ->limit(5)
+                ->get();
         } catch (\Throwable $e) {
             Log::error('SchoolHome: count query failed — '.$e->getMessage());
             $totalStudents = null;
@@ -53,10 +70,12 @@ class SchoolHomeController extends Controller
             'address',
             'phone',
             'email',
+            'principalName',
             'principalPhone',
             'totalStudents',
             'totalStaff',
             'yearsOfExcellence',
+            'notices',
         ));
     }
 
@@ -73,8 +92,19 @@ class SchoolHomeController extends Controller
             'message' => ['required', 'string', 'max:1000'],
         ]);
 
-        // TODO: store in DB or send email notification to school admin
-        // \App\Models\ContactEnquiry::create($validated);
+        $enquiry = ContactEnquiry::create($validated);
+
+        try {
+            $admins = TenantUser::where('role', 'school_admin')
+                ->where('is_active', true)
+                ->get();
+
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new NewContactEnquiry($enquiry));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('SchoolHome: failed to notify admins of contact enquiry — '.$e->getMessage());
+        }
 
         return redirect()
             ->route('tenant.home')

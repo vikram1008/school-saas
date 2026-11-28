@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Models\TenantUser;
 use App\Services\SubscriptionService;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
@@ -185,7 +186,10 @@ class SchoolController extends Controller
         try {
             tenancy()->initialize($school);
             $stats['students'] = DB::connection('tenant')->table('users')->where('role', 'student')->count();
-            $stats['staff'] = DB::connection('tenant')->table('users')->whereIn('role', ['teacher', 'accountant', 'librarian', 'school_admin'])->count();
+            $stats['staff'] = DB::connection('tenant')
+                ->table('users')
+                ->whereIn('role', array_merge(TenantUser::STAFF_ROLES, ['school_admin']))
+                ->count();
             $stats['parents'] = DB::connection('tenant')->table('users')->where('role', 'parent')->count();
             $stats['classes'] = DB::connection('tenant')->table('classes')->whereNull('deleted_at')->count();
         } catch (\Throwable) {

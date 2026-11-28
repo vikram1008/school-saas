@@ -145,8 +145,8 @@ class NoticeController extends Controller
             $roles = match ($notice->visible_to) {
                 'students' => ['student'],
                 'parents' => ['parent'],
-                'staff' => ['teacher', 'accountant', 'librarian'],
-                default => ['student', 'parent', 'teacher', 'accountant', 'librarian'],
+                'staff' => TenantUser::STAFF_ROLES,
+                default => array_merge(['student', 'parent'], TenantUser::STAFF_ROLES),
             };
 
             $users = TenantUser::whereIn('role', $roles)

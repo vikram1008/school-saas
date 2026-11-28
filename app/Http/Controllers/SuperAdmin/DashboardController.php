@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 
@@ -65,16 +66,30 @@ class DashboardController extends Controller
             }
         }
 
-        // Monthly revenue for last 6 months (from tenants created_at + student data)
-        // For now using current revenue as baseline — will expand with subscriptions table later
-        $monthlyRevenue = $currentMonthRev;
-
-        // Build last 6 months revenue chart data
+        // Build last 6 months revenue chart data from real subscriptions + current MRR
         $monthlyRevenueChart = [];
         for ($i = 5; $i >= 0; $i--) {
+            $monthDate = now()->subMonths($i);
+            $monthStart = $monthDate->copy()->startOfMonth();
+            $monthEnd = $monthDate->copy()->endOfMonth();
+
+            if ($i === 0) {
+                $revenue = $currentMonthRev;
+            } else {
+                $paidRevenue = (float) Subscription::where('status', 'paid')
+                    ->whereBetween('paid_at', [$monthStart, $monthEnd])
+                    ->sum('amount_paid');
+
+                $billedRevenue = (float) Subscription::whereNotIn('status', ['paid', 'waived'])
+                    ->whereBetween('period_start', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->sum('amount_due');
+
+                $revenue = round($paidRevenue + $billedRevenue, 2);
+            }
+
             $monthlyRevenueChart[] = [
-                'month' => now()->subMonths($i)->format('M'),
-                'revenue' => $i === 0 ? $currentMonthRev : round($currentMonthRev * (0.75 + ($i * 0.05))),
+                'month' => $monthDate->format('M'),
+                'revenue' => $revenue,
             ];
         }
 

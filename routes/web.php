@@ -12,49 +12,53 @@ use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Tenant\TranslateController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [HomePage::class, 'index'])->name('home');
-Route::get('/components', [ComponentShowcaseController::class, 'index'])->name('components.showcase');
+foreach (array_reverse(config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'localhost'])) as $centralDomain) {
+    Route::domain($centralDomain)->group(function () {
+        Route::get('/', [HomePage::class, 'index'])->name('home');
+        Route::get('/components', [ComponentShowcaseController::class, 'index'])->name('components.showcase');
 
-Route::prefix('superadmin')->name('superadmin.')->group(function () {
-    Route::get('/login', [SuperAdminAuth::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [SuperAdminAuth::class, 'login'])->name('login.submit');
+        Route::prefix('superadmin')->name('superadmin.')->group(function () {
+            Route::get('/login', [SuperAdminAuth::class, 'showLoginForm'])->name('login');
+            Route::post('/login', [SuperAdminAuth::class, 'login'])->name('login.submit');
 
-    Route::middleware(['auth', 'role:Super Admin'])->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::post('/logout', [SuperAdminAuth::class, 'logout'])->name('logout');
+            Route::middleware(['auth', 'role:Super Admin'])->group(function () {
+                Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+                Route::post('/logout', [SuperAdminAuth::class, 'logout'])->name('logout');
 
-        Route::get('/schools/logos', [SchoolLogoController::class, 'index'])
-            ->name('schools.logos');
-        Route::post('/schools/{tenant}/logo', [SchoolLogoController::class, 'updateLogo'])
-            ->name('schools.logo.update');
-        Route::delete('/schools/{tenant}/logo', [SchoolLogoController::class, 'removeLogo'])
-            ->name('schools.logo.remove');
-        Route::get('/schools/{school}/modules', [SchoolModuleController::class, 'edit'])
-            ->name('schools.modules.edit');
-        Route::put('/schools/{school}/modules', [SchoolModuleController::class, 'update'])
-            ->name('schools.modules.update');
-        Route::resource('schools', SchoolController::class);
+                Route::get('/schools/logos', [SchoolLogoController::class, 'index'])
+                    ->name('schools.logos');
+                Route::post('/schools/{tenant}/logo', [SchoolLogoController::class, 'updateLogo'])
+                    ->name('schools.logo.update');
+                Route::delete('/schools/{tenant}/logo', [SchoolLogoController::class, 'removeLogo'])
+                    ->name('schools.logo.remove');
+                Route::get('/schools/{school}/modules', [SchoolModuleController::class, 'edit'])
+                    ->name('schools.modules.edit');
+                Route::put('/schools/{school}/modules', [SchoolModuleController::class, 'update'])
+                    ->name('schools.modules.update');
+                Route::resource('schools', SchoolController::class);
 
-        Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-        Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+                Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+                Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
 
-        // Subscriptions
-        Route::get('/subscriptions', [SubscriptionController::class, 'index'])
-            ->name('subscriptions.index');
-        Route::get('/subscriptions/{school}', [SubscriptionController::class, 'show'])
-            ->name('subscriptions.show');
-        Route::post('/subscriptions/{subscription}/mark-paid', [SubscriptionController::class, 'markPaid'])
-            ->name('subscriptions.mark-paid');
-        Route::post('/subscriptions/{subscription}/waive', [SubscriptionController::class, 'waive'])
-            ->name('subscriptions.waive');
-        Route::post('/subscriptions/{school}/reactivate', [SubscriptionController::class, 'reactivate'])
-            ->name('subscriptions.reactivate');
-        Route::post('/subscriptions/run-check', [SubscriptionController::class, 'runCheck'])
-            ->name('subscriptions.run-check');
+                // Subscriptions
+                Route::get('/subscriptions', [SubscriptionController::class, 'index'])
+                    ->name('subscriptions.index');
+                Route::get('/subscriptions/{school}', [SubscriptionController::class, 'show'])
+                    ->name('subscriptions.show');
+                Route::post('/subscriptions/{subscription}/mark-paid', [SubscriptionController::class, 'markPaid'])
+                    ->name('subscriptions.mark-paid');
+                Route::post('/subscriptions/{subscription}/waive', [SubscriptionController::class, 'waive'])
+                    ->name('subscriptions.waive');
+                Route::post('/subscriptions/{school}/reactivate', [SubscriptionController::class, 'reactivate'])
+                    ->name('subscriptions.reactivate');
+                Route::post('/subscriptions/run-check', [SubscriptionController::class, 'runCheck'])
+                    ->name('subscriptions.run-check');
 
-        Route::get('/translate', TranslateController::class)->name('translate');
+                Route::get('/translate', TranslateController::class)->name('translate');
+            });
+        });
     });
-});
+}
 
 // Illuminate\Support\Facades\DB
 

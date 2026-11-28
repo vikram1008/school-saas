@@ -134,7 +134,7 @@
           <i class="ti tabler-cash text-primary"></i>
         </span>
         <div>
-          <h2 class="fw-bolder mb-0">₹{{ number_format($accountantStats['todayFeeCollection']->total ?? 0) }}</h2>
+          <h2 class="fw-bolder mb-0">{{ Helper::formatCurrency($accountantStats['todayFeeCollection']->total ?? 0) }}</h2>
           <p class="text-muted mb-0 small">Collected Today</p>
           <small class="text-muted">{{ $accountantStats['todayFeeCollection']->receipts ?? 0 }} receipts</small>
         </div>
@@ -148,7 +148,7 @@
           <i class="ti tabler-report-money text-success"></i>
         </span>
         <div>
-          <h2 class="fw-bolder mb-0">₹{{ number_format($accountantStats['monthlyFeeCollection']->total ?? 0) }}</h2>
+          <h2 class="fw-bolder mb-0">{{ Helper::formatCurrency($accountantStats['monthlyFeeCollection']->total ?? 0) }}</h2>
           <p class="text-muted mb-0 small">This Month's Collection</p>
           <small class="text-muted">{{ $accountantStats['monthlyFeeCollection']->receipts ?? 0 }} receipts</small>
         </div>
@@ -164,7 +164,7 @@
         <div>
           <h2 class="fw-bolder mb-0">{{ $accountantStats['pendingDemands']->count ?? 0 }}</h2>
           <p class="text-muted mb-0 small">Pending Demands</p>
-          <small class="text-muted">₹{{ number_format($accountantStats['pendingDemands']->total ?? 0) }} due</small>
+          <small class="text-muted">{{ Helper::formatCurrency($accountantStats['pendingDemands']->total ?? 0) }} due</small>
         </div>
       </div>
     </div>
@@ -357,9 +357,9 @@
                   <td class="ps-3">
                     <span class="fw-semibold" style="font-size:.875rem;">{{ $col->student_name }}</span>
                   </td>
-                  <td><span class="fw-bold text-success">₹{{ number_format($col->total_amount) }}</span></td>
+                  <td><span class="fw-bold text-success">{{ Helper::formatCurrency($col->total_amount) }}</span></td>
                   <td><span class="badge bg-label-primary">{{ ucfirst($col->payment_mode ?? '—') }}</span></td>
-                  <td class="pe-3 text-muted small">{{ \Carbon\Carbon::parse($col->collection_date)->format('d M Y') }}</td>
+                  <td class="pe-3 text-muted small">{{ Helper::formatDate($col->collection_date) }}</td>
                 </tr>
               @empty
                 <tr>

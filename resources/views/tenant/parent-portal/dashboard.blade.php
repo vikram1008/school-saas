@@ -54,7 +54,7 @@
                     @endphp
                     <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); min-width: 110px;">
                         <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">
-                            ₹{{ number_format($totalBalance) }}
+                            {{ Helper::formatCurrency($totalBalance) }}
                         </span>
                         <span class="text-white-50" style="font-size: 11px;">
                             {{ $totalBalance > 0 ? 'Total Due' : 'Fees Cleared ✓' }}
@@ -223,7 +223,7 @@
 
                                 <div class="d-flex align-items-baseline gap-2 mb-2">
                                     <h3 class="fw-bold mb-0 {{ $feeBal > 0 ? 'text-danger' : 'text-success' }}">
-                                        ₹{{ number_format($feeBal) }}
+                                        {{ Helper::formatCurrency($feeBal) }}
                                     </h3>
                                     <span class="badge {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }} rounded-pill small">
                                         {{ $feeBal > 0 ? 'Due Pending' : 'All Paid ✓' }}
@@ -239,9 +239,9 @@
                                 </div>
 
                                 <p class="text-muted small mb-0">
-                                    Paid <strong>₹{{ number_format($feePaid) }}</strong>
+                                    Paid <strong>{{ Helper::formatCurrency($feePaid) }}</strong>
                                     @if($feeTot > 0)
-                                        of ₹{{ number_format($feeTot) }} total fees
+                                        of {{ Helper::formatCurrency($feeTot) }} total fees
                                     @else
                                         (No fee demands pending)
                                     @endif

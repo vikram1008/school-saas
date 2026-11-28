@@ -144,23 +144,30 @@ class StaffDashboardController extends Controller
 
             $pendingDemands = DB::connection('tenant')
                 ->table('fee_demands')
-                ->where('status', 'pending')
-                ->selectRaw('count(*) as count, coalesce(sum(amount), 0) as total')
+                ->whereIn('status', ['pending', 'partial', 'overdue'])
+                ->selectRaw('count(*) as count, coalesce(sum(balance), 0) as total')
                 ->first();
 
             $recentCollections = DB::connection('tenant')
                 ->table('fee_collections')
-                ->join('users', 'fee_collections.student_id', '=', 'users.id')
+                ->join('student_profiles', 'fee_collections.student_profile_id', '=', 'student_profiles.id')
                 ->orderByDesc('fee_collections.collection_date')
+                ->orderByDesc('fee_collections.id')
                 ->limit(10)
                 ->select(
                     'fee_collections.id',
-                    'users.name as student_name',
+                    'student_profiles.first_name',
+                    'student_profiles.last_name',
                     'fee_collections.total_amount',
                     'fee_collections.collection_date',
                     'fee_collections.payment_mode',
                 )
-                ->get();
+                ->get()
+                ->map(static function (object $collection): object {
+                    $collection->student_name = trim(($collection->first_name ?? '').' '.($collection->last_name ?? ''));
+
+                    return $collection;
+                });
 
             $accountantStats = compact(
                 'todayFeeCollection',

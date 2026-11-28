@@ -5,6 +5,7 @@ use App\Http\Controllers\Tenant\ActivityLogController;
 use App\Http\Controllers\Tenant\AttendanceReportController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\ClassController;
+use App\Http\Controllers\Tenant\ContactEnquiryController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\ExamController;
 use App\Http\Controllers\Tenant\FeeCollectionController;
@@ -444,6 +445,13 @@ Route::middleware([
                 ->middleware('module:activity_logs')
                 ->name('tenant.activity-logs.index');
 
+            Route::get('/enquiries', [ContactEnquiryController::class, 'index'])
+                ->name('tenant.enquiries.index');
+            Route::put('/enquiries/{enquiry}', [ContactEnquiryController::class, 'update'])
+                ->name('tenant.enquiries.update');
+            Route::delete('/enquiries/{enquiry}', [ContactEnquiryController::class, 'destroy'])
+                ->name('tenant.enquiries.destroy');
+
             Route::get('/academic-years', [AcademicYearController::class, 'index'])
                 ->name('tenant.academic-years.index');
             Route::post('/academic-years', [AcademicYearController::class, 'store'])
@@ -571,6 +579,7 @@ Route::middleware([
 
         // ── Notifications ─────────────────────────────────────────
         Route::prefix('notifications')->name('tenant.notifications.')->group(function () {
+            Route::get('/', [NotificationController::class, 'index'])->name('index');
             Route::get('/{id}/read', [NotificationController::class, 'markRead'])->name('read');
             Route::post('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark-all-read');
         });

@@ -3,6 +3,7 @@
 namespace App\Helpers;
 
 use App\Support\ModuleRegistry;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 
@@ -278,9 +279,9 @@ class Helpers
      * @param  string  $color  Hex color code for primary color
      * @return string CSS for primary color
      */
-    public static function generatePrimaryColorCSS($color)
+    public static function generatePrimaryColorCSS($color, bool $force = false)
     {
-        if (! $color) {
+        if (! $color || ! preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $color)) {
             return '';
         }
 
@@ -289,7 +290,7 @@ class Helpers
         $configColor = config('custom.custom.primaryColor', null);
         $isFromCookie = isset($_COOKIE['admin-primaryColor']) || isset($_COOKIE['front-primaryColor']);
 
-        if (! $configColor && ! $isFromCookie) {
+        if (! $force && ! $configColor && ! $isFromCookie) {
             return '';
         }
 
@@ -310,6 +311,52 @@ class Helpers
   --bs-primary-contrast: {$contrastColor};
 }
 CSS;
+    }
+
+    /**
+     * Return the active tenant's currency symbol, defaulting to ₹.
+     */
+    public static function currencySymbol(): string
+    {
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+
+        return $currentTenant?->currency_symbol ?: '₹';
+    }
+
+    /**
+     * Format a monetary amount using the active tenant's configured currency symbol.
+     */
+    public static function formatCurrency(float|int|string $amount, int $decimals = 0): string
+    {
+        return self::currencySymbol().number_format((float) $amount, $decimals);
+    }
+
+    /**
+     * Format a date using the active tenant's configured date format and timezone.
+     */
+    public static function formatDate(mixed $date, ?string $format = null): string
+    {
+        if (blank($date)) {
+            return '—';
+        }
+
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+        $targetFormat = $format ?: ($currentTenant?->date_format ?: 'd/m/Y');
+        $timezone = $currentTenant?->timezone;
+
+        try {
+            $carbon = $date instanceof \DateTimeInterface
+                ? Carbon::instance($date)
+                : Carbon::parse((string) $date);
+
+            if ($timezone && $date instanceof \DateTimeInterface && $carbon->format('H:i:s') !== '00:00:00') {
+                $carbon = $carbon->copy()->setTimezone($timezone);
+            }
+
+            return $carbon->format($targetFormat);
+        } catch (\Throwable) {
+            return (string) $date;
+        }
     }
 
     /**
