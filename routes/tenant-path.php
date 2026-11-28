@@ -346,7 +346,17 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('slots');
                 Route::post('/slots', [TimetableController::class, 'storeSlot'])
                     ->name('slots.store');
+                Route::post('/slots/apply-template', [TimetableController::class, 'applyTemplate'])
+                    ->name('slots.apply-template');
+                Route::post('/slots/copy', [TimetableController::class, 'copySlots'])
+                    ->name('slots.copy');
+                Route::delete('/slots/clear', [TimetableController::class, 'clearSlots'])
+                    ->name('slots.clear');
+                Route::put('/slots/{slot}', [TimetableController::class, 'updateSlot'])
+                    ->whereNumber('slot')
+                    ->name('slots.update');
                 Route::delete('/slots/{slot}', [TimetableController::class, 'destroySlot'])
+                    ->whereNumber('slot')
                     ->name('slots.destroy');
                 Route::get('/teacher', [TimetableController::class, 'teacherView'])
                     ->name('teacher');
