@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
+use App\Models\LeaveApplication;
 use App\Models\StaffAttendance;
 use App\Models\StaffProfile;
 use Illuminate\Http\Request;
@@ -25,11 +26,25 @@ class StaffAttendanceController extends Controller
         $staff = StaffProfile::where('status', 'active')
             ->when($type, fn ($q) => $q->where('staff_type', $type))
             ->orderBy('first_name')
+            ->orderBy('last_name')
             ->get();
 
-        $existingAttendance = StaffAttendance::whereDate('date', $date)
+        $staffIds = $staff->pluck('id');
+
+        $existingAttendance = StaffAttendance::with('markedBy')
+            ->whereDate('date', $date)
+            ->whereIn('staff_profile_id', $staffIds)
             ->get()
             ->keyBy('staff_profile_id');
+
+        $approvedLeaves = LeaveApplication::forStaff()
+            ->with('leaveType')
+            ->where('status', 'approved')
+            ->whereIn('applicant_id', $staffIds)
+            ->whereDate('from_date', '<=', $date)
+            ->whereDate('to_date', '>=', $date)
+            ->get()
+            ->keyBy('applicant_id');
 
         $summary = [
             'present' => $existingAttendance->where('status', 'present')->count(),
@@ -37,11 +52,28 @@ class StaffAttendanceController extends Controller
             'late' => $existingAttendance->where('status', 'late')->count(),
             'half_day' => $existingAttendance->where('status', 'half_day')->count(),
             'leave' => $existingAttendance->where('status', 'leave')->count(),
+            'holiday' => $existingAttendance->where('status', 'holiday')->count(),
+            'marked' => $existingAttendance->count(),
             'total' => $staff->count(),
         ];
 
+        $departments = $staff->pluck('department')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+
+        $lastSavedRecord = $existingAttendance->sortByDesc('updated_at')->first();
+
         return view('tenant.attendance.staff.index', compact(
-            'staff', 'existingAttendance', 'summary', 'date', 'type'
+            'staff',
+            'existingAttendance',
+            'approvedLeaves',
+            'summary',
+            'departments',
+            'lastSavedRecord',
+            'date',
+            'type'
         ));
     }
 
@@ -52,6 +84,10 @@ class StaffAttendanceController extends Controller
         $request->validate([
             'date' => ['required', 'date'],
             'attendance' => ['required', 'array'],
+            'attendance.*.status' => ['required', 'in:present,absent,late,half_day,leave,holiday'],
+            'attendance.*.in_time' => ['nullable', 'string', 'max:20'],
+            'attendance.*.out_time' => ['nullable', 'string', 'max:20'],
+            'attendance.*.remarks' => ['nullable', 'string', 'max:255'],
         ]);
 
         $markedBy = Auth::guard('tenant')->id();

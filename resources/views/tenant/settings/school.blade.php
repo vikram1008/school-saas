@@ -6,6 +6,39 @@
     @vite(['resources/assets/vendor/libs/flatpickr/flatpickr.scss'])
 @endsection
 
+@section('page-style')
+<style>
+.school-settings-tabs {
+    display: flex;
+    flex-wrap: wrap !important;
+    width: 100%;
+    max-width: 100%;
+}
+.school-settings-tabs .nav-item {
+    max-width: 100%;
+}
+.school-settings-tabs .nav-link {
+    margin-inline-end: 0 !important;
+    padding: 0.75rem 1rem;
+    justify-content: center;
+}
+@media (max-width: 767.98px) {
+    .school-settings-tabs .nav-item {
+        flex: 1 1 auto;
+    }
+    .school-settings-tabs .nav-link {
+        padding: 0.65rem 0.85rem;
+        font-size: 0.875rem;
+    }
+}
+@media (min-width: 1200px) {
+    .school-settings-tabs .nav-link {
+        padding: 1rem 1.35rem;
+    }
+}
+</style>
+@endsection
+
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
 
@@ -130,7 +163,7 @@
                         {{-- Primary Color --}}
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Brand Color</label>
-                            <div class="d-flex gap-2 align-items-center">
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
                                 <input type="color"
                                        name="primary_color"
                                        class="form-control form-control-color"
@@ -189,34 +222,34 @@
                 {{-- Nav tabs --}}
                 <div class="card">
                     <div class="card-header border-bottom p-0">
-                        <ul class="nav nav-tabs border-0" role="tablist">
+                        <ul class="nav nav-tabs border-0 flex-wrap school-settings-tabs" role="tablist">
                             <li class="nav-item">
-                                <a class="nav-link active px-4 py-3" data-bs-toggle="tab" href="#tab-identity">
+                                <a class="nav-link active" data-bs-toggle="tab" href="#tab-identity">
                                     <i class="icon-base ti tabler-school me-1"></i> Identity
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-contact">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-contact">
                                     <i class="icon-base ti tabler-phone me-1"></i> Contact
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-address">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-address">
                                     <i class="icon-base ti tabler-map-pin me-1"></i> Address
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-academic">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-academic">
                                     <i class="icon-base ti tabler-certificate me-1"></i> Academic
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-documents">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-documents">
                                     <i class="icon-base ti tabler-file-text me-1"></i> Documents
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link px-4 py-3" data-bs-toggle="tab" href="#tab-preferences">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-preferences">
                                     <i class="icon-base ti tabler-adjustments-horizontal me-1"></i> Preferences
                                 </a>
                             </li>
@@ -555,7 +588,7 @@
 
                     </div>
 
-                    <div class="card-footer d-flex justify-content-between align-items-center">
+                    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <span class="text-muted small">
                             Last updated: {{ $settings->updated_at?->diffForHumans() ?? 'Never' }}
                         </span>
