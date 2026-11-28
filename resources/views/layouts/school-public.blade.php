@@ -42,7 +42,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 
-    {{-- Bootstrap 5 (via Vuexy) --}}
+    {{-- Bootstrap 5 --}}
     @vite(['resources/assets/vendor/scss/core.scss'])
 
     {{-- Tabler Icons (via local Iconify CSS) --}}

@@ -52,7 +52,7 @@
 @component('storybook.partials.example', [
     'id' => 'avatar-status',
     'title' => 'Presence Status Indicators & Avatar Group',
-    'description' => 'Display live user presence with <code>status</code> (<code>online</code>, <code>offline</code>, <code>busy</code>, <code>away</code>) or stack avatars using Vuexy <code>.avatar-group</code>.',
+    'description' => 'Display live user presence with <code>status</code> (<code>online</code>, <code>offline</code>, <code>busy</code>, <code>away</code>) or stack avatars using <code>.avatar-group</code>.',
 ])
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
     <div class="d-flex align-items-center gap-3">

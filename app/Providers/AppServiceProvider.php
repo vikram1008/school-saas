@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        // ── Vite style tag attributes (Vuexy requirement) ─────────────────
+        // ── Vite style tag attributes (theme customizer requirement) ──────
         Vite::useStyleTagAttributes(function (?string $src, string $url, ?array $chunk, ?array $manifest) {
             if ($src !== null) {
                 return [

@@ -2,7 +2,7 @@
 <div class="doc-section mb-5" id="token-colors">
   <h4 class="fw-bold mb-2 text-heading">Semantic Colors &amp; Label Tints</h4>
   <p class="text-muted mb-3">
-    Every semantic token automatically adapts between Light and Dark mode using Vuexy's Bootstrap CSS variables and label tint helpers (<code>bg-label-*</code>).
+    Every semantic token automatically adapts between Light and Dark mode using School SaaS Bootstrap CSS variables and label tint helpers (<code>bg-label-*</code>).
   </p>
 
   <div class="row g-3">

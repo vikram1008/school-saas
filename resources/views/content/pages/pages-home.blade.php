@@ -7,6 +7,7 @@ $configData = Helper::appClasses();
 @section('title', 'Home')
 
 @section('content')
-<h4>Home Page</h4>
-<p>For more layout options refer <a href="{{ config('variables.documentation') ? config('variables.documentation').'/laravel-introduction.html' : '#' }}" target="_blank" rel="noopener noreferrer">documentation</a>.</p>
+<h4>{{ config('variables.templateName', 'School SaaS') }}</h4>
+<p>{{ config('variables.templateDescription') }}</p>
+<a href="{{ route('superadmin.login') }}" class="btn btn-primary">Open Super Admin HQ</a>
 @endsection

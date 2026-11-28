@@ -7,9 +7,9 @@
     <div class="col-12">
         <div class="card">
             <div class="card-body">
-                <h5 class="card-title text-primary">Welcome to School SaaS</h5>
+                <h5 class="card-title text-primary">Welcome to {{ config('variables.templateName', 'School SaaS') }}</h5>
                 <p class="mb-4">
-                    Aapka Vuexy template successfully integrate ho gaya hai. Yahan se hum apne modules build karna shuru karenge!
+                    {{ config('variables.templateDescription') }}
                 </p>
             </div>
         </div>
