@@ -147,10 +147,12 @@
                 </div>
                 <div class="card-body p-0">
                     @if($todaySchedule->isEmpty())
-                        <div class="text-center py-4 text-muted">
-                            <i class="ti tabler-calendar-smile text-muted mb-2" style="font-size: 2.2rem; opacity: 0.6;"></i>
-                            <p class="mb-0 small">No classes scheduled for today ({{ ucfirst($todayName) }}).</p>
-                        </div>
+                        <x-empty-state
+                            icon="calendar-smile"
+                            color="secondary"
+                            compact
+                            title="No classes scheduled for today ({{ ucfirst($todayName) }})."
+                        />
                     @else
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
@@ -204,9 +206,12 @@
                 </div>
                 <div class="card-body p-0">
                     @if($recentAttendance->isEmpty())
-                        <div class="p-4 text-center text-muted small">
-                            No attendance records marked yet.
-                        </div>
+                        <x-empty-state
+                            icon="calendar-off"
+                            color="secondary"
+                            compact
+                            title="No attendance records marked yet."
+                        />
                     @else
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
@@ -263,9 +268,12 @@
                 </div>
                 <div class="card-body p-0">
                     @if($feeDemands->isEmpty())
-                        <div class="p-4 text-center text-muted small">
-                            No fee demands assigned to this student profile.
-                        </div>
+                        <x-empty-state
+                            icon="receipt-off"
+                            color="secondary"
+                            compact
+                            title="No fee demands assigned to this student profile."
+                        />
                     @else
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
@@ -445,7 +453,12 @@
                 </div>
                 <div class="card-body p-3">
                     @if($recentMarks->isEmpty())
-                        <p class="text-muted text-center mb-0 small py-2">No exam results published yet.</p>
+                        <x-empty-state
+                            icon="clipboard-off"
+                            color="secondary"
+                            compact
+                            title="No exam results published yet."
+                        />
                     @else
                         <ul class="list-unstyled mb-0">
                             @foreach($recentMarks as $mark)

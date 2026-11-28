@@ -383,23 +383,30 @@
 }
 
 .app-empty-icon {
-  width: 74px;
-  height: 74px;
-  border-radius: var(--app-radius-xl);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.35rem;
-  margin-bottom: 1.2rem;
-  box-shadow: 0 0 0 6px var(--app-surface-subtle);
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 1.15rem;
+  border: 1px solid var(--app-border-subtle);
+}
+
+.app-empty-icon .ti {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
 }
 
 .app-empty-state-compact .app-empty-icon {
-  width: 56px;
-  height: 56px;
-  font-size: 1.7rem;
+  width: 54px;
+  height: 54px;
+  font-size: 1.5rem;
   margin-bottom: 0.85rem;
-  border-radius: var(--app-radius-lg);
+  border-radius: 50%;
 }
 
 .app-empty-title {

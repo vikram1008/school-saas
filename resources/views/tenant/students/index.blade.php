@@ -333,17 +333,18 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <i class="icon-base ti tabler-user-off"
-                                   style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-3">
-                                    No students found. / कोई छात्र नहीं मिला।
-                                </p>
-                                <a href="{{ route('tenant.students.create') }}"
-                                   class="btn btn-primary btn-sm">
-                                    <i class="icon-base ti tabler-plus me-1"></i>
-                                    Add First Student
-                                </a>
+                            <td colspan="7" class="p-0">
+                                <x-empty-state
+                                    icon="user-off"
+                                    color="secondary"
+                                    title="No students found. / कोई छात्र नहीं मिला।"
+                                >
+                                    <x-slot:action>
+                                        <x-button href="{{ route('tenant.students.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
+                                            Add First Student
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

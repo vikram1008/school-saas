@@ -697,9 +697,12 @@
                                     </div>
                                 @endif
                             @else
-                                <div class="text-center py-4 text-muted">
-                                    <p class="mb-0">No family details recorded for this student.</p>
-                                </div>
+                                <x-empty-state
+                                    icon="user-off"
+                                    color="secondary"
+                                    compact
+                                    title="No family details recorded for this student."
+                                />
                             @endif
                         </div>
                     </div>
@@ -774,9 +777,12 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="text-center py-4 text-muted">
-                                    <p class="mb-0">No address recorded for this student.</p>
-                                </div>
+                                <x-empty-state
+                                    icon="map-pin-off"
+                                    color="secondary"
+                                    compact
+                                    title="No address recorded for this student."
+                                />
                             @endif
                         </div>
                     </div>
@@ -830,9 +836,12 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="text-center py-4 text-muted">
-                                    <p class="mb-0">No previous school record entered.</p>
-                                </div>
+                                <x-empty-state
+                                    icon="school-off"
+                                    color="secondary"
+                                    compact
+                                    title="No previous school record entered."
+                                />
                             @endif
                         </div>
                     </div>
@@ -878,9 +887,12 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="text-center py-4 text-muted">
-                                    <p class="mb-0">No bank account details recorded.</p>
-                                </div>
+                                <x-empty-state
+                                    icon="building-bank"
+                                    color="secondary"
+                                    compact
+                                    title="No bank account details recorded."
+                                />
                             @endif
                         </div>
                     </div>
@@ -931,9 +943,12 @@
                                     @endif
                                 </div>
                             @else
-                                <div class="text-center py-4 text-muted">
-                                    <p class="mb-0">No subject combination assigned yet.</p>
-                                </div>
+                                <x-empty-state
+                                    icon="books-off"
+                                    color="secondary"
+                                    compact
+                                    title="No subject combination assigned yet."
+                                />
                             @endif
                         </div>
                     </div>
@@ -1067,18 +1082,23 @@
                                     </button>
                                 </div>
                             @else
-                                <div class="text-center py-5 text-muted">
-                                    <i class="ti tabler-user-off mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                    <h6 class="fw-bold text-dark mb-1">No Login Account Linked</h6>
-                                    <p class="small mb-3">This student does not have an active student portal login account yet.</p>
-                                    <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
-                                        @csrf
-                                        <input type="hidden" name="password" value="{{ $student->admission_number }}">
-                                        <button type="submit" class="btn btn-primary btn-sm">
-                                            <i class="ti tabler-user-plus me-1"></i> Create Student Login Account
-                                        </button>
-                                    </form>
-                                </div>
+                                <x-empty-state
+                                    icon="user-off"
+                                    color="secondary"
+                                    compact
+                                    title="No Login Account Linked"
+                                    description="This student does not have an active student portal login account yet."
+                                >
+                                    <x-slot:action>
+                                        <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
+                                            @csrf
+                                            <input type="hidden" name="password" value="{{ $student->admission_number }}">
+                                            <x-button type="submit" variant="primary" size="sm" icon="user-plus">
+                                                Create Student Login Account
+                                            </x-button>
+                                        </form>
+                                    </x-slot:action>
+                                </x-empty-state>
                             @endif
                         </div>
                     </div>

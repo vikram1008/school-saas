@@ -53,17 +53,13 @@
 
     @if($exams->isEmpty())
         <div class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-body text-center py-5">
-                <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3" style="width: 72px; height: 72px;">
-                    <i class="icon-base ti tabler-clipboard-text fs-1 text-muted"></i>
-                </div>
-                <h5 class="fw-bold text-heading mb-2">No Published Results Yet</h5>
-                <p class="text-muted small mb-2">
-                    कोई परीक्षा परिणाम अभी प्रकाशित नहीं हुआ है।
-                </p>
-                <p class="text-muted small max-w-md mx-auto mb-0">
-                    Results and report cards will appear here as soon as exams are completed and evaluated by the teachers.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="clipboard-text"
+                    color="secondary"
+                    title="No Published Results Yet"
+                    description="कोई परीक्षा परिणाम अभी प्रकाशित नहीं हुआ है। Results and report cards will appear here as soon as exams are completed and evaluated by the teachers."
+                />
             </div>
         </div>
     @else
@@ -229,12 +225,14 @@
                         </div>
                     </div>
                 @else
-                    <div class="card-body text-center py-5 text-muted">
-                        <div class="avatar avatar-md rounded-circle bg-label-secondary mx-auto mb-2">
-                            <i class="icon-base ti tabler-hourglass fs-4 text-muted"></i>
-                        </div>
-                        <p class="mb-0 small fw-semibold">Marks not yet published for this examination.</p>
-                        <span class="text-muted" style="font-size: 11px;">Evaluation is in progress. The school will publish marks soon.</span>
+                    <div class="card-body p-0">
+                        <x-empty-state
+                            icon="hourglass"
+                            color="secondary"
+                            compact
+                            title="Marks not yet published for this examination."
+                            description="Evaluation is in progress. The school will publish marks soon."
+                        />
                     </div>
                 @endif
             </div>

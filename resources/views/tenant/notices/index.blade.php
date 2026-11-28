@@ -124,21 +124,25 @@
                         </div>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
-                                <div class="d-flex flex-column align-items-center justify-content-center py-3">
-                                    <div class="avatar avatar-xl mb-3" style="width: 72px; height: 72px;">
-                                        <span class="avatar-initial rounded-circle bg-label-info">
-                                            <i class="icon-base ti tabler-speakerphone fs-1"></i>
-                                        </span>
-                                    </div>
-                                    <h5 class="fw-bold text-heading mb-1">No Notices Published / कोई सूचना नहीं</h5>
-                                    <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">
-                                        There are currently no active announcements or circulars. You can broadcast notices to parents, students, or staff members.
-                                    </p>
-                                    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addNoticeModal">
-                                        <i class="icon-base ti tabler-plus me-1"></i> Create Notice / सूचना बनाएं
-                                    </button>
-                                </div>
+                            <td colspan="6" class="p-0">
+                                <x-empty-state
+                                    icon="speakerphone"
+                                    color="info"
+                                    title="No Notices Published / कोई सूचना नहीं"
+                                    description="There are currently no active announcements or circulars. You can broadcast notices to parents, students, or staff members."
+                                >
+                                    <x-slot:action>
+                                        <x-button
+                                            variant="primary"
+                                            icon="plus"
+                                            class="rounded-pill px-4"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#addNoticeModal"
+                                        >
+                                            Create Notice / सूचना बनाएं
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

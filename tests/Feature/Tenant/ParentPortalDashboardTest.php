@@ -162,3 +162,39 @@ test('parent portal notices page renders notices list with anchors', function ()
         ->and($html)->toContain('Winter Vacation Announcement')
         ->and($html)->toContain('School will remain closed for winter vacation from Jan 1 to Jan 10.');
 });
+
+test('parent portal renders shared empty state component when empty', function () {
+    $parentUser = TenantUser::create([
+        'name' => 'Empty Parent',
+        'email' => 'empty@parent.test',
+        'password' => Hash::make('password'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'school-'.uniqid(),
+        'school_name' => 'Greenwood Public School',
+        'email' => 'admin3@greenwood.test',
+        'per_student_rate' => 100.00,
+    ]));
+
+    app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
+    Auth::guard('tenant')->login($parentUser);
+
+    ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Empty',
+        'last_name' => 'Parent',
+        'relation' => 'father',
+    ]);
+
+    $controller = app(ParentPortalController::class);
+    $dashboardHtml = $controller->dashboard()->render();
+    $noticesHtml = $controller->notices()->render();
+
+    expect($dashboardHtml)->toContain('app-empty-state')
+        ->and($dashboardHtml)->toContain('No Children Linked')
+        ->and($noticesHtml)->toContain('app-empty-state')
+        ->and($noticesHtml)->toContain('No Active Notices');
+});

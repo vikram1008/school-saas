@@ -6,16 +6,13 @@
 <div class="container-xxl flex-grow-1 container-p-y d-flex align-items-center justify-content-center" style="min-height: 70vh;">
     <div class="card border-0 shadow-sm text-center p-4" style="max-width: 520px; border-radius: 1.25rem;">
         <div class="card-body">
-            <div class="avatar avatar-xl mx-auto mb-3" style="width: 76px; height: 76px;">
-                <span class="avatar-initial rounded-circle bg-label-warning">
-                    <i class="ti tabler-user-exclamation fs-1"></i>
-                </span>
-            </div>
-            
-            <h4 class="fw-bold text-dark mb-2">Student Profile Not Linked</h4>
-            <p class="text-muted mb-4">
-                Your login account is registered, but has not yet been linked to an active student record for the current academic session.
-            </p>
+            <x-empty-state
+                icon="user-exclamation"
+                color="warning"
+                class="p-0 mb-4"
+                title="Student Profile Not Linked"
+                description="Your login account is registered, but has not yet been linked to an active student record for the current academic session."
+            />
 
             <div class="alert alert-primary text-start small mb-4">
                 <div class="d-flex align-items-center gap-2 mb-1">

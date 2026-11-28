@@ -38,11 +38,12 @@
 
         <div class="card-body p-4">
             @if($entries->isEmpty())
-                <div class="text-center py-5 text-muted">
-                    <i class="ti tabler-calendar-time mb-3" style="font-size: 3.5rem; opacity: 0.5;"></i>
-                    <h5 class="fw-bold text-dark mb-1">No Timetable Configured</h5>
-                    <p class="small mb-0">The class schedule for your section has not been published yet.</p>
-                </div>
+                <x-empty-state
+                    icon="calendar-time"
+                    color="secondary"
+                    title="No Timetable Configured"
+                    description="The class schedule for your section has not been published yet."
+                />
             @else
                 {{-- Day Nav Pills --}}
                 <ul class="nav nav-pills mb-4 flex-wrap gap-2" id="timetableTabs" role="tablist">
@@ -80,9 +81,13 @@
                         @endphp
                         <div class="tab-pane fade {{ $isSelected ? 'show active' : '' }}" id="panel-{{ $key }}" role="tabpanel">
                             @if($dayEntries->isEmpty())
-                                <div class="text-center py-5 text-muted border rounded-3 bg-light bg-opacity-25">
-                                    <i class="ti tabler-coffee mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                    <p class="mb-0 fw-medium">No classes scheduled on {{ $dayLabel }}.</p>
+                                <div class="border rounded-3 bg-body-tertiary">
+                                    <x-empty-state
+                                        icon="coffee"
+                                        color="secondary"
+                                        compact
+                                        title="No classes scheduled on {{ $dayLabel }}."
+                                    />
                                 </div>
                             @else
                                 <div class="table-responsive">

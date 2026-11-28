@@ -299,9 +299,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-5 text-muted">
-                                        <i class="ti tabler-calendar-off mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                        <p class="mb-0">No attendance records found for {{ $selectedDate->format('F Y') }}.</p>
+                                    <td colspan="4" class="p-0">
+                                        <x-empty-state
+                                            icon="calendar-off"
+                                            color="secondary"
+                                            compact
+                                            title="No attendance records found for {{ $selectedDate->format('F Y') }}."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

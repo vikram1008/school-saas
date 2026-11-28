@@ -141,14 +141,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-5">
-                                <div class="text-muted">
-                                    <i class="ti tabler-certificate-off mb-2" style="font-size: 2.5rem;"></i>
-                                    <p class="mb-2">No Transfer Certificates found matching your filters.</p>
-                                    <a href="{{ route('tenant.students.tc.create') }}" class="btn btn-sm btn-primary">
-                                        Issue a Transfer Certificate
-                                    </a>
-                                </div>
+                            <td colspan="8" class="p-0">
+                                <x-empty-state
+                                    icon="certificate-off"
+                                    color="secondary"
+                                    title="No Transfer Certificates Found"
+                                    description="No Transfer Certificates found matching your filters."
+                                >
+                                    <x-slot:action>
+                                        <x-button href="{{ route('tenant.students.tc.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
+                                            Issue a Transfer Certificate
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

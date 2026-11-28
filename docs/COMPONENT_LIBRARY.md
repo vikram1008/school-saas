@@ -355,28 +355,41 @@ Dismissible feedback messages with auto-detected status icons.
 ---
 
 ### 3.9 Empty State (`<x-empty-state>`)
-Polished empty placeholder for zero-result queries, blank lists, and new tables.
+Polished empty placeholder for zero-result queries, blank lists, dashboard widgets, and new tables. Always prefer `<x-empty-state>` over ad-hoc empty HTML blocks.
 
 #### Props
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `icon` | string | `'folder-off'` | Centered illustration icon |
+| `icon` | string | `'folder-off'` | Centered illustration icon (Tabler name without `ti tabler-` prefix) |
 | `title` | string | `'No records found'` | Primary heading |
 | `description` | string | `null` | Explanatory message |
+| `color` | string | `'primary'` | Theme tint for icon badge: `'primary'`, `'secondary'`, `'success'`, `'danger'`, `'warning'`, `'info'` |
+| `compact` | bool | `false` | Reduces padding and icon size for compact spaces like dashboard cards |
 
 #### Code Examples
 ```blade
+{{-- Standard Empty State (Tables / Full Pages) --}}
 <x-empty-state
     icon="school-off"
+    color="info"
     title="No schools found"
     description="Get started by provisioning your first tenant school."
 >
     <x-slot:action>
-        <x-button href="{{ route('superadmin.schools.create') }}" variant="primary" icon="plus">
+        <x-button href="{{ route('superadmin.schools.create') }}" variant="primary" icon="plus" class="rounded-pill">
             Create First School
         </x-button>
     </x-slot:action>
 </x-empty-state>
+
+{{-- Compact Empty State (Dashboard Widgets) --}}
+<x-empty-state
+    icon="bell-off"
+    color="info"
+    compact
+    title="No Notices Published Yet"
+    description="Announcements and circulars will appear here."
+/>
 ```
 
 ---

@@ -160,7 +160,7 @@
     </x-slot:header>
     <tr>
       <td colspan="3">
-        <x-empty-state icon="users-off" color="secondary" compact title="No matching students" description="Adjust your search filter or enroll a new student." />
+        <x-empty-state icon="user-off" color="secondary" compact title="No matching students" description="Adjust your search filter or enroll a new student." />
       </td>
     </tr>
   </x-table>
@@ -174,7 +174,7 @@
     @empty
         <tr>
             <td colspan="3">
-                <x-empty-state icon="users-off" color="secondary" compact title="No matching students" />
+                <x-empty-state icon="user-off" color="secondary" compact title="No matching students" />
             </td>
         </tr>
     @endforelse

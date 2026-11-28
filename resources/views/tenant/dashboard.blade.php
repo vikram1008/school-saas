@@ -193,20 +193,22 @@
             <span class="fw-semibold small">{{ $gTotal }}</span>
           </div>
         @else
-          <div class="d-flex flex-column align-items-center justify-content-center text-center py-4 my-auto">
-            <div class="avatar avatar-xl mb-3" style="width:64px;height:64px;">
-              <span class="avatar-initial rounded-circle bg-label-info">
-                <i class="ti tabler-chart-donut fs-2"></i>
-              </span>
-            </div>
-            <h6 class="fw-semibold text-heading mb-1">No Student Profiles Yet</h6>
-            <p class="text-muted small mb-0" style="max-width:240px;">Gender breakdown will appear once students are enrolled.</p>
+          <x-empty-state
+            icon="chart-donut"
+            color="info"
+            compact
+            class="my-auto"
+            title="No Student Profiles Yet"
+            description="Gender breakdown will appear once students are enrolled."
+          >
             @if($user->isSchoolAdmin())
-              <a href="{{ route('tenant.students.create') }}" class="btn btn-sm btn-outline-info rounded-pill mt-3">
-                <i class="ti tabler-user-plus me-1"></i>Add Student
-              </a>
+              <x-slot:action>
+                <x-button href="{{ route('tenant.students.create') }}" variant="outline-info" size="sm" icon="user-plus" class="rounded-pill">
+                  Add Student
+                </x-button>
+              </x-slot:action>
             @endif
-          </div>
+          </x-empty-state>
         @endif
       </div>
     </div>
@@ -336,20 +338,22 @@
             </div>
           </div>
         @empty
-          <div class="d-flex flex-column align-items-center justify-content-center text-center py-4 my-auto">
-            <div class="avatar avatar-xl mb-3" style="width:64px;height:64px;">
-              <span class="avatar-initial rounded-circle bg-label-info">
-                <i class="ti tabler-bell-off fs-2"></i>
-              </span>
-            </div>
-            <h6 class="fw-semibold text-heading mb-1">No Notices Published Yet</h6>
-            <p class="text-muted small mb-0" style="max-width:280px;">Announcements and circulars shared with parents, staff, or students will appear here.</p>
+          <x-empty-state
+            icon="bell-off"
+            color="info"
+            compact
+            class="my-auto"
+            title="No Notices Published Yet"
+            description="Announcements and circulars shared with parents, staff, or students will appear here."
+          >
             @if($user->isSchoolAdmin())
-              <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-info rounded-pill mt-3">
-                <i class="ti tabler-speakerphone me-1"></i>Post First Notice
-              </a>
+              <x-slot:action>
+                <x-button href="{{ route('tenant.notices.index') }}" variant="outline-info" size="sm" icon="speakerphone" class="rounded-pill">
+                  Post First Notice
+                </x-button>
+              </x-slot:action>
             @endif
-          </div>
+          </x-empty-state>
         @endforelse
       </div>
     </div>

@@ -329,18 +329,19 @@
         </div>
     @empty
         <div class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-body text-center py-5">
-                <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
-                    <i class="icon-base ti tabler-users-off fs-1 text-muted"></i>
-                </div>
-                <h5 class="fw-bold mb-2">No Children Linked</h5>
-                <p class="text-muted max-w-md mx-auto mb-3">
-                    Your parent account is currently not associated with any active student record.
-                    Please get in touch with the school administrator to link your profile.
-                </p>
-                <a href="mailto:{{ tenant('email') }}" class="btn btn-primary rounded-pill">
-                    <i class="icon-base ti tabler-mail me-1"></i> Contact School Administration
-                </a>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="user-off"
+                    color="warning"
+                    title="No Children Linked"
+                    description="Your parent account is currently not associated with any active student record. Please get in touch with the school administrator to link your profile."
+                >
+                    <x-slot:action>
+                        <x-button href="mailto:{{ tenant('email') }}" variant="primary" icon="mail" class="rounded-pill">
+                            Contact School Administration
+                        </x-button>
+                    </x-slot:action>
+                </x-empty-state>
             </div>
         </div>
     @endforelse

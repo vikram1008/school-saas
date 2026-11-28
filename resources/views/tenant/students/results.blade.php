@@ -10,13 +10,13 @@
 
     @if($exams->isEmpty())
         <div class="card border-0 shadow-xs">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-clipboard-x mb-3" style="font-size: 3.5rem; opacity: 0.4;"></i>
-                <h5 class="fw-bold text-dark mt-2 mb-1">No Results Published Yet</h5>
-                <p class="text-muted mb-0 small">
-                    अभी तक कोई परिणाम प्रकाशित नहीं हुआ।<br>
-                    Official report cards and marks will appear here once published by school administrators.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="clipboard-x"
+                    color="secondary"
+                    title="No Results Published Yet"
+                    description="अभी तक कोई परिणाम प्रकाशित नहीं हुआ। Official report cards and marks will appear here once published by school administrators."
+                />
             </div>
         </div>
     @else
@@ -191,9 +191,13 @@
                                 </table>
                             </div>
                         @else
-                            <div class="card-body text-center py-5 text-muted small">
-                                <i class="ti tabler-clock-pause mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                <p class="mb-0">Marks have not been finalized or entered for this exam yet.</p>
+                            <div class="card-body p-0">
+                                <x-empty-state
+                                    icon="clock-pause"
+                                    color="secondary"
+                                    compact
+                                    title="Marks have not been finalized or entered for this exam yet."
+                                />
                             </div>
                         @endif
                     </div>

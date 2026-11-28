@@ -108,15 +108,13 @@
             </div>
         @empty
             <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body text-center py-5">
-                    <div class="avatar avatar-xl rounded-circle bg-label-secondary mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 72px; height: 72px;">
-                        <i class="icon-base ti tabler-speakerphone-off fs-1 text-muted"></i>
-                    </div>
-                    <h5 class="fw-bold text-heading mb-2">No Active Notices</h5>
-                    <p class="text-muted small max-w-md mx-auto mb-0">
-                        There are no circulars or announcements posted for parents at this time.
-                        Please check back later.
-                    </p>
+                <div class="card-body p-0">
+                    <x-empty-state
+                        icon="bell-off"
+                        color="warning"
+                        title="No Active Notices"
+                        description="There are no circulars or announcements posted for parents at this time. Please check back later."
+                    />
                 </div>
             </div>
         @endforelse

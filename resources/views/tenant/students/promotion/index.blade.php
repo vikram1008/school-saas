@@ -103,10 +103,13 @@
     @if($fromYearId && $fromClassId)
         @if($students->isEmpty())
             <div class="card">
-                <div class="card-body text-center py-5">
-                    <i class="ti tabler-user-search mb-3" style="font-size: 3.5rem; color: #ccc;"></i>
-                    <h5>No Active Students Found</h5>
-                    <p class="text-muted mb-0">There are no active students matching the selected class and academic year.</p>
+                <div class="card-body p-0">
+                    <x-empty-state
+                        icon="user-search"
+                        color="secondary"
+                        title="No Active Students Found"
+                        description="There are no active students matching the selected class and academic year."
+                    />
                 </div>
             </div>
         @else

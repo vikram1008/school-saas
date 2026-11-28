@@ -145,9 +145,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center py-5 text-muted">
-                                        <i class="ti tabler-receipt-off mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                        <p class="mb-0">No fee demands generated on record.</p>
+                                    <td colspan="7" class="p-0">
+                                        <x-empty-state
+                                            icon="receipt-off"
+                                            color="secondary"
+                                            compact
+                                            title="No fee demands generated on record."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse
@@ -203,9 +207,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-5 text-muted">
-                                        <i class="ti tabler-file-x mb-2" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                        <p class="mb-0">No payment receipts found.</p>
+                                    <td colspan="6" class="p-0">
+                                        <x-empty-state
+                                            icon="file-x"
+                                            color="secondary"
+                                            compact
+                                            title="No payment receipts found."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

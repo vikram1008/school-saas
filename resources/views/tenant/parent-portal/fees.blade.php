@@ -188,12 +188,14 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center py-5 text-muted">
-                                        <div class="avatar avatar-md rounded-circle bg-label-secondary mx-auto mb-2">
-                                            <i class="icon-base ti tabler-file-check fs-4 text-muted"></i>
-                                        </div>
-                                        <p class="mb-0 small fw-semibold">No fee demands generated yet.</p>
-                                        <span class="text-muted" style="font-size: 11px;">Fees will be listed here when assigned by school administration.</span>
+                                    <td colspan="5" class="p-0">
+                                        <x-empty-state
+                                            icon="file-check"
+                                            color="secondary"
+                                            compact
+                                            title="No fee demands generated yet."
+                                            description="Fees will be listed here when assigned by school administration."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse
@@ -248,13 +250,13 @@
                             </div>
                         </div>
                     @empty
-                        <div class="text-center py-5 text-muted">
-                            <div class="avatar avatar-md rounded-circle bg-label-secondary mx-auto mb-2">
-                                <i class="icon-base ti tabler-receipt-off fs-4 text-muted"></i>
-                            </div>
-                            <p class="mb-0 small fw-semibold">No payment receipts yet.</p>
-                            <span class="text-muted" style="font-size: 11px;">Official receipts with download links will appear here once payment is received.</span>
-                        </div>
+                        <x-empty-state
+                            icon="receipt-off"
+                            color="secondary"
+                            compact
+                            title="No payment receipts yet."
+                            description="Official receipts with download links will appear here once payment is received."
+                        />
                     @endforelse
                 </div>
             </div>
