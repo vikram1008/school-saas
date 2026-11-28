@@ -79,11 +79,15 @@ test('receptionist is managed in staff permissions and staff role mapping is cas
     $admin = createStaffTestUser('school_admin', 'admin');
     $receptionist = createStaffTestUser('receptionist', 'frontdesk');
 
-    $this->actingAs($admin, 'tenant')
+    $permissionsIndexResponse = $this->actingAs($admin, 'tenant')
         ->get("http://{$domain}/staff-permissions")
         ->assertOk()
         ->assertSee($receptionist->name)
         ->assertSee('Receptionist');
+
+    $sidebarHtml = $permissionsIndexResponse->getContent();
+    expect($sidebarHtml)->toMatch('/<li class="menu-item ">\s*<a href="[^"]*\/staff"/')
+        ->and($sidebarHtml)->toMatch('/<li class="menu-item active">\s*<a href="[^"]*\/staff-permissions"/');
 
     $this->actingAs($admin, 'tenant')
         ->get("http://{$domain}/staff-permissions/{$receptionist->id}/edit")

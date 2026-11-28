@@ -173,7 +173,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </ul>
             </li>
 
-            <li class="menu-item {{ request()->routeIs('tenant.staff.*') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
               <a href="{{ route('tenant.staff.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chalkboard"></i>
                 <div>Staff / स्टाफ</div>
@@ -598,7 +598,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @else
               @if($staffShowStudents)
-              <li class="menu-item {{ request()->routeIs('tenant.students.*') ? 'active' : '' }}">
+              <li class="menu-item {{ request()->routeIs('tenant.students.index', 'tenant.students.show', 'tenant.students.edit', 'tenant.students.create') ? 'active' : '' }}">
                 <a href="{{ route('tenant.students.index') }}" class="menu-link">
                   <i class="menu-icon icon-base ti tabler-users"></i>
                   <div>Students</div>
@@ -623,7 +623,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               @endif
             @endif
             @if($staffShowStaff)
-            <li class="menu-item {{ request()->routeIs('tenant.staff.*') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.staff.index', 'tenant.staff.create', 'tenant.staff.show', 'tenant.staff.edit') ? 'active' : '' }}">
               <a href="{{ route('tenant.staff.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chalkboard"></i>
                 <div>Staff</div>
