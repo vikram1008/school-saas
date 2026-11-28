@@ -11,6 +11,7 @@
     {{-- Quick KPI Stat Cards --}}
     <div class="row g-3 mb-4">
         {{-- Attendance --}}
+        @if(Helper::hasModule('student_attendance'))
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-xs">
                 <div class="card-body">
@@ -44,8 +45,10 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Fee Balance --}}
+        @if(Helper::hasModule('fees'))
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-xs">
                 <div class="card-body">
@@ -72,8 +75,10 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Today's Classes --}}
+        @if(Helper::hasModule('timetable'))
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-xs">
                 <div class="card-body">
@@ -95,8 +100,10 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Library Books / Leave --}}
+        @if(Helper::hasModule('library'))
         <div class="col-sm-6 col-xl-3">
             <div class="card h-100 border-0 shadow-xs">
                 <div class="card-body">
@@ -115,14 +122,17 @@
                             {{ $activeBooks->where('status', 'overdue')->count() }}
                         </span>
                     </div>
+                    @if(Helper::hasModule('leave'))
                     <div class="mt-2">
                         <a href="{{ route('tenant.leave.index') }}" class="small fw-medium text-primary text-decoration-none">
                             Apply for leave &rarr;
                         </a>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
+        @endif
     </div>
 
     {{-- Main Content Grid --}}
@@ -131,6 +141,7 @@
         <div class="col-lg-8">
 
             {{-- Today's Schedule Card --}}
+            @if(Helper::hasModule('timetable'))
             <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -190,8 +201,10 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             {{-- Recent Attendance History --}}
+            @if(Helper::hasModule('student_attendance'))
             <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -252,8 +265,10 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             {{-- Fee Demands & Invoices --}}
+            @if(Helper::hasModule('fees'))
             <div class="card border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -320,6 +335,7 @@
                     @endif
                 </div>
             </div>
+            @endif
 
         </div>
 
@@ -327,6 +343,7 @@
         <div class="col-lg-4">
 
             {{-- Quick Action Hub --}}
+            @if(Helper::hasModule('timetable', 'student_attendance', 'exams_results', 'leave'))
             <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom py-3">
                     <h6 class="card-title mb-0 fw-semibold">
@@ -335,35 +352,45 @@
                 </div>
                 <div class="card-body p-3">
                     <div class="row g-2">
+                        @if(Helper::hasModule('timetable'))
                         <div class="col-6">
                             <a href="{{ route('tenant.student.timetable') }}" class="btn btn-outline-primary btn-sm w-100 d-flex flex-column align-items-center py-2 text-center" style="border-radius: 0.75rem;">
                                 <i class="ti tabler-clock-hour-4 fs-4 mb-1"></i>
                                 <span class="small fw-semibold">Timetable</span>
                             </a>
                         </div>
+                        @endif
+                        @if(Helper::hasModule('student_attendance'))
                         <div class="col-6">
                             <a href="{{ route('tenant.student.attendance') }}" class="btn btn-outline-secondary btn-sm w-100 d-flex flex-column align-items-center py-2 text-center" style="border-radius: 0.75rem;">
                                 <i class="ti tabler-calendar-check fs-4 mb-1"></i>
                                 <span class="small fw-semibold">Attendance</span>
                             </a>
                         </div>
+                        @endif
+                        @if(Helper::hasModule('exams_results'))
                         <div class="col-6">
                             <a href="{{ route('tenant.student.results') }}" class="btn btn-outline-success btn-sm w-100 d-flex flex-column align-items-center py-2 text-center" style="border-radius: 0.75rem;">
                                 <i class="ti tabler-award fs-4 mb-1"></i>
                                 <span class="small fw-semibold">Exam Results</span>
                             </a>
                         </div>
+                        @endif
+                        @if(Helper::hasModule('leave'))
                         <div class="col-6">
                             <a href="{{ route('tenant.leave.index') }}" class="btn btn-outline-warning btn-sm w-100 d-flex flex-column align-items-center py-2 text-center" style="border-radius: 0.75rem;">
                                 <i class="ti tabler-calendar-off fs-4 mb-1"></i>
                                 <span class="small fw-semibold">Apply Leave</span>
                             </a>
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- Announcements & Notices --}}
+            @if(Helper::hasModule('notices'))
             <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -403,8 +430,10 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             {{-- Library Books --}}
+            @if(Helper::hasModule('library'))
             <div class="card mb-4 border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -437,8 +466,10 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             {{-- Recent Results --}}
+            @if(Helper::hasModule('exams_results'))
             <div class="card border-0 shadow-xs">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3">
                     <div class="d-flex align-items-center gap-2">
@@ -481,6 +512,7 @@
                     @endif
                 </div>
             </div>
+            @endif
 
         </div>
     </div>

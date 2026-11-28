@@ -359,6 +359,26 @@
                     </div>
                 </div>
 
+                {{-- ④ Module Access Control --}}
+                <div class="card mb-4">
+                    <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ti tabler-apps fs-5 text-success"></i>
+                            <h5 class="mb-0">Module Access Control</h5>
+                        </div>
+                        <a href="{{ route('superadmin.schools.modules.edit', $school) }}" class="btn btn-sm btn-outline-primary rounded-pill">
+                            Dedicated Manager
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        @include('superadmin.schools.partials.module-toggles', [
+                            'groupedModules' => $groupedModules,
+                            'coreModules' => $coreModules,
+                            'resolvedModules' => $resolvedModules,
+                        ])
+                    </div>
+                </div>
+
                 {{-- Submit --}}
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-primary btn-lg px-5">

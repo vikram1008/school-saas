@@ -55,47 +55,53 @@ class StaffDashboardController extends Controller
                     ->count();
 
                 // Today's attendance marked for teacher's classes
-                $todayAttendanceMarked = DB::connection('tenant')
-                    ->table('student_attendance')
-                    ->where('date', now()->toDateString())
-                    ->whereIn('class_id', $assignedClasses->pluck('id'))
-                    ->count();
+                if (! $school || $school->hasModule('student_attendance')) {
+                    $todayAttendanceMarked = DB::connection('tenant')
+                        ->table('student_attendance')
+                        ->where('date', now()->toDateString())
+                        ->whereIn('class_id', $assignedClasses->pluck('id'))
+                        ->count();
+                }
 
                 // Upcoming exams in the next 7 days (using exams.start_date)
-                $upcomingExams = DB::connection('tenant')
-                    ->table('exam_subjects')
-                    ->join('exams', 'exam_subjects.exam_id', '=', 'exams.id')
-                    ->whereIn('exam_subjects.class_id', $assignedClasses->pluck('id'))
-                    ->where('exams.start_date', '>=', now()->toDateString())
-                    ->where('exams.start_date', '<=', now()->addDays(7)->toDateString())
-                    ->whereNull('exams.deleted_at')
-                    ->orderBy('exams.start_date')
-                    ->limit(5)
-                    ->select('exams.name as exam_name', 'exams.start_date', 'exam_subjects.subject_name')
-                    ->get();
+                if (! $school || $school->hasModule('exams_results')) {
+                    $upcomingExams = DB::connection('tenant')
+                        ->table('exam_subjects')
+                        ->join('exams', 'exam_subjects.exam_id', '=', 'exams.id')
+                        ->whereIn('exam_subjects.class_id', $assignedClasses->pluck('id'))
+                        ->where('exams.start_date', '>=', now()->toDateString())
+                        ->where('exams.start_date', '<=', now()->addDays(7)->toDateString())
+                        ->whereNull('exams.deleted_at')
+                        ->orderBy('exams.start_date')
+                        ->limit(5)
+                        ->select('exams.name as exam_name', 'exams.start_date', 'exam_subjects.subject_name')
+                        ->get();
+                }
 
                 // My timetable for today (day_of_week: 1=Mon…6=Sat)
-                $todayDayOfWeek = now()->dayOfWeekIso;
-                $todayTimetable = DB::connection('tenant')
-                    ->table('timetable_entries')
-                    ->join(
-                        'timetable_slots',
-                        fn ($j) => $j
-                            ->on('timetable_slots.class_id', '=', 'timetable_entries.class_id')
-                            ->on('timetable_slots.period_number', '=', 'timetable_entries.period_number')
-                    )
-                    ->join('classes', 'timetable_entries.class_id', '=', 'classes.id')
-                    ->where('timetable_entries.teacher_id', $staffProfile->id)
-                    ->where('timetable_entries.day_of_week', $todayDayOfWeek)
-                    ->where('timetable_slots.is_active', true)
-                    ->orderBy('timetable_slots.period_number')
-                    ->select(
-                        'timetable_slots.start_time',
-                        'timetable_slots.end_time',
-                        'timetable_entries.subject_name',
-                        'classes.name as class_name',
-                    )
-                    ->get();
+                if (! $school || $school->hasModule('timetable')) {
+                    $todayDayOfWeek = now()->dayOfWeekIso;
+                    $todayTimetable = DB::connection('tenant')
+                        ->table('timetable_entries')
+                        ->join(
+                            'timetable_slots',
+                            fn ($j) => $j
+                                ->on('timetable_slots.class_id', '=', 'timetable_entries.class_id')
+                                ->on('timetable_slots.period_number', '=', 'timetable_entries.period_number')
+                        )
+                        ->join('classes', 'timetable_entries.class_id', '=', 'classes.id')
+                        ->where('timetable_entries.teacher_id', $staffProfile->id)
+                        ->where('timetable_entries.day_of_week', $todayDayOfWeek)
+                        ->where('timetable_slots.is_active', true)
+                        ->orderBy('timetable_slots.period_number')
+                        ->select(
+                            'timetable_slots.start_time',
+                            'timetable_slots.end_time',
+                            'timetable_entries.subject_name',
+                            'classes.name as class_name',
+                        )
+                        ->get();
+                }
             }
 
             $teacherStats = compact(
@@ -109,7 +115,7 @@ class StaffDashboardController extends Controller
 
         // ── Accountant-specific stats ───────────────────────────────
         $accountantStats = null;
-        if ($user->isAccountant()) {
+        if ($user->isAccountant() && (! $school || $school->hasModule('fees'))) {
             $todayFeeCollection = DB::connection('tenant')
                 ->table('fee_collections')
                 ->where('collection_date', now()->toDateString())
@@ -152,17 +158,19 @@ class StaffDashboardController extends Controller
         }
 
         // ── Common stats ────────────────────────────────────────────
-        $recentNotices = DB::connection('tenant')
-            ->table('notices')
-            ->where('is_published', true)
-            ->whereNull('deleted_at')
-            ->where(function ($q) {
-                $q->where('visible_to', 'all')
-                    ->orWhere('visible_to', 'staff');
-            })
-            ->orderByDesc('published_at')
-            ->limit(5)
-            ->get(['id', 'title', 'visible_to', 'published_at']);
+        $recentNotices = (! $school || $school->hasModule('notices'))
+            ? DB::connection('tenant')
+                ->table('notices')
+                ->where('is_published', true)
+                ->whereNull('deleted_at')
+                ->where(function ($q) {
+                    $q->where('visible_to', 'all')
+                        ->orWhere('visible_to', 'staff');
+                })
+                ->orderByDesc('published_at')
+                ->limit(5)
+                ->get(['id', 'title', 'visible_to', 'published_at'])
+            : collect();
 
         $totalStudents = DB::connection('tenant')
             ->table('users')
@@ -171,10 +179,12 @@ class StaffDashboardController extends Controller
             ->count();
 
         // Staff's own attendance this month — staff_attendance uses staff_profile_id, not user_id
-        $staffProfileForAttendance = DB::connection('tenant')
-            ->table('staff_profiles')
-            ->where('user_id', $user->id)
-            ->value('id');
+        $staffProfileForAttendance = (! $school || $school->hasModule('staff_attendance'))
+            ? DB::connection('tenant')
+                ->table('staff_profiles')
+                ->where('user_id', $user->id)
+                ->value('id')
+            : null;
 
         $myAttendanceThisMonth = DB::connection('tenant')
             ->table('staff_attendance')

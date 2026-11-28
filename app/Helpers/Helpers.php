@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Support\ModuleRegistry;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 
@@ -309,5 +310,19 @@ class Helpers
   --bs-primary-contrast: {$contrastColor};
 }
 CSS;
+    }
+
+    /**
+     * Check whether any of the given modules are enabled for the active tenant.
+     */
+    public static function hasModule(string ...$modules): bool
+    {
+        if ($modules === []) {
+            return true;
+        }
+
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+
+        return ModuleRegistry::anyEnabledFor($currentTenant, ...$modules);
     }
 }

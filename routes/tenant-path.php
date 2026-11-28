@@ -86,6 +86,7 @@ Route::prefix('/school/{tenant}')->middleware([
         ->name('tenant.home');
 
     Route::post('/contact', [SchoolHomeController::class, 'contact'])
+        ->middleware('module:public_website')
         ->name('tenant.home.contact');
 
     // Auth routes — no auth required
@@ -147,35 +148,44 @@ Route::prefix('/school/{tenant}')->middleware([
         Route::middleware('not.parent')->group(function () {
 
             // ── Notices
-            Route::get('/notices', [NoticeController::class, 'index'])
-                ->name('tenant.notices.index');
-            Route::post('/notices', [NoticeController::class, 'store'])
-                ->name('tenant.notices.store');
-            Route::put('/notices/{notice}', [NoticeController::class, 'update'])
-                ->name('tenant.notices.update');
-            Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])
-                ->name('tenant.notices.destroy');
+            Route::middleware('module:notices')->group(function () {
+                Route::get('/notices', [NoticeController::class, 'index'])
+                    ->name('tenant.notices.index');
+                Route::post('/notices', [NoticeController::class, 'store'])
+                    ->name('tenant.notices.store');
+                Route::put('/notices/{notice}', [NoticeController::class, 'update'])
+                    ->name('tenant.notices.update');
+                Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])
+                    ->name('tenant.notices.destroy');
+            });
 
             // ── Student Attendance
-            Route::get('/attendance/students', [StudentAttendanceController::class, 'index'])
-                ->name('tenant.attendance.students.index');
-            Route::post('/attendance/students', [StudentAttendanceController::class, 'store'])
-                ->name('tenant.attendance.students.store');
+            Route::middleware('module:student_attendance')->group(function () {
+                Route::get('/attendance/students', [StudentAttendanceController::class, 'index'])
+                    ->name('tenant.attendance.students.index');
+                Route::post('/attendance/students', [StudentAttendanceController::class, 'store'])
+                    ->name('tenant.attendance.students.store');
+            });
 
             // ── Staff Attendance
-            Route::get('/attendance/staff', [StaffAttendanceController::class, 'index'])
-                ->name('tenant.attendance.staff.index');
-            Route::post('/attendance/staff', [StaffAttendanceController::class, 'store'])
-                ->name('tenant.attendance.staff.store');
+            Route::middleware('module:staff_attendance')->group(function () {
+                Route::get('/attendance/staff', [StaffAttendanceController::class, 'index'])
+                    ->name('tenant.attendance.staff.index');
+                Route::post('/attendance/staff', [StaffAttendanceController::class, 'store'])
+                    ->name('tenant.attendance.staff.store');
+            });
 
             // ── Attendance Reports
-            Route::get('/attendance/reports/daily', [AttendanceReportController::class, 'dailySummary'])
-                ->name('tenant.attendance.reports.daily');
-            Route::get('/attendance/reports/daily/export', [AttendanceReportController::class, 'exportDaily'])
-                ->name('tenant.attendance.reports.daily.export');
-            Route::get('/attendance/reports/students/monthly', [AttendanceReportController::class, 'studentMonthly'])
-                ->name('tenant.attendance.reports.students.monthly');
+            Route::middleware('module:student_attendance')->group(function () {
+                Route::get('/attendance/reports/daily', [AttendanceReportController::class, 'dailySummary'])
+                    ->name('tenant.attendance.reports.daily');
+                Route::get('/attendance/reports/daily/export', [AttendanceReportController::class, 'exportDaily'])
+                    ->name('tenant.attendance.reports.daily.export');
+                Route::get('/attendance/reports/students/monthly', [AttendanceReportController::class, 'studentMonthly'])
+                    ->name('tenant.attendance.reports.students.monthly');
+            });
             Route::get('/attendance/reports/staff/monthly', [AttendanceReportController::class, 'staffMonthly'])
+                ->middleware('module:staff_attendance')
                 ->name('tenant.attendance.reports.staff.monthly');
 
             // ── Students
@@ -197,24 +207,28 @@ Route::prefix('/school/{tenant}')->middleware([
                 ->name('tenant.students.documents.verify');
 
             // ── Student Promotion
-            Route::get('/students/promotion', [StudentPromotionController::class, 'index'])
-                ->name('tenant.students.promotion');
-            Route::post('/students/promotion', [StudentPromotionController::class, 'promote'])
-                ->name('tenant.students.promotion.promote');
+            Route::middleware('module:student_promotion')->group(function () {
+                Route::get('/students/promotion', [StudentPromotionController::class, 'index'])
+                    ->name('tenant.students.promotion');
+                Route::post('/students/promotion', [StudentPromotionController::class, 'promote'])
+                    ->name('tenant.students.promotion.promote');
+            });
 
             // ── Transfer Certificates
-            Route::get('/students/tc', [TransferCertificateController::class, 'index'])
-                ->name('tenant.students.tc.index');
-            Route::get('/students/tc/create', [TransferCertificateController::class, 'create'])
-                ->name('tenant.students.tc.create');
-            Route::post('/students/tc', [TransferCertificateController::class, 'store'])
-                ->name('tenant.students.tc.store');
-            Route::get('/students/tc/{tc}', [TransferCertificateController::class, 'show'])
-                ->name('tenant.students.tc.show');
-            Route::get('/students/tc/{tc}/print', [TransferCertificateController::class, 'print'])
-                ->name('tenant.students.tc.print');
-            Route::post('/students/tc/{tc}/cancel', [TransferCertificateController::class, 'cancel'])
-                ->name('tenant.students.tc.cancel');
+            Route::middleware('module:transfer_certificates')->group(function () {
+                Route::get('/students/tc', [TransferCertificateController::class, 'index'])
+                    ->name('tenant.students.tc.index');
+                Route::get('/students/tc/create', [TransferCertificateController::class, 'create'])
+                    ->name('tenant.students.tc.create');
+                Route::post('/students/tc', [TransferCertificateController::class, 'store'])
+                    ->name('tenant.students.tc.store');
+                Route::get('/students/tc/{tc}', [TransferCertificateController::class, 'show'])
+                    ->name('tenant.students.tc.show');
+                Route::get('/students/tc/{tc}/print', [TransferCertificateController::class, 'print'])
+                    ->name('tenant.students.tc.print');
+                Route::post('/students/tc/{tc}/cancel', [TransferCertificateController::class, 'cancel'])
+                    ->name('tenant.students.tc.cancel');
+            });
 
             // ── Student wildcard routes
             Route::get('/students/{student}', [StudentController::class, 'show'])
@@ -261,7 +275,7 @@ Route::prefix('/school/{tenant}')->middleware([
                 ->name('tenant.parents.unlink-student');
 
             // ── Fee Collections
-            Route::prefix('fees')->name('tenant.fees.')->group(function () {
+            Route::prefix('fees')->name('tenant.fees.')->middleware('module:fees')->group(function () {
                 Route::get('/collections', [FeeCollectionController::class, 'index'])
                     ->name('collections.index');
                 Route::get('/collections/export', [FeeCollectionController::class, 'export'])
@@ -284,40 +298,43 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('students.search');
             });
 
-            // ── Marks Entry
-            Route::get('/results/marks', [MarksController::class, 'index'])
-                ->name('tenant.results.marks.index');
-            Route::post('/results/marks', [MarksController::class, 'store'])
-                ->name('tenant.results.marks.store');
+            // ── Marks Entry, Exams & Report Cards
+            Route::middleware('module:exams_results')->group(function () {
+                // ── Marks Entry
+                Route::get('/results/marks', [MarksController::class, 'index'])
+                    ->name('tenant.results.marks.index');
+                Route::post('/results/marks', [MarksController::class, 'store'])
+                    ->name('tenant.results.marks.store');
 
-            // ── Exams
-            Route::get('/results/exams', [ExamController::class, 'index'])
-                ->name('tenant.results.exams.index');
-            Route::post('/results/exams', [ExamController::class, 'store'])
-                ->name('tenant.results.exams.store');
-            Route::put('/results/exams/{exam}', [ExamController::class, 'update'])
-                ->name('tenant.results.exams.update');
-            Route::delete('/results/exams/{exam}', [ExamController::class, 'destroy'])
-                ->name('tenant.results.exams.destroy');
-            Route::post('/results/exams/{exam}/toggle-publish', [ExamController::class, 'togglePublish'])
-                ->name('tenant.results.exams.toggle-publish');
-            Route::get('/results/exams/{exam}/subjects', [ExamController::class, 'subjects'])
-                ->name('tenant.results.exams.subjects');
-            Route::get('/results/exams/{exam}/export-marks', [ExamController::class, 'exportMarks'])
-                ->name('tenant.results.exams.export-marks');
-            Route::post('/results/exams/{exam}/subjects', [ExamController::class, 'storeSubject'])
-                ->name('tenant.results.exams.subjects.store');
-            Route::delete('/results/exams/{exam}/subjects/{subject}', [ExamController::class, 'destroySubject'])
-                ->name('tenant.results.exams.subjects.destroy');
+                // ── Exams
+                Route::get('/results/exams', [ExamController::class, 'index'])
+                    ->name('tenant.results.exams.index');
+                Route::post('/results/exams', [ExamController::class, 'store'])
+                    ->name('tenant.results.exams.store');
+                Route::put('/results/exams/{exam}', [ExamController::class, 'update'])
+                    ->name('tenant.results.exams.update');
+                Route::delete('/results/exams/{exam}', [ExamController::class, 'destroy'])
+                    ->name('tenant.results.exams.destroy');
+                Route::post('/results/exams/{exam}/toggle-publish', [ExamController::class, 'togglePublish'])
+                    ->name('tenant.results.exams.toggle-publish');
+                Route::get('/results/exams/{exam}/subjects', [ExamController::class, 'subjects'])
+                    ->name('tenant.results.exams.subjects');
+                Route::get('/results/exams/{exam}/export-marks', [ExamController::class, 'exportMarks'])
+                    ->name('tenant.results.exams.export-marks');
+                Route::post('/results/exams/{exam}/subjects', [ExamController::class, 'storeSubject'])
+                    ->name('tenant.results.exams.subjects.store');
+                Route::delete('/results/exams/{exam}/subjects/{subject}', [ExamController::class, 'destroySubject'])
+                    ->name('tenant.results.exams.subjects.destroy');
 
-            // ── Report Cards
-            Route::get('/results/report-cards', [ReportCardController::class, 'classResults'])
-                ->name('tenant.results.report-cards.index');
-            Route::get('/results/report-cards/{student}/print', [ReportCardController::class, 'print'])
-                ->name('tenant.results.report-cards.print');
+                // ── Report Cards
+                Route::get('/results/report-cards', [ReportCardController::class, 'classResults'])
+                    ->name('tenant.results.report-cards.index');
+                Route::get('/results/report-cards/{student}/print', [ReportCardController::class, 'print'])
+                    ->name('tenant.results.report-cards.print');
+            });
 
             // ── Timetable
-            Route::prefix('timetable')->name('tenant.timetable.')->group(function () {
+            Route::prefix('timetable')->name('tenant.timetable.')->middleware('module:timetable')->group(function () {
                 Route::get('/', [TimetableController::class, 'index'])
                     ->name('index');
                 Route::post('/entries', [TimetableController::class, 'saveEntry'])
@@ -344,7 +361,7 @@ Route::prefix('/school/{tenant}')->middleware([
         | LIBRARY
         |-----------------------------------------------------------
         */
-        Route::prefix('library')->name('tenant.library.')->group(function () {
+        Route::prefix('library')->name('tenant.library.')->middleware('module:library')->group(function () {
             Route::get('/', [LibraryController::class, 'dashboard'])
                 ->name('dashboard');
             Route::get('/books', [LibraryController::class, 'books'])
@@ -394,6 +411,7 @@ Route::prefix('/school/{tenant}')->middleware([
 
             // Activity Logs
             Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+                ->middleware('module:activity_logs')
                 ->name('tenant.activity-logs.index');
 
             // Academic Years
@@ -472,7 +490,7 @@ Route::prefix('/school/{tenant}')->middleware([
             });
 
             // Fee Heads & Structures
-            Route::prefix('fees')->name('tenant.fees.')->group(function () {
+            Route::prefix('fees')->name('tenant.fees.')->middleware('module:fees')->group(function () {
                 Route::get('/heads', [FeeHeadController::class, 'index'])->name('heads.index');
                 Route::post('/heads', [FeeHeadController::class, 'store'])->name('heads.store');
                 Route::put('/heads/{feeHead}', [FeeHeadController::class, 'update'])->name('heads.update');
@@ -487,50 +505,62 @@ Route::prefix('/school/{tenant}')->middleware([
             });
 
             // Grade Scales
-            Route::get('/results/grade-scales', [GradeScaleController::class, 'index'])
-                ->name('tenant.results.grade-scales.index');
-            Route::post('/results/grade-scales', [GradeScaleController::class, 'store'])
-                ->name('tenant.results.grade-scales.store');
-            Route::delete('/results/grade-scales/{gradeScale}', [GradeScaleController::class, 'destroy'])
-                ->name('tenant.results.grade-scales.destroy');
-            Route::post('/results/grade-scales/apply-default', [GradeScaleController::class, 'applyDefault'])
-                ->name('tenant.results.grade-scales.apply-default');
+            Route::middleware('module:exams_results')->group(function () {
+                Route::get('/results/grade-scales', [GradeScaleController::class, 'index'])
+                    ->name('tenant.results.grade-scales.index');
+                Route::post('/results/grade-scales', [GradeScaleController::class, 'store'])
+                    ->name('tenant.results.grade-scales.store');
+                Route::delete('/results/grade-scales/{gradeScale}', [GradeScaleController::class, 'destroy'])
+                    ->name('tenant.results.grade-scales.destroy');
+                Route::post('/results/grade-scales/apply-default', [GradeScaleController::class, 'applyDefault'])
+                    ->name('tenant.results.grade-scales.apply-default');
+            });
         });
 
         // Parent Portal
-        Route::prefix('parent-portal')->name('tenant.parent-portal.')->middleware('parent.only')->group(function () {
+        Route::prefix('parent-portal')->name('tenant.parent-portal.')->middleware(['parent.only', 'module:parent_portal'])->group(function () {
             Route::get('/dashboard', [ParentPortalController::class, 'dashboard'])
                 ->name('dashboard');
             Route::get('/attendance/{studentId}', [ParentPortalController::class, 'childAttendance'])
+                ->middleware('module:student_attendance')
                 ->name('attendance');
-            Route::get('/fees/{studentId}', [ParentPortalController::class, 'childFees'])
-                ->name('fees');
-            Route::get('/fees/{studentId}/receipt/{feeCollection}', [ParentPortalController::class, 'childFeeReceipt'])
-                ->name('fee-receipt');
+            Route::middleware('module:fees')->group(function () {
+                Route::get('/fees/{studentId}', [ParentPortalController::class, 'childFees'])
+                    ->name('fees');
+                Route::get('/fees/{studentId}/receipt/{feeCollection}', [ParentPortalController::class, 'childFeeReceipt'])
+                    ->name('fee-receipt');
+            });
             Route::get('/notices', [ParentPortalController::class, 'notices'])
+                ->middleware('module:notices')
                 ->name('notices');
-            Route::get('/results/{studentId}', [ParentPortalController::class, 'childResults'])
-                ->name('results');
-            Route::get('/results/{studentId}/print', [ParentPortalController::class, 'printChildReportCard'])
-                ->name('print-report-card');
+            Route::middleware('module:exams_results')->group(function () {
+                Route::get('/results/{studentId}', [ParentPortalController::class, 'childResults'])
+                    ->name('results');
+                Route::get('/results/{studentId}/print', [ParentPortalController::class, 'printChildReportCard'])
+                    ->name('print-report-card');
+            });
         });
 
         // Student Portal
-        Route::prefix('student-portal')->name('tenant.student.')->middleware('student.only')->group(function () {
+        Route::prefix('student-portal')->name('tenant.student.')->middleware(['student.only', 'module:student_portal'])->group(function () {
             Route::get('/dashboard', [StudentDashboardController::class, 'index'])
                 ->name('dashboard');
             Route::get('/attendance', [StudentDashboardController::class, 'attendance'])
+                ->middleware('module:student_attendance')
                 ->name('attendance');
             Route::get('/fees', [StudentDashboardController::class, 'fees'])
+                ->middleware('module:fees')
                 ->name('fees');
             Route::get('/timetable', [StudentDashboardController::class, 'timetable'])
+                ->middleware('module:timetable')
                 ->name('timetable');
             Route::get('/results', [StudentDashboardController::class, 'results'])
+                ->middleware('module:exams_results')
                 ->name('results');
         });
 
         // ── Leave Management
-        Route::prefix('leave')->name('tenant.leave.')->group(function () {
+        Route::prefix('leave')->name('tenant.leave.')->middleware('module:leave')->group(function () {
             Route::get('/', [LeaveController::class, 'index'])->name('index');
             Route::get('/apply', [LeaveController::class, 'create'])->name('create');
             Route::post('/', [LeaveController::class, 'store'])->name('store');

@@ -18,6 +18,10 @@ class SchoolHomeController extends Controller
         /** @var Tenant $tenant */
         $tenant = tenant();
 
+        if ($tenant && ! $tenant->hasModule('public_website')) {
+            return redirect()->route('tenant.login');
+        }
+
         // Pull school meta from tenants table custom columns
         $schoolName = $tenant->school_name ?? $tenant->school_name_hi ?? config('app.name');
         $established = $tenant->established_year ?? null;

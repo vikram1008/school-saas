@@ -563,11 +563,13 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Mark and review daily attendance, check-in timings, and remarks for all staff members.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+                    @if(Helper::hasModule('student_attendance'))
                     <a href="{{ route('tenant.attendance.reports.daily', ['date' => $date]) }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.28); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-calendar-stats me-1"></i> Daily Overview
                     </a>
+                    @endif
                     <a href="{{ route('tenant.attendance.reports.staff.monthly') }}"
                        class="btn fw-semibold px-4"
                        style="background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">

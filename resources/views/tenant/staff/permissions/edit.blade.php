@@ -54,13 +54,21 @@
           </div>
           <div class="card-body d-flex flex-column gap-3">
             @foreach($items as $item)
-              <div class="d-flex align-items-center justify-content-between p-3 rounded-3" style="border:1px solid var(--bs-border-color);">
+              @php $isModuleEnabled = $item['module_enabled'] ?? true; @endphp
+              <div class="d-flex align-items-center justify-content-between p-3 rounded-3 {{ $isModuleEnabled ? '' : 'bg-body-tertiary opacity-75' }}" style="border:1px solid var(--bs-border-color);">
                 <div class="d-flex align-items-center gap-3">
-                  <span class="avatar-initial rounded bg-label-primary" style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
-                    <i class="ti {{ $item['icon'] }} text-primary"></i>
+                  <span class="avatar-initial rounded {{ $isModuleEnabled ? 'bg-label-primary' : 'bg-label-secondary' }}" style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
+                    <i class="ti {{ $item['icon'] }} {{ $isModuleEnabled ? 'text-primary' : 'text-secondary' }}"></i>
                   </span>
                   <div>
-                    <div class="fw-semibold" style="font-size:.875rem;">{{ $item['label'] }}</div>
+                    <div class="fw-semibold d-flex align-items-center gap-2 flex-wrap" style="font-size:.875rem;">
+                      <span>{{ $item['label'] }}</span>
+                      @if(! $isModuleEnabled)
+                        <span class="badge bg-label-warning" style="font-size:.65rem;">
+                          <i class="ti tabler-lock me-1"></i>Disabled by Super Admin
+                        </span>
+                      @endif
+                    </div>
                     <div class="text-muted" style="font-size:.75rem;">{{ $item['description'] }}</div>
                   </div>
                 </div>
@@ -68,8 +76,9 @@
                   <input class="form-check-input" type="checkbox" role="switch"
                     name="{{ $item['key'] }}"
                     id="perm_{{ $item['key'] }}"
-                    style="width:2.5rem;height:1.25rem;cursor:pointer;"
-                    {{ $permissions->{$item['key']} ? 'checked' : '' }}>
+                    style="width:2.5rem;height:1.25rem;{{ $isModuleEnabled ? 'cursor:pointer;' : 'cursor:not-allowed;' }}"
+                    {{ ($isModuleEnabled && $permissions->{$item['key']}) ? 'checked' : '' }}
+                    {{ $isModuleEnabled ? '' : 'disabled' }}>
                 </div>
               </div>
             @endforeach

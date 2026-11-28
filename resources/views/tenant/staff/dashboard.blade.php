@@ -62,6 +62,7 @@
   $attendancePct = $mt > 0 ? round(($mp / $mt) * 100) : 0;
 @endphp
 <div class="row g-3 mb-4">
+  @if(Helper::hasModule('staff_attendance'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -76,6 +77,7 @@
       </div>
     </div>
   </div>
+  @endif
 
   @if($user->isTeacher() && $teacherStats)
   <div class="col-sm-6 col-xl-3">
@@ -92,6 +94,7 @@
       </div>
     </div>
   </div>
+  @if(Helper::hasModule('student_attendance'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -105,6 +108,8 @@
       </div>
     </div>
   </div>
+  @endif
+  @if(Helper::hasModule('exams_results'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -119,8 +124,9 @@
     </div>
   </div>
   @endif
+  @endif
 
-  @if($user->isAccountant() && $accountantStats)
+  @if($user->isAccountant() && $accountantStats && Helper::hasModule('fees'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -180,18 +186,20 @@
       <div class="card-body d-flex flex-column gap-2">
         @php
           $actions = [];
-          if($permissions->can_mark_student_attendance)
+          if($permissions->can_mark_student_attendance && Helper::hasModule('student_attendance'))
             $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-user-check','color'=>'primary'];
-          if($permissions->can_enter_marks)
+          if($permissions->can_enter_marks && Helper::hasModule('exams_results'))
             $actions[] = ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'];
-          if($permissions->can_collect_fees)
+          if($permissions->can_collect_fees && Helper::hasModule('fees'))
             $actions[] = ['route'=>'tenant.fees.collections.create','label'=>'Collect Fee','sub'=>'Record a fee payment','icon'=>'tabler-cash','color'=>'warning'];
-          if($permissions->can_view_timetable)
+          if($permissions->can_view_timetable && Helper::hasModule('timetable'))
             $actions[] = ['route'=>'tenant.timetable.teacher','label'=>'My Timetable','sub'=>'View today\'s schedule','icon'=>'tabler-calendar-time','color'=>'info'];
-          if($permissions->can_post_notices || $permissions->can_view_notices)
+          if(($permissions->can_post_notices || $permissions->can_view_notices) && Helper::hasModule('notices'))
             $actions[] = ['route'=>'tenant.notices.index','label'=>'Notices','sub'=>'View school notices','icon'=>'tabler-speakerphone','color'=>'secondary'];
-          if($permissions->can_view_fee_reports)
+          if($permissions->can_view_fee_reports && Helper::hasModule('fees'))
             $actions[] = ['route'=>'tenant.fees.collections.index','label'=>'Fee Collections','sub'=>'View all collections','icon'=>'tabler-report-money','color'=>'info'];
+          if($permissions->can_manage_library && Helper::hasModule('library'))
+            $actions[] = ['route'=>'tenant.library.dashboard','label'=>'Library','sub'=>'Manage books & circulation','icon'=>'tabler-books','color'=>'primary'];
         @endphp
         @forelse($actions as $a)
           <a href="{{ route($a['route']) }}" class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3"
@@ -222,6 +230,7 @@
 
   {{-- Teacher: Today's Timetable --}}
   @if($user->isTeacher() && $teacherStats)
+  @if(Helper::hasModule('timetable'))
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex align-items-center gap-2">
@@ -256,8 +265,10 @@
       </div>
     </div>
   </div>
+  @endif
 
   {{-- Teacher: Upcoming Exams --}}
+  @if(Helper::hasModule('exams_results'))
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex align-items-center gap-2">
@@ -293,9 +304,10 @@
     </div>
   </div>
   @endif
+  @endif
 
   {{-- Accountant: Recent Collections --}}
-  @if($user->isAccountant() && $accountantStats)
+  @if($user->isAccountant() && $accountantStats && Helper::hasModule('fees'))
   <div class="col-lg-8">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
@@ -356,6 +368,7 @@
   @endif
 
   {{-- Recent Notices --}}
+  @if(Helper::hasModule('notices'))
   <div class="{{ ($user->isTeacher() || $user->isLibrarian()) ? 'col-lg-4' : ($user->isAccountant() ? 'col-lg-4' : 'col-lg-8') }}">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
@@ -395,6 +408,7 @@
       </div>
     </div>
   </div>
+  @endif
 
 </div>
 @endsection

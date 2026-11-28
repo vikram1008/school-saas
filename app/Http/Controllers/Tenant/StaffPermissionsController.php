@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\StaffPermission;
 use App\Models\TenantUser;
+use App\Support\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,7 +20,13 @@ class StaffPermissionsController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('tenant.staff.permissions.index', compact('staffMembers'));
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+        $availablePermissionKeys = collect(array_keys(StaffPermission::permissionMeta()))
+            ->filter(fn (string $key): bool => ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key))
+            ->values()
+            ->all();
+
+        return view('tenant.staff.permissions.index', compact('staffMembers', 'availablePermissionKeys'));
     }
 
     public function edit(int $userId): View
@@ -29,10 +36,14 @@ class StaffPermissionsController extends Controller
 
         $permissions = $staffUser->resolvedPermissions();
         $permissionMeta = StaffPermission::permissionMeta();
+        $currentTenant = function_exists('tenant') ? tenant() : null;
 
-        // Group by 'group' label while preserving the permission key as the array key
+        // Group by 'group' label while preserving the permission key and module availability
         $grouped = collect($permissionMeta)
-            ->map(fn ($meta, $key) => array_merge($meta, ['key' => $key]))
+            ->map(fn ($meta, $key) => array_merge($meta, [
+                'key' => $key,
+                'module_enabled' => ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key),
+            ]))
             ->groupBy('group');
 
         return view('tenant.staff.permissions.edit', compact('staffUser', 'permissions', 'grouped', 'permissionMeta'));
@@ -44,10 +55,14 @@ class StaffPermissionsController extends Controller
             ->findOrFail($userId);
 
         $permissionKeys = array_keys(StaffPermission::permissionMeta());
+        $currentTenant = function_exists('tenant') ? tenant() : null;
 
-        // Build data: checkbox present → true, absent → false
+        // Build data for modules enabled at school level; preserve existing values for disabled modules
         $data = [];
         foreach ($permissionKeys as $key) {
+            if (! ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key)) {
+                continue;
+            }
             $data[$key] = $request->boolean($key);
         }
 

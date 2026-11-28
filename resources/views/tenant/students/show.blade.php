@@ -98,9 +98,11 @@
                 <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
                     <i class="ti tabler-key me-1"></i> Login Credentials
                 </button>
+                @if(Helper::hasModule('transfer_certificates'))
                 <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-primary">
                     <i class="ti tabler-certificate me-1"></i> Issue TC
                 </a>
+                @endif
             @endif
         </div>
     </div>

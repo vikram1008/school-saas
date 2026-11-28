@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ModuleRegistry;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -147,10 +148,17 @@ class TenantUser extends Authenticatable
 
     /**
      * Check a named staff permission key (e.g. 'can_enter_marks').
-     * School admins always return true.
+     * Respects school-level module permissions controlled by the Super Admin.
+     * School admins always return true (when the underlying module is enabled).
      */
     public function hasPermission(string $ability): bool
     {
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+
+        if (! ModuleRegistry::staffAbilityAllowedFor($currentTenant, $ability)) {
+            return false;
+        }
+
         if ($this->isSchoolAdmin()) {
             return true;
         }

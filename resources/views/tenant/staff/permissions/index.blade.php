@@ -31,7 +31,14 @@
         </thead>
         <tbody>
           @forelse($staffMembers as $staff)
-            @php $perms = $staff->staffPermission; $grantedCount = $perms ? collect($perms->toArray())->filter(fn($v, $k) => str_starts_with($k, 'can_') && $v)->count() : 0; $totalPerms = 15; @endphp
+            @php
+              $perms = $staff->staffPermission;
+              $activeKeys = $availablePermissionKeys ?? array_keys(\App\Models\StaffPermission::permissionMeta());
+              $totalPerms = max(1, count($activeKeys));
+              $grantedCount = $perms
+                  ? collect($activeKeys)->filter(fn (string $key): bool => (bool) ($perms->$key ?? false))->count()
+                  : 0;
+            @endphp
             <tr>
               <td class="ps-4 py-3">
                 <div class="d-flex align-items-center gap-3">

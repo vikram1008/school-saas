@@ -6,6 +6,7 @@ use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuth;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolLogoController;
+use App\Http\Controllers\SuperAdmin\SchoolModuleController;
 use App\Http\Controllers\SuperAdmin\SettingsController;
 use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Tenant\TranslateController;
@@ -28,6 +29,10 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
             ->name('schools.logo.update');
         Route::delete('/schools/{tenant}/logo', [SchoolLogoController::class, 'removeLogo'])
             ->name('schools.logo.remove');
+        Route::get('/schools/{school}/modules', [SchoolModuleController::class, 'edit'])
+            ->name('schools.modules.edit');
+        Route::put('/schools/{school}/modules', [SchoolModuleController::class, 'update'])
+            ->name('schools.modules.update');
         Route::resource('schools', SchoolController::class);
 
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

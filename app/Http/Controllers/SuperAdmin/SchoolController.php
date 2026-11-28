@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Services\SubscriptionService;
+use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -40,7 +41,11 @@ class SchoolController extends Controller
 
     public function create()
     {
-        return view('superadmin.schools.create');
+        $groupedModules = ModuleRegistry::grouped();
+        $coreModules = ModuleRegistry::core();
+        $resolvedModules = ModuleRegistry::defaults();
+
+        return view('superadmin.schools.create', compact('groupedModules', 'coreModules', 'resolvedModules'));
     }
 
     public function store(Request $request)
@@ -79,6 +84,8 @@ class SchoolController extends Controller
                 'regex:/^[a-z0-9\-]+$/',
                 'unique:domains,domain',
             ],
+            // Module access
+            'modules' => ['nullable', 'array'],
         ]);
 
         // Generate a unique tenant ID from the school name slug
@@ -94,6 +101,10 @@ class SchoolController extends Controller
         if ($request->hasFile('logo')) {
             $logoPath = $request->file('logo')->store('school/logo', 'public');
         }
+
+        $enabledModules = $request->boolean('modules_configured')
+            ? ModuleRegistry::fromFormInput($request->input('modules', []))
+            : ModuleRegistry::defaults();
 
         // Step 1: Create tenant in central DB — single source of truth
         $tenant = Tenant::create([
@@ -119,6 +130,7 @@ class SchoolController extends Controller
             'subscription_status' => 'active',
             'provisioned_at' => now()->toDateString(),
             'is_active' => true,
+            'enabled_modules' => $enabledModules,
         ]);
 
         // Step 2: Attach subdomain
@@ -182,7 +194,11 @@ class SchoolController extends Controller
             tenancy()->end();
         }
 
-        return view('superadmin.schools.show', compact('school', 'stats'));
+        $groupedModules = ModuleRegistry::grouped();
+        $coreModules = ModuleRegistry::core();
+        $resolvedModules = $school->resolvedModules();
+
+        return view('superadmin.schools.show', compact('school', 'stats', 'groupedModules', 'coreModules', 'resolvedModules'));
     }
 
     public function destroy(Tenant $tenant)
@@ -202,8 +218,11 @@ class SchoolController extends Controller
     public function edit(Tenant $school)
     {
         $school->load('domains');
+        $groupedModules = ModuleRegistry::grouped();
+        $coreModules = ModuleRegistry::core();
+        $resolvedModules = $school->resolvedModules();
 
-        return view('superadmin.schools.edit', compact('school'));
+        return view('superadmin.schools.edit', compact('school', 'groupedModules', 'coreModules', 'resolvedModules'));
     }
 
     public function update(Request $request, Tenant $school)
@@ -233,7 +252,13 @@ class SchoolController extends Controller
             'per_student_rate' => ['required', 'integer', 'in:10,20,30,40,50'],
             'billing_cycle' => ['required', 'in:monthly,quarterly,half_yearly,yearly'],
             'is_active' => ['required', 'boolean'],
+            'modules' => ['nullable', 'array'],
         ]);
+
+        if ($request->boolean('modules_configured')) {
+            $validated['enabled_modules'] = ModuleRegistry::fromFormInput($request->input('modules', []));
+        }
+        unset($validated['modules']);
 
         // Handle logo upload / removal
         if ($request->boolean('remove_logo') && $school->logo) {

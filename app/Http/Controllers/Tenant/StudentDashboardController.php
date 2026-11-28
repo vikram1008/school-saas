@@ -39,71 +39,91 @@ class StudentDashboardController extends Controller
         }
 
         $activeYear = AcademicYear::active();
+        $school = tenant();
 
         // ── Attendance ──────────────────────────────────────────────
-        $monthAttended = StudentAttendance::where('student_profile_id', $student->id)
-            ->whereMonth('date', now()->month)
-            ->whereYear('date', now()->year)
-            ->where('attendance_type', 'class_wise')
-            ->whereIn('status', ['present', 'late', 'half_day'])
-            ->count();
+        $monthAttended = 0;
+        $monthTotalDays = 0;
+        $attendancePct = 0;
+        $recentAttendance = collect();
 
-        $monthTotalDays = StudentAttendance::where('student_profile_id', $student->id)
-            ->whereMonth('date', now()->month)
-            ->whereYear('date', now()->year)
-            ->where('attendance_type', 'class_wise')
-            ->count();
+        if (! $school || $school->hasModule('student_attendance')) {
+            $monthAttended = StudentAttendance::where('student_profile_id', $student->id)
+                ->whereMonth('date', now()->month)
+                ->whereYear('date', now()->year)
+                ->where('attendance_type', 'class_wise')
+                ->whereIn('status', ['present', 'late', 'half_day'])
+                ->count();
 
-        $attendancePct = $monthTotalDays > 0 ? round(($monthAttended / $monthTotalDays) * 100) : 0;
+            $monthTotalDays = StudentAttendance::where('student_profile_id', $student->id)
+                ->whereMonth('date', now()->month)
+                ->whereYear('date', now()->year)
+                ->where('attendance_type', 'class_wise')
+                ->count();
 
-        $recentAttendance = StudentAttendance::where('student_profile_id', $student->id)
-            ->where('attendance_type', 'class_wise')
-            ->orderByDesc('date')
-            ->limit(7)
-            ->get();
+            $attendancePct = $monthTotalDays > 0 ? round(($monthAttended / $monthTotalDays) * 100) : 0;
+
+            $recentAttendance = StudentAttendance::where('student_profile_id', $student->id)
+                ->where('attendance_type', 'class_wise')
+                ->orderByDesc('date')
+                ->limit(7)
+                ->get();
+        }
 
         // ── Fees ────────────────────────────────────────────────────
-        $feeDemands = FeeDemand::where('student_profile_id', $student->id)
-            ->with('feeHead')
-            ->orderBy('due_date')
-            ->get();
+        $feeDemands = collect();
+        $feeBalance = 0;
+        $totalPaid = 0;
 
-        $feeBalance = $feeDemands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
-        $totalPaid = $feeDemands->sum('amount_paid');
+        if (! $school || $school->hasModule('fees')) {
+            $feeDemands = FeeDemand::where('student_profile_id', $student->id)
+                ->with('feeHead')
+                ->orderBy('due_date')
+                ->get();
+
+            $feeBalance = $feeDemands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
+            $totalPaid = $feeDemands->sum('amount_paid');
+        }
 
         // ── Library ─────────────────────────────────────────────────
-        $activeBooks = BookIssue::whereHas('member', function ($q) use ($student) {
-            $q->where('member_type', 'student')
-                ->where('profile_id', $student->id);
-        })
-            ->whereIn('status', ['issued', 'overdue'])
-            ->with('book')
-            ->orderBy('due_date')
-            ->get();
+        $activeBooks = (! $school || $school->hasModule('library'))
+            ? BookIssue::whereHas('member', function ($q) use ($student) {
+                $q->where('member_type', 'student')
+                    ->where('profile_id', $student->id);
+            })
+                ->whereIn('status', ['issued', 'overdue'])
+                ->with('book')
+                ->orderBy('due_date')
+                ->get()
+            : collect();
 
         // ── Recent Marks / Results ──────────────────────────────────
-        $recentMarks = StudentMark::where('student_profile_id', $student->id)
-            ->whereHas('examSubject.exam', function ($q) {
-                $q->where('is_published', true);
-            })
-            ->with(['examSubject.exam', 'examSubject.subject'])
-            ->latest()
-            ->limit(5)
-            ->get();
+        $recentMarks = (! $school || $school->hasModule('exams_results'))
+            ? StudentMark::where('student_profile_id', $student->id)
+                ->whereHas('examSubject.exam', function ($q) {
+                    $q->where('is_published', true);
+                })
+                ->with(['examSubject.exam', 'examSubject.subject'])
+                ->latest()
+                ->limit(5)
+                ->get()
+            : collect();
 
         // ── Notices ─────────────────────────────────────────────────
-        $notices = Notice::where('is_published', true)
-            ->whereIn('visible_to', ['all', 'students'])
-            ->whereNull('deleted_at')
-            ->orderByDesc('published_at')
-            ->limit(5)
-            ->get();
+        $notices = (! $school || $school->hasModule('notices'))
+            ? Notice::where('is_published', true)
+                ->whereIn('visible_to', ['all', 'students'])
+                ->whereNull('deleted_at')
+                ->orderByDesc('published_at')
+                ->limit(5)
+                ->get()
+            : collect();
 
         // ── Today's Schedule ─────────────────────────────────────────
         $todayDayOfWeek = now()->dayOfWeekIso;
         $todayName = strtolower(now()->format('l'));
         $todaySchedule = collect();
-        if ($student->class_id) {
+        if ($student->class_id && (! $school || $school->hasModule('timetable'))) {
             $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
                 ->where('class_id', $student->class_id)
                 ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))

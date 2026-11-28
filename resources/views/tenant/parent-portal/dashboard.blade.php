@@ -48,6 +48,7 @@
                         <span class="text-white-50" style="font-size: 11px;">Enrolled {{ Str::plural('Child', $studentData->count()) }}</span>
                     </div>
 
+                    @if(Helper::hasModule('fees'))
                     @php
                         $totalBalance = $studentData->sum('fee_balance');
                     @endphp
@@ -59,8 +60,9 @@
                             {{ $totalBalance > 0 ? 'Total Due' : 'Fees Cleared ✓' }}
                         </span>
                     </div>
+                    @endif
 
-                    @if($notices->count() > 0)
+                    @if(Helper::hasModule('notices') && $notices->count() > 0)
                         <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); min-width: 100px;">
                             <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">{{ $notices->count() }}</span>
                             <span class="text-white-50" style="font-size: 11px;">Active Notices</span>
@@ -77,7 +79,7 @@
             <i class="icon-base ti tabler-users text-primary"></i>
             <span>Your Children / आपके बच्चे</span>
         </h5>
-        @if($studentData->count() > 0)
+        @if($studentData->count() > 0 && Helper::hasModule('leave'))
             <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-outline-primary rounded-pill">
                 <i class="icon-base ti tabler-calendar-plus me-1"></i> Apply for Leave / अवकाश आवेदन
             </a>
@@ -132,27 +134,35 @@
 
                     {{-- Quick Action Dropdown / Links --}}
                     <div class="d-flex align-items-center gap-2 flex-wrap">
+                        @if(Helper::hasModule('student_attendance'))
                         <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
                            class="btn btn-sm btn-label-primary rounded-pill">
                             <i class="icon-base ti tabler-calendar-check me-1"></i> Attendance
                         </a>
+                        @endif
+                        @if(Helper::hasModule('fees'))
                         <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
                            class="btn btn-sm btn-label-success rounded-pill">
                             <i class="icon-base ti tabler-receipt-2 me-1"></i> Fees
                         </a>
+                        @endif
+                        @if(Helper::hasModule('exams_results'))
                         <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
                            class="btn btn-sm btn-label-info rounded-pill">
                             <i class="icon-base ti tabler-certificate me-1"></i> Results
                         </a>
+                        @endif
                     </div>
                 </div>
             </div>
 
             {{-- 3-Column KPI Grid --}}
             <div class="card-body p-4">
+                @if(Helper::hasModule('student_attendance', 'fees', 'exams_results'))
                 <div class="row g-3 mb-3">
 
                     {{-- KPI 1: Monthly Attendance --}}
+                    @if(Helper::hasModule('student_attendance'))
                     <div class="col-lg-4 col-md-6">
                         <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                             <div>
@@ -195,8 +205,10 @@
                             </div>
                         </div>
                     </div>
+                    @endif
 
                     {{-- KPI 2: Fee Balance & Payment --}}
+                    @if(Helper::hasModule('fees'))
                     <div class="col-lg-4 col-md-6">
                         <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                             <div>
@@ -245,8 +257,10 @@
                             </div>
                         </div>
                     </div>
+                    @endif
 
                     {{-- KPI 3: Latest Academic Result --}}
+                    @if(Helper::hasModule('exams_results'))
                     <div class="col-lg-4 col-md-12">
                         <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                             <div>
@@ -298,8 +312,10 @@
                             </div>
                         </div>
                     </div>
+                    @endif
 
                 </div>
+                @endif
 
                 {{-- Secondary Quick Info Ribbon --}}
                 <div class="bg-body-tertiary rounded-3 p-3 mt-3 border">
@@ -347,7 +363,7 @@
     @endforelse
 
     {{-- ── 3. RECENT NOTICES & ANNOUNCEMENTS ── --}}
-    @if($notices->count() > 0)
+    @if(Helper::hasModule('notices') && $notices->count() > 0)
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-header bg-body border-bottom d-flex justify-content-between align-items-center py-3 px-4">
                 <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">

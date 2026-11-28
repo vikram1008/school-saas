@@ -65,6 +65,9 @@
 
         {{-- Actions --}}
         <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
+          <a href="{{ route('superadmin.schools.modules.edit', $school) }}" class="btn btn-info fw-semibold" style="border-radius:.7rem;">
+            <i class="ti tabler-apps me-1"></i> Modules
+          </a>
           <a href="{{ route('superadmin.schools.edit', $school) }}" class="btn btn-primary fw-semibold" style="border-radius:.7rem;">
             <i class="ti tabler-edit me-1"></i> Edit
           </a>
@@ -245,7 +248,7 @@
       @endif
 
       {{-- Domain & Database --}}
-      <div class="card" style="border-radius:1rem; border:none;">
+      <div class="card mb-4" style="border-radius:1rem; border:none;">
         <div class="card-header d-flex align-items-center gap-2 py-3 border-bottom" style="background:transparent;">
           <span class="avatar-initial rounded bg-label-info" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
             <i class="ti tabler-world text-info" style="font-size:1rem;"></i>
@@ -302,6 +305,38 @@
                 Provisioned: <strong>{{ $school->provisioned_at?->format('d M Y') ?? '—' }}</strong>
               </p>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {{-- Module Access Control --}}
+      @php
+        $enabledTotal = count(array_filter($resolvedModules));
+        $allTotal = count($resolvedModules);
+      @endphp
+      <div class="card" style="border-radius:1rem; border:none;">
+        <div class="card-header d-flex align-items-center gap-2 py-3 border-bottom" style="background:transparent;">
+          <span class="avatar-initial rounded bg-label-success" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
+            <i class="ti tabler-apps text-success" style="font-size:1rem;"></i>
+          </span>
+          <div class="flex-grow-1">
+            <h5 class="mb-0 fw-bold">Module Access Control</h5>
+            <p class="text-muted small mb-0">{{ $enabledTotal }} of {{ $allTotal }} configurable modules enabled</p>
+          </div>
+          <a href="{{ route('superadmin.schools.modules.edit', $school) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            <i class="ti tabler-adjustments me-1"></i>Manage Modules
+          </a>
+        </div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-2">
+            @foreach(\App\Support\ModuleRegistry::all() as $key => $meta)
+              @php $isOn = $resolvedModules[$key] ?? true; @endphp
+              <span class="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 {{ $isOn ? 'bg-label-success' : 'bg-label-secondary opacity-75' }}"
+                    style="font-size:.75rem;">
+                <i class="ti {{ $isOn ? 'tabler-circle-check' : 'tabler-circle-x' }}"></i>
+                <span>{{ $meta['label'] }}</span>
+              </span>
+            @endforeach
           </div>
         </div>
       </div>
@@ -373,6 +408,17 @@
           <h6 class="mb-0 fw-bold">Quick Actions</h6>
         </div>
         <div class="card-body d-flex flex-column gap-2">
+
+          <a href="{{ route('superadmin.schools.modules.edit', $school) }}" class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3" style="border:1px solid var(--bs-border-color); transition:all .2s ease;" onmouseenter="this.style.borderColor='#28c76f';this.style.background='var(--bs-success-bg-subtle)'" onmouseleave="this.style.borderColor='var(--bs-border-color)';this.style.background=''">
+            <span class="avatar-initial rounded bg-label-success" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:.55rem!important;font-size:1rem;flex-shrink:0;">
+              <i class="ti tabler-apps text-success"></i>
+            </span>
+            <div class="flex-grow-1">
+              <div class="fw-semibold text-body" style="font-size:.875rem;">Module Permissions</div>
+              <div class="text-muted" style="font-size:.75rem;">Enable or disable school modules</div>
+            </div>
+            <i class="ti tabler-chevron-right text-muted"></i>
+          </a>
 
           <a href="{{ route('superadmin.schools.edit', $school) }}" class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3" style="border:1px solid var(--bs-border-color); transition:all .2s ease;" onmouseenter="this.style.borderColor='#696cff';this.style.background='var(--bs-primary-bg-subtle)'" onmouseleave="this.style.borderColor='var(--bs-border-color)';this.style.background=''">
             <span class="avatar-initial rounded bg-label-primary" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:.55rem!important;font-size:1rem;flex-shrink:0;">

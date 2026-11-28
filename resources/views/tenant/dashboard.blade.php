@@ -73,6 +73,7 @@
       </div>
     </div>
   </div>
+  @if(Helper::hasModule('fees'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -86,6 +87,8 @@
       </div>
     </div>
   </div>
+  @endif
+  @if(Helper::hasModule('student_attendance'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -99,12 +102,14 @@
       </div>
     </div>
   </div>
+  @endif
 </div>
 
 {{-- Main content --}}
 <div class="row g-4">
 
   {{-- Today's Attendance --}}
+  @if(Helper::hasModule('student_attendance', 'staff_attendance'))
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex align-items-center gap-2">
@@ -117,6 +122,7 @@
         </div>
       </div>
       <div class="card-body">
+        @if(Helper::hasModule('student_attendance'))
         <p class="text-muted small fw-semibold text-uppercase mb-2">Students</p>
         @php
           $sp = $todayStudentAttendance->present ?? 0;
@@ -138,6 +144,8 @@
         @else
           <p class="text-muted small mb-3">No attendance marked yet today.</p>
         @endif
+        @endif
+        @if(Helper::hasModule('staff_attendance'))
         <p class="text-muted small fw-semibold text-uppercase mb-2">Staff</p>
         @php
           $sfp = $todayStaffAttendance->present ?? 0;
@@ -152,14 +160,16 @@
         @else
           <p class="text-muted small mb-0">No staff attendance marked yet.</p>
         @endif
+        @endif
         <div class="mt-3 pt-3 border-top">
-          <a href="{{ route('tenant.attendance.students.index') }}" class="btn btn-sm btn-outline-primary w-100">
+          <a href="{{ Helper::hasModule('student_attendance') ? route('tenant.attendance.students.index') : route('tenant.attendance.staff.index') }}" class="btn btn-sm btn-outline-primary w-100">
             <i class="ti tabler-clipboard-list me-1"></i> Mark Attendance
           </a>
         </div>
       </div>
     </div>
   </div>
+  @endif
 
   {{-- Gender Breakdown --}}
   <div class="col-lg-4">
@@ -230,14 +240,20 @@
             $actions = [
               ['route'=>'tenant.students.create','label'=>'Add Student','sub'=>'Register new student','icon'=>'tabler-user-plus','color'=>'primary'],
               ['route'=>'tenant.staff.create','label'=>'Add Staff','sub'=>'Register new staff member','icon'=>'tabler-user-check','color'=>'success'],
-              ['route'=>'tenant.fees.collections.create','label'=>'Collect Fee','sub'=>'Record a fee payment','icon'=>'tabler-cash','color'=>'warning'],
-              ['route'=>'tenant.notices.index','label'=>'Post Notice','sub'=>'Publish a school notice','icon'=>'tabler-speakerphone','color'=>'info'],
             ];
+            if (Helper::hasModule('fees')) {
+              $actions[] = ['route'=>'tenant.fees.collections.create','label'=>'Collect Fee','sub'=>'Record a fee payment','icon'=>'tabler-cash','color'=>'warning'];
+            }
+            if (Helper::hasModule('notices')) {
+              $actions[] = ['route'=>'tenant.notices.index','label'=>'Post Notice','sub'=>'Publish a school notice','icon'=>'tabler-speakerphone','color'=>'info'];
+            }
           } elseif($user->isTeacher()) {
-            $actions = [
-              ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-clipboard-list','color'=>'primary'],
-              ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'],
-            ];
+            if (Helper::hasModule('student_attendance')) {
+              $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-clipboard-list','color'=>'primary'];
+            }
+            if (Helper::hasModule('exams_results')) {
+              $actions[] = ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'];
+            }
           }
         @endphp
         @foreach($actions as $a)
@@ -309,6 +325,7 @@
   </div>
 
   {{-- Recent Notices --}}
+  @if(Helper::hasModule('notices'))
   <div class="col-lg-8">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
@@ -363,6 +380,7 @@
       </div>
     </div>
   </div>
+  @endif
 
 </div>
 

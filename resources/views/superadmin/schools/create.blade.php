@@ -592,6 +592,29 @@
           </div>
         </div>
 
+        {{-- ⑥ Module Access Control --}}
+        <div class="card app-card mb-4">
+          <div class="card-header app-card-header-bordered d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+              <span class="provision-step-badge bg-label-success text-success">
+                <i class="ti tabler-apps"></i>
+              </span>
+              <div>
+                <h5 class="mb-0 fw-bold">6. Module Access Control</h5>
+                <small class="text-muted">Choose which modules this school can access (can be updated anytime)</small>
+              </div>
+            </div>
+            <span class="badge bg-label-primary">Super Admin Control</span>
+          </div>
+          <div class="card-body pt-4">
+            @include('superadmin.schools.partials.module-toggles', [
+                'groupedModules' => $groupedModules,
+                'coreModules' => $coreModules,
+                'resolvedModules' => $resolvedModules,
+            ])
+          </div>
+        </div>
+
         {{-- Action Footer --}}
         <div class="card app-card">
           <div class="card-body d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">

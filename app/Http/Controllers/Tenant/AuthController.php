@@ -68,6 +68,20 @@ class AuthController extends Controller
                 ->withErrors([$inputField => 'Your account has been deactivated. Contact your school administrator.']);
         }
 
+        // Check if portal module is enabled for parent / student accounts
+        $school = tenant();
+        if ($user->isParent() && $school && ! $school->hasModule('parent_portal')) {
+            return back()
+                ->withInput($request->only('email', 'login'))
+                ->withErrors([$inputField => 'Parent Portal is not enabled for this school. Please contact your school administrator.']);
+        }
+
+        if ($user->isStudent() && $school && ! $school->hasModule('student_portal')) {
+            return back()
+                ->withInput($request->only('email', 'login'))
+                ->withErrors([$inputField => 'Student Portal is not enabled for this school. Please contact your school administrator.']);
+        }
+
         $credentials = [
             'email' => $user->email,
             'password' => $password,

@@ -29,9 +29,11 @@
         </div>
 
         {{-- Apply Leave Shortcut --}}
+        @if(Helper::hasModule('leave'))
         <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-outline-primary rounded-pill">
             <i class="icon-base ti tabler-calendar-plus me-1"></i> Apply Leave / अवकाश आवेदन
         </a>
+        @endif
     </div>
 
     {{-- Sibling / Child Switcher (if multiple children) --}}

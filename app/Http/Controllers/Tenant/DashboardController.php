@@ -90,45 +90,53 @@ class DashboardController extends Controller
             ->first();
 
         // Today's student attendance summary
-        $todayStudentAttendance = DB::connection('tenant')
-            ->table('student_attendance')
-            ->where('date', now()->toDateString())
-            ->selectRaw("
-                count(*) as total_marked,
-                sum(case when status = 'present' then 1 else 0 end) as present,
-                sum(case when status = 'absent' then 1 else 0 end) as absent,
-                sum(case when status = 'late' then 1 else 0 end) as late
-            ")
-            ->first();
+        $todayStudentAttendance = $school?->hasModule('student_attendance') ?? true
+            ? DB::connection('tenant')
+                ->table('student_attendance')
+                ->where('date', now()->toDateString())
+                ->selectRaw("
+                    count(*) as total_marked,
+                    sum(case when status = 'present' then 1 else 0 end) as present,
+                    sum(case when status = 'absent' then 1 else 0 end) as absent,
+                    sum(case when status = 'late' then 1 else 0 end) as late
+                ")
+                ->first()
+            : (object) ['total_marked' => 0, 'present' => 0, 'absent' => 0, 'late' => 0];
 
         // Today's staff attendance summary
-        $todayStaffAttendance = DB::connection('tenant')
-            ->table('staff_attendance')
-            ->where('date', now()->toDateString())
-            ->selectRaw("
-                count(*) as total_marked,
-                sum(case when status = 'present' then 1 else 0 end) as present,
-                sum(case when status = 'absent' then 1 else 0 end) as absent,
-                sum(case when status = 'late' then 1 else 0 end) as late
-            ")
-            ->first();
+        $todayStaffAttendance = $school?->hasModule('staff_attendance') ?? true
+            ? DB::connection('tenant')
+                ->table('staff_attendance')
+                ->where('date', now()->toDateString())
+                ->selectRaw("
+                    count(*) as total_marked,
+                    sum(case when status = 'present' then 1 else 0 end) as present,
+                    sum(case when status = 'absent' then 1 else 0 end) as absent,
+                    sum(case when status = 'late' then 1 else 0 end) as late
+                ")
+                ->first()
+            : (object) ['total_marked' => 0, 'present' => 0, 'absent' => 0, 'late' => 0];
 
         // Fee collection — this month
-        $monthlyFeeCollection = DB::connection('tenant')
-            ->table('fee_collections')
-            ->whereMonth('collection_date', now()->month)
-            ->whereYear('collection_date', now()->year)
-            ->selectRaw('coalesce(sum(total_amount), 0) as total, count(*) as receipts')
-            ->first();
+        $monthlyFeeCollection = $school?->hasModule('fees') ?? true
+            ? DB::connection('tenant')
+                ->table('fee_collections')
+                ->whereMonth('collection_date', now()->month)
+                ->whereYear('collection_date', now()->year)
+                ->selectRaw('coalesce(sum(total_amount), 0) as total, count(*) as receipts')
+                ->first()
+            : (object) ['total' => 0, 'receipts' => 0];
 
         // Recent notices (latest 5)
-        $recentNotices = DB::connection('tenant')
-            ->table('notices')
-            ->where('is_published', true)
-            ->whereNull('deleted_at')
-            ->orderByDesc('published_at')
-            ->limit(5)
-            ->get(['id', 'title', 'visible_to', 'published_at']);
+        $recentNotices = $school?->hasModule('notices') ?? true
+            ? DB::connection('tenant')
+                ->table('notices')
+                ->where('is_published', true)
+                ->whereNull('deleted_at')
+                ->orderByDesc('published_at')
+                ->limit(5)
+                ->get(['id', 'title', 'visible_to', 'published_at'])
+            : collect();
 
         return view('tenant.dashboard', compact(
             'user',

@@ -166,28 +166,28 @@ class StaffPermission extends Model
     /**
      * Human-readable labels for permission keys.
      *
-     * @return array<string, array{label: string, description: string, icon: string, group: string}>
+     * @return array<string, array{label: string, description: string, icon: string, group: string, modules: list<string>}>
      */
     public static function permissionMeta(): array
     {
         return [
-            'can_mark_student_attendance' => ['label' => 'Mark Student Attendance', 'description' => 'Take daily student attendance', 'icon' => 'tabler-user-check', 'group' => 'Attendance'],
-            'can_mark_staff_attendance' => ['label' => 'Mark Staff Attendance', 'description' => 'Take daily staff attendance', 'icon' => 'tabler-id-badge', 'group' => 'Attendance'],
-            'can_view_attendance_reports' => ['label' => 'View Attendance Reports', 'description' => 'Access attendance analytics', 'icon' => 'tabler-chart-bar', 'group' => 'Attendance'],
-            'can_enter_marks' => ['label' => 'Enter Marks', 'description' => 'Enter exam marks for students', 'icon' => 'tabler-pencil', 'group' => 'Academics'],
-            'can_view_exams' => ['label' => 'View Exams', 'description' => 'View exam schedule', 'icon' => 'tabler-clipboard-list', 'group' => 'Academics'],
-            'can_view_report_cards' => ['label' => 'View Report Cards', 'description' => 'Access student result cards', 'icon' => 'tabler-certificate', 'group' => 'Academics'],
-            'can_manage_timetable' => ['label' => 'Manage Timetable', 'description' => 'Create/edit class timetables', 'icon' => 'tabler-calendar-time', 'group' => 'Timetable'],
-            'can_view_timetable' => ['label' => 'View Timetable', 'description' => 'View teacher/class timetable', 'icon' => 'tabler-calendar', 'group' => 'Timetable'],
-            'can_post_notices' => ['label' => 'Post Notices', 'description' => 'Publish school notices', 'icon' => 'tabler-speakerphone', 'group' => 'Communication'],
-            'can_view_notices' => ['label' => 'View Notices', 'description' => 'Read published notices', 'icon' => 'tabler-bell', 'group' => 'Communication'],
-            'can_collect_fees' => ['label' => 'Collect Fees', 'description' => 'Record fee payments', 'icon' => 'tabler-cash', 'group' => 'Finance'],
-            'can_view_fee_reports' => ['label' => 'View Fee Reports', 'description' => 'Access fee collection reports', 'icon' => 'tabler-report-money', 'group' => 'Finance'],
-            'can_view_students' => ['label' => 'View Students', 'description' => 'Access student directory', 'icon' => 'tabler-users', 'group' => 'People'],
-            'can_view_staff' => ['label' => 'View Staff', 'description' => 'Access staff directory', 'icon' => 'tabler-chalkboard', 'group' => 'People'],
-            'can_view_parents' => ['label' => 'View Parents', 'description' => 'Access parent directory', 'icon' => 'tabler-users-group', 'group' => 'People'],
-            'can_manage_library' => ['label' => 'Manage Library', 'description' => 'Issue, return, and manage library books', 'icon' => 'tabler-books', 'group' => 'Library'],
-            'can_approve_student_leave' => ['label' => 'Approve Student Leave', 'description' => 'Review and approve/reject student leave applications', 'icon' => 'tabler-calendar-check', 'group' => 'Leave'],
+            'can_mark_student_attendance' => ['label' => 'Mark Student Attendance', 'description' => 'Take daily student attendance', 'icon' => 'tabler-user-check', 'group' => 'Attendance', 'modules' => ['student_attendance']],
+            'can_mark_staff_attendance' => ['label' => 'Mark Staff Attendance', 'description' => 'Take daily staff attendance', 'icon' => 'tabler-id-badge', 'group' => 'Attendance', 'modules' => ['staff_attendance']],
+            'can_view_attendance_reports' => ['label' => 'View Attendance Reports', 'description' => 'Access attendance analytics', 'icon' => 'tabler-chart-bar', 'group' => 'Attendance', 'modules' => ['student_attendance', 'staff_attendance']],
+            'can_enter_marks' => ['label' => 'Enter Marks', 'description' => 'Enter exam marks for students', 'icon' => 'tabler-pencil', 'group' => 'Academics', 'modules' => ['exams_results']],
+            'can_view_exams' => ['label' => 'View Exams', 'description' => 'View exam schedule', 'icon' => 'tabler-clipboard-list', 'group' => 'Academics', 'modules' => ['exams_results']],
+            'can_view_report_cards' => ['label' => 'View Report Cards', 'description' => 'Access student result cards', 'icon' => 'tabler-certificate', 'group' => 'Academics', 'modules' => ['exams_results']],
+            'can_manage_timetable' => ['label' => 'Manage Timetable', 'description' => 'Create/edit class timetables', 'icon' => 'tabler-calendar-time', 'group' => 'Timetable', 'modules' => ['timetable']],
+            'can_view_timetable' => ['label' => 'View Timetable', 'description' => 'View teacher/class timetable', 'icon' => 'tabler-calendar', 'group' => 'Timetable', 'modules' => ['timetable']],
+            'can_post_notices' => ['label' => 'Post Notices', 'description' => 'Publish school notices', 'icon' => 'tabler-speakerphone', 'group' => 'Communication', 'modules' => ['notices']],
+            'can_view_notices' => ['label' => 'View Notices', 'description' => 'Read published notices', 'icon' => 'tabler-bell', 'group' => 'Communication', 'modules' => ['notices']],
+            'can_collect_fees' => ['label' => 'Collect Fees', 'description' => 'Record fee payments', 'icon' => 'tabler-cash', 'group' => 'Finance', 'modules' => ['fees']],
+            'can_view_fee_reports' => ['label' => 'View Fee Reports', 'description' => 'Access fee collection reports', 'icon' => 'tabler-report-money', 'group' => 'Finance', 'modules' => ['fees']],
+            'can_view_students' => ['label' => 'View Students', 'description' => 'Access student directory', 'icon' => 'tabler-users', 'group' => 'People', 'modules' => []],
+            'can_view_staff' => ['label' => 'View Staff', 'description' => 'Access staff directory', 'icon' => 'tabler-chalkboard', 'group' => 'People', 'modules' => []],
+            'can_view_parents' => ['label' => 'View Parents', 'description' => 'Access parent directory', 'icon' => 'tabler-users-group', 'group' => 'People', 'modules' => []],
+            'can_manage_library' => ['label' => 'Manage Library', 'description' => 'Issue, return, and manage library books', 'icon' => 'tabler-books', 'group' => 'Library', 'modules' => ['library']],
+            'can_approve_student_leave' => ['label' => 'Approve Student Leave', 'description' => 'Review and approve/reject student leave applications', 'icon' => 'tabler-calendar-check', 'group' => 'Leave', 'modules' => ['leave']],
         ];
     }
 }

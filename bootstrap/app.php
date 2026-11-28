@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CheckModuleAccess;
 use App\Http\Middleware\CheckStaffPermission;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\EnsureNotParent;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'student.only' => StudentOnly::class,
             'not.parent' => EnsureNotParent::class,
             'staff.permission' => CheckStaffPermission::class,
+            'module' => CheckModuleAccess::class,
         ]);
 
         // Smart Unauthenticated Redirect Logic

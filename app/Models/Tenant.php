@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ModuleRegistry;
 use Illuminate\Support\Facades\Storage;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -39,10 +40,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
     ];
 
-    // ── Billing / Status fields (super admin only) ─────────────────────────
+    // ── Billing / Status / Module Access fields (super admin only) ──────────
     public const BILLING_ONLY_FIELDS = [
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at', 'is_active',
+        'enabled_modules',
     ];
 
     protected $fillable = [
@@ -65,16 +67,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'principal_name', 'principal_name_hi',
         'principal_signature',
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
-        // Billing / Status
+        // Billing / Status / Modules
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at',
         'is_active',
+        'enabled_modules',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'per_student_rate' => 'integer',
         'provisioned_at' => 'date',
+        'enabled_modules' => 'array',
         'data' => 'array',
     ];
 
@@ -101,10 +105,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'receipt_footer_note', 'receipt_footer_note_hi',
             'principal_name', 'principal_name_hi',
             'principal_signature',
-            // Billing
+            // Billing & Modules
             'per_student_rate', 'billing_cycle',
             'subscription_status', 'provisioned_at',
             'is_active',
+            'enabled_modules',
             // SuperAdmin provisioning helpers (written once, never stored)
             'admin_name', 'admin_email', 'admin_password',
         ];
@@ -221,6 +226,54 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function isInGrace(): bool
     {
         return in_array($this->subscription_status, ['grace_warning', 'grace_readonly']);
+    }
+
+    // ── Module Access helpers ──────────────────────────────────────────────
+
+    /**
+     * Determine whether the given module is enabled for this school.
+     */
+    public function hasModule(string $module): bool
+    {
+        return ModuleRegistry::isEnabledFor($this, $module);
+    }
+
+    /**
+     * Determine whether any of the given modules are enabled for this school.
+     */
+    public function hasAnyModule(string ...$modules): bool
+    {
+        return ModuleRegistry::anyEnabledFor($this, ...$modules);
+    }
+
+    /**
+     * Full map of all configurable modules and their resolved boolean status.
+     *
+     * @return array<string, bool>
+     */
+    public function resolvedModules(): array
+    {
+        return ModuleRegistry::resolve($this->enabled_modules);
+    }
+
+    /**
+     * List of currently enabled configurable module keys.
+     *
+     * @return list<string>
+     */
+    public function enabledModuleKeys(): array
+    {
+        return array_keys(array_filter($this->resolvedModules()));
+    }
+
+    /**
+     * List of currently disabled configurable module keys.
+     *
+     * @return list<string>
+     */
+    public function disabledModuleKeys(): array
+    {
+        return array_keys(array_filter($this->resolvedModules(), static fn (bool $enabled): bool => ! $enabled));
     }
 
     // ── Relationships ──────────────────────────────────────────────────────

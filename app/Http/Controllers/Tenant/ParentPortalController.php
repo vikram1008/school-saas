@@ -35,44 +35,57 @@ class ParentPortalController extends Controller
 
         $students = $parent->students;
         $activeYear = AcademicYear::active();
+        $school = tenant();
 
         // Per-student summary
-        $studentData = $students->map(function ($student) use ($activeYear) {
+        $studentData = $students->map(function ($student) use ($activeYear, $school) {
             // Attendance this month
-            $attended = StudentAttendance::where('student_profile_id', $student->id)
-                ->whereMonth('date', now()->month)
-                ->whereYear('date', now()->year)
-                ->where('attendance_type', 'class_wise')
-                ->whereIn('status', ['present', 'late', 'half_day'])
-                ->count();
+            $attended = 0;
+            $totalDays = 0;
+            if (! $school || $school->hasModule('student_attendance')) {
+                $attended = StudentAttendance::where('student_profile_id', $student->id)
+                    ->whereMonth('date', now()->month)
+                    ->whereYear('date', now()->year)
+                    ->where('attendance_type', 'class_wise')
+                    ->whereIn('status', ['present', 'late', 'half_day'])
+                    ->count();
 
-            $totalDays = StudentAttendance::where('student_profile_id', $student->id)
-                ->whereMonth('date', now()->month)
-                ->whereYear('date', now()->year)
-                ->where('attendance_type', 'class_wise')
-                ->count();
+                $totalDays = StudentAttendance::where('student_profile_id', $student->id)
+                    ->whereMonth('date', now()->month)
+                    ->whereYear('date', now()->year)
+                    ->where('attendance_type', 'class_wise')
+                    ->count();
+            }
 
             // Fee balance & collections
-            $feeBalance = FeeDemand::where('student_profile_id', $student->id)
-                ->whereIn('status', ['pending', 'partial', 'overdue'])
-                ->sum('balance');
+            $feeBalance = 0;
+            $feeTotalDue = 0;
+            $feePaid = 0;
+            if (! $school || $school->hasModule('fees')) {
+                $feeBalance = FeeDemand::where('student_profile_id', $student->id)
+                    ->whereIn('status', ['pending', 'partial', 'overdue'])
+                    ->sum('balance');
 
-            $feeTotalDue = FeeDemand::where('student_profile_id', $student->id)
-                ->sum('amount_due');
+                $feeTotalDue = FeeDemand::where('student_profile_id', $student->id)
+                    ->sum('amount_due');
 
-            $feePaid = FeeDemand::where('student_profile_id', $student->id)
-                ->sum('amount_paid');
+                $feePaid = FeeDemand::where('student_profile_id', $student->id)
+                    ->sum('amount_paid');
+            }
 
             // Latest published exam
-            $latestExam = Exam::where('academic_year_id', $activeYear?->id)
-                ->where('is_published', true)
-                ->latest('start_date')
-                ->first();
-
+            $latestExam = null;
             $latestResult = null;
-            if ($latestExam) {
-                $student->loadMissing(['class', 'section']);
-                $latestResult = $this->resultService->getStudentResult($student, $latestExam);
+            if (! $school || $school->hasModule('exams_results')) {
+                $latestExam = Exam::where('academic_year_id', $activeYear?->id)
+                    ->where('is_published', true)
+                    ->latest('start_date')
+                    ->first();
+
+                if ($latestExam) {
+                    $student->loadMissing(['class', 'section']);
+                    $latestResult = $this->resultService->getStudentResult($student, $latestExam);
+                }
             }
 
             return [
@@ -89,12 +102,14 @@ class ParentPortalController extends Controller
         });
 
         // Active notices
-        $notices = Notice::where('is_published', true)
-            ->whereIn('visible_to', ['all', 'parents'])
-            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->latest('published_at')
-            ->take(5)
-            ->get();
+        $notices = (! $school || $school->hasModule('notices'))
+            ? Notice::where('is_published', true)
+                ->whereIn('visible_to', ['all', 'parents'])
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->latest('published_at')
+                ->take(5)
+                ->get()
+            : collect();
 
         return view('tenant.parent-portal.dashboard', compact(
             'parent', 'studentData', 'notices', 'activeYear'

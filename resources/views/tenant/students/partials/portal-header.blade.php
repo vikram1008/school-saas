@@ -5,14 +5,14 @@
 --}}
 @php
   $currentYear = $activeYear ?? $student->academicYear;
-  $navItems = [
-    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],  'label' => 'Overview',     'icon' => 'tabler-layout-dashboard'],
-    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'], 'label' => 'Attendance',   'icon' => 'tabler-calendar-check'],
-    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],       'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2'],
-    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable'],  'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4'],
-    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results'],    'label' => 'Exam Results', 'icon' => 'tabler-award'],
-    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],            'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off'],
-  ];
+  $navItems = array_values(array_filter([
+    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],  'label' => 'Overview',     'icon' => 'tabler-layout-dashboard', 'module' => null],
+    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'], 'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
+    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],       'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
+    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable'],  'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
+    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results'],    'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
+    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],            'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
+  ], fn (array $item): bool => $item['module'] === null || Helper::hasModule($item['module'])));
 @endphp
 
 {{-- Student Identity Banner --}}

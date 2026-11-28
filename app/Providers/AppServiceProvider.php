@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\AcademicYear;
+use App\Support\ModuleRegistry;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -19,6 +21,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        Blade::if('schoolModule', static function (string ...$modules): bool {
+            $currentTenant = function_exists('tenant') ? tenant() : null;
+
+            return ModuleRegistry::anyEnabledFor($currentTenant, ...$modules);
+        });
 
         // ── Vite style tag attributes (theme customizer requirement) ──────
         Vite::useStyleTagAttributes(function (?string $src, string $url, ?array $chunk, ?array $manifest) {

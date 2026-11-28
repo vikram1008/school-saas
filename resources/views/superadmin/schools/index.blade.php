@@ -76,6 +76,7 @@
             <th style="min-width:180px; white-space:nowrap;">Email</th>
             <th class="text-center" style="white-space:nowrap;">Students</th>
             <th class="text-center" style="white-space:nowrap;">Rate</th>
+            <th class="text-center" style="white-space:nowrap;">Modules</th>
             <th class="text-center" style="white-space:nowrap;">Status</th>
             <th style="white-space:nowrap;">Registered</th>
             <th class="text-center" style="white-space:nowrap;">Actions</th>
@@ -132,6 +133,20 @@
                 <span class="badge bg-label-secondary fw-semibold">₹{{ $school->per_student_rate }}/student</span>
               </td>
 
+              {{-- Modules --}}
+              @php
+                $schoolMods = $school->resolvedModules();
+                $modOn = count(array_filter($schoolMods));
+                $modAll = count($schoolMods);
+              @endphp
+              <td class="text-center">
+                <a href="{{ route('superadmin.schools.modules.edit', $school) }}"
+                   class="badge rounded-pill text-decoration-none {{ $modOn === $modAll ? 'bg-label-success' : 'bg-label-warning' }}"
+                   title="Manage school modules">
+                  <i class="ti tabler-apps me-1"></i>{{ $modOn }}/{{ $modAll }}
+                </a>
+              </td>
+
               {{-- Status --}}
               <td class="text-center">
                 <x-badge color="{{ $school->is_active ? 'success' : 'danger' }}" dot pill variant="label">
@@ -151,6 +166,11 @@
                      class="btn btn-sm btn-icon btn-outline-primary"
                      title="View Details" style="border-radius:.6rem;">
                     <i class="icon-base ti tabler-eye"></i>
+                  </a>
+                  <a href="{{ route('superadmin.schools.modules.edit', $school) }}"
+                     class="btn btn-sm btn-icon btn-outline-success"
+                     title="Module Permissions" style="border-radius:.6rem;">
+                    <i class="icon-base ti tabler-apps"></i>
                   </a>
                   <a href="{{ route('superadmin.schools.edit', $school) }}"
                      class="btn btn-sm btn-icon btn-outline-warning"
@@ -176,7 +196,7 @@
             </tr>
           @empty
             <tr>
-              <td colspan="8" class="p-0">
+              <td colspan="9" class="p-0">
                 <x-empty-state
                   icon="building-off"
                   color="primary"
