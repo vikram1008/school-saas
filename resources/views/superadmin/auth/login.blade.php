@@ -35,7 +35,7 @@ $configData = Helper::appClasses();
         <div class="card-body">
           <div class="app-brand justify-content-center mb-6">
             <a href="javascript:void(0);" class="app-brand-link">
-              <span class="app-brand-logo demo">@include('_partials.macros')</span>
+              <span class="app-brand-logo demo">@include('_partials.macros', ['size' => 42])</span>
               <span class="app-brand-text demo text-heading fw-bold">SaaS Master HQ</span>
             </a>
           </div>

@@ -110,16 +110,16 @@
         {{-- Classes List --}}
         @forelse($classes as $class)
             <div class="card mb-3">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="avatar">
+                <div class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3">
+                    <div class="d-flex align-items-center gap-3" style="min-width: 0;">
+                        <div class="avatar flex-shrink-0">
                             <span class="avatar-initial rounded bg-label-primary">
                                 {{ $class->order }}
                             </span>
                         </div>
-                        <div>
-                            <h5 class="mb-0 fw-bold">{{ $class->name }}</h5>
-                            <div class="d-flex gap-2 mt-1">
+                        <div style="min-width: 0;">
+                            <h5 class="mb-0 fw-bold text-break">{{ $class->name }}</h5>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
                                 <span class="badge bg-label-{{ $class->has_sections ? 'info' : 'secondary' }}">
                                     {{ $class->has_sections ? 'With Sections' : 'Single Tier' }}
                                 </span>
@@ -134,7 +134,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 flex-shrink-0">
                         @if($class->has_sections)
                             <button type="button"
                                     class="btn btn-sm btn-outline-primary"
@@ -153,6 +153,7 @@
                         </button>
                         <form action="{{ route('tenant.classes.destroy', $class) }}"
                               method="POST"
+                              class="m-0"
                               onsubmit="return confirm('Delete {{ $class->name }}? This cannot be undone.')">
                             @csrf
                             @method('DELETE')
@@ -186,16 +187,16 @@
                                 @foreach($class->sections as $section)
                                     <div class="col-sm-6 col-lg-4">
                                         <div class="border rounded p-3">
-                                            <div class="d-flex justify-content-between align-items-start">
-                                                <div>
-                                                    <h6 class="fw-bold mb-1">
+                                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                                <div style="min-width: 0;">
+                                                    <h6 class="fw-bold mb-1 text-break">
                                                         {{ $class->name }} - {{ $section->name }}
                                                     </h6>
-                                                    <p class="text-muted small mb-1">
+                                                    <p class="text-muted small mb-1 text-break">
                                                         <i class="icon-base ti tabler-user me-1"></i>
                                                         {{ $section->classTeacher?->name ?? 'No class teacher' }}
                                                     </p>
-                                                    <div class="d-flex gap-2">
+                                                    <div class="d-flex flex-wrap gap-2">
                                                         <span class="badge bg-label-primary small">
                                                             {{ $section->student_count }} students
                                                         </span>
@@ -208,6 +209,7 @@
                                                 </div>
                                                 <form action="{{ route('tenant.classes.sections.destroy', [$class, $section]) }}"
                                                       method="POST"
+                                                      class="flex-shrink-0 m-0"
                                                       onsubmit="return confirm('Delete Section {{ $section->name }}?')">
                                                     @csrf
                                                     @method('DELETE')
@@ -436,34 +438,36 @@
                         <label class="form-label fw-semibold">
                             Structure <span class="text-danger">*</span>
                         </label>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <div class="form-check card border p-3 mb-0 cursor-pointer"
-                                     onclick="selectStructure(true)">
-                                    <input class="form-check-input" type="radio"
-                                           name="has_sections" value="1"
-                                           id="hasSectionsYes" checked>
-                                    <label class="form-check-label w-100" for="hasSectionsYes">
-                                        <i class="icon-base ti tabler-layout-columns text-primary d-block mb-1"></i>
-                                        <strong class="small">With Sections</strong>
-                                        <div class="text-muted" style="font-size:11px">
-                                            Class 6-A, 6-B, 6-C
-                                        </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <div class="form-check custom-option custom-option-icon custom-option-label checked h-100 mb-0"
+                                     id="structureSingleOption">
+                                    <label class="form-check-label custom-option-content" for="hasSectionsNo">
+                                        <span class="custom-option-body">
+                                            <i class="icon-base ti tabler-layout-list"></i>
+                                            <span class="custom-option-title">Single Tier</span>
+                                            <small class="text-muted d-block">Class 5 (no sections)</small>
+                                        </span>
+                                        <input class="form-check-input" type="radio"
+                                               name="has_sections" value="0"
+                                               id="hasSectionsNo" checked
+                                               onchange="selectStructure(false)">
                                     </label>
                                 </div>
                             </div>
-                            <div class="col-6">
-                                <div class="form-check card border p-3 mb-0 cursor-pointer"
-                                     onclick="selectStructure(false)">
-                                    <input class="form-check-input" type="radio"
-                                           name="has_sections" value="0"
-                                           id="hasSectionsNo">
-                                    <label class="form-check-label w-100" for="hasSectionsNo">
-                                        <i class="icon-base ti tabler-layout-list text-success d-block mb-1"></i>
-                                        <strong class="small">Single Tier</strong>
-                                        <div class="text-muted" style="font-size:11px">
-                                            Class 5 (no sections)
-                                        </div>
+                            <div class="col-12 col-sm-6">
+                                <div class="form-check custom-option custom-option-icon custom-option-label h-100 mb-0"
+                                     id="structureSectionsOption">
+                                    <label class="form-check-label custom-option-content" for="hasSectionsYes">
+                                        <span class="custom-option-body">
+                                            <i class="icon-base ti tabler-layout-columns"></i>
+                                            <span class="custom-option-title">With Sections</span>
+                                            <small class="text-muted d-block">Class 6-A, 6-B, 6-C</small>
+                                        </span>
+                                        <input class="form-check-input" type="radio"
+                                               name="has_sections" value="1"
+                                               id="hasSectionsYes"
+                                               onchange="selectStructure(true)">
                                     </label>
                                 </div>
                             </div>
@@ -471,7 +475,7 @@
                     </div>
 
                     {{-- Shown only for single-tier --}}
-                    <div id="singleTierFields" style="display:none;">
+                    <div id="singleTierFields" style="display:block;">
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Class Teacher</label>
                             <select name="class_teacher_id" class="form-select">
@@ -523,6 +527,8 @@
     function selectStructure(hasSections) {
         document.getElementById('hasSectionsYes').checked = hasSections;
         document.getElementById('hasSectionsNo').checked  = !hasSections;
+        document.getElementById('structureSingleOption')?.classList.toggle('checked', !hasSections);
+        document.getElementById('structureSectionsOption')?.classList.toggle('checked', hasSections);
         document.getElementById('singleTierFields').style.display = hasSections ? 'none' : 'block';
     }
 </script>

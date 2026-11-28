@@ -18,9 +18,9 @@ try {
   <!-- ! Hide app brand if navbar-full -->
   @if (!isset($navbarFull))
   <div class="app-brand demo">
-    <a href="{{ url('/') }}" class="app-brand-link">
-      <span class="app-brand-logo demo">@include('_partials.macros')</span>
-      <span class="app-brand-text demo menu-text fw-bold ms-3">{{ config('variables.templateName') }}</span>
+    <a href="{{ route('superadmin.dashboard') }}" class="app-brand-link">
+      <span class="app-brand-logo demo">@include('_partials.macros', ['size' => 36])</span>
+      <span class="app-brand-text demo menu-text fw-bold ms-3">SaaS Master HQ</span>
     </a>
 
     <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto">
