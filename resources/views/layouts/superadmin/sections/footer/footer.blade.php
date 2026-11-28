@@ -14,13 +14,11 @@ isset($configData['contentLayout']) && $configData['contentLayout'] === 'compact
         <script>
           document.write(new Date().getFullYear());
         </script>
-        , made with ❤️ by <a href="{{ !empty(config('variables.creatorUrl')) ? config('variables.creatorUrl') : '' }}" target="_blank" class="footer-link">{{ !empty(config('variables.creatorName')) ? config('variables.creatorName') : '' }}</a>
+        <a href="{{ route('superadmin.dashboard') }}" class="footer-link fw-semibold">{{ config('variables.templateName', 'School SaaS') }}</a>
+        &mdash; {{ config('variables.templateSuffix', 'Smart School Management Platform') }}
       </div>
-      <div class="d-none d-lg-inline-block">
-        <a href="{{ config('variables.licenseUrl') ? config('variables.licenseUrl') : '#' }}" class="footer-link me-4" target="_blank">License</a>
-        <a href="{{ config('variables.moreThemes') ? config('variables.moreThemes') : '#' }}" target="_blank" class="footer-link me-4">More Themes</a>
-        <a href="{{ config('variables.documentation') ? config('variables.documentation') . '/laravel-introduction.html' : '#' }}" target="_blank" class="footer-link me-4">Documentation</a>
-        <a href="{{ config('variables.support') ? config('variables.support') : '#' }}" target="_blank" class="footer-link">Support</a>
+      <div class="d-none d-lg-inline-block text-muted small">
+        Multi-Tenant School Management SaaS
       </div>
     </div>
   </div>

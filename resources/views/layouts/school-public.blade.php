@@ -1,10 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    @php
+        $publicTenant = function_exists('tenancy') && tenancy()->initialized ? tenant() : null;
+        $publicSiteName = $schoolName ?? $publicTenant?->school_name ?? config('app.name', 'School SaaS');
+        $publicTitle = trim((string) $__env->yieldContent('title')) ?: "{$publicSiteName} — Official School Website";
+        $publicDesc = trim((string) $__env->yieldContent('meta_description'))
+            ?: ($publicTenant?->tagline ?: "{$publicSiteName} — Official School Website, Admissions, Academics, Results & Campus Updates.");
+        $publicKeywords = trim((string) $__env->yieldContent('meta_keywords'))
+            ?: implode(', ', array_filter([$publicSiteName, $publicTenant?->city, $publicTenant?->board_affiliation, 'school website', 'admissions', 'academics']));
+        $publicUrl = url()->current();
+        $publicImage = $publicTenant?->logo ? url($publicTenant->logo_url) : asset('assets/img/brand-logo.png');
+        $publicFavicon = $publicTenant?->favicon_url ? asset($publicTenant->favicon_url) : asset('assets/img/favicon.png');
+    @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="{{ $schoolName ?? config('app.name') }} — Official School Website">
-    <title>@yield('title', $schoolName ?? 'School Website')</title>
+    <title>{{ $publicTitle }}</title>
+    <meta name="description" content="{{ $publicDesc }}">
+    <meta name="keywords" content="{{ $publicKeywords }}">
+    <meta name="theme-color" content="{{ $publicTenant?->primary_color ?: '#1B3F7A' }}">
+    <link rel="canonical" href="{{ $publicUrl }}">
+    <link rel="icon" type="image/png" href="{{ $publicFavicon }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/img/favicon/apple-touch-icon.png') }}">
+
+    <!-- Open Graph / Social Meta -->
+    <meta property="og:title" content="{{ $publicTitle }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ $publicUrl }}">
+    <meta property="og:image" content="{{ $publicImage }}">
+    <meta property="og:description" content="{{ $publicDesc }}">
+    <meta property="og:site_name" content="{{ $publicSiteName }}">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $publicTitle }}">
+    <meta name="twitter:description" content="{{ $publicDesc }}">
+    <meta name="twitter:image" content="{{ $publicImage }}">
 
     {{-- Google Fonts --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

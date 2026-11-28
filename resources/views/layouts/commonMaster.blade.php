@@ -44,27 +44,61 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
 
-  <title>
-    @yield('title') | {{ config('variables.templateName') ? config('variables.templateName') : 'TemplateName' }}
-    - {{ config('variables.templateSuffix') ? config('variables.templateSuffix') : 'TemplateSuffix' }}
-  </title>
-  <meta name="description"
-    content="{{ config('variables.templateDescription') ? config('variables.templateDescription') : '' }}" />
-  <meta name="keywords"
-    content="{{ config('variables.templateKeyword') ? config('variables.templateKeyword') : '' }}" />
-  <meta property="og:title" content="{{ config('variables.ogTitle') ? config('variables.ogTitle') : '' }}" />
-  <meta property="og:type" content="{{ config('variables.ogType') ? config('variables.ogType') : '' }}" />
-  <meta property="og:url" content="{{ config('variables.productPage') ? config('variables.productPage') : '' }}" />
-  <meta property="og:image" content="{{ config('variables.ogImage') ? config('variables.ogImage') : '' }}" />
-  <meta property="og:description"
-    content="{{ config('variables.templateDescription') ? config('variables.templateDescription') : '' }}" />
-  <meta property="og:site_name"
-    content="{{ config('variables.creatorName') ? config('variables.creatorName') : '' }}" />
-  <meta name="robots" content="noindex, nofollow" />
+  @php
+    $isTenantContext = function_exists('tenancy') && tenancy()->initialized && tenant();
+    $tenantModel = $isTenantContext ? tenant() : null;
+    $siteName = $tenantModel?->school_name ?: (config('variables.templateName') ?: config('app.name', 'School SaaS'));
+    $siteSuffix = $tenantModel
+        ? ($tenantModel->board_affiliation ?: 'School Management Portal')
+        : (config('variables.templateSuffix') ?: 'Smart School Management Platform');
+    $pageTitle = trim((string) $__env->yieldContent('title'));
+    $fullTitle = $pageTitle !== '' ? "{$pageTitle} | {$siteName}" : "{$siteName} — {$siteSuffix}";
+    $metaDescription = trim((string) $__env->yieldContent('meta_description'))
+        ?: ($tenantModel?->tagline ?: config('variables.templateDescription', ''));
+    $metaKeywords = trim((string) $__env->yieldContent('meta_keywords'))
+        ?: ($tenantModel
+            ? implode(', ', array_filter([$tenantModel->school_name, $tenantModel->city, $tenantModel->board_affiliation, 'school portal', 'student portal', 'school management']))
+            : config('variables.templateKeyword', ''));
+    $canonicalUrl = trim((string) $__env->yieldContent('canonical_url')) ?: url()->current();
+    $ogTitle = trim((string) $__env->yieldContent('og_title')) ?: $fullTitle;
+    $ogDescription = trim((string) $__env->yieldContent('og_description')) ?: $metaDescription;
+    $ogType = config('variables.ogType', 'website');
+    $ogSiteName = trim((string) $__env->yieldContent('og_site_name'))
+        ?: ($tenantModel?->school_name ?: (config('variables.ogSiteName') ?: $siteName));
+    $configuredOgImage = config('variables.ogImage');
+    $centralOgImage = $configuredOgImage
+        ? (str_starts_with($configuredOgImage, 'http') ? $configuredOgImage : asset(ltrim($configuredOgImage, '/')))
+        : asset('assets/img/brand-logo.png');
+    $ogImage = trim((string) $__env->yieldContent('og_image'))
+        ?: ($tenantModel?->logo ? url($tenantModel->logo_url) : $centralOgImage);
+    $themeColor = $tenantModel?->primary_color ?: config('variables.themeColor', '#4338CA');
+  @endphp
+
+  <title>{{ $fullTitle }}</title>
+  <meta name="description" content="{{ $metaDescription }}" />
+  <meta name="keywords" content="{{ $metaKeywords }}" />
+  <meta name="author" content="{{ $siteName }}" />
+  <meta name="theme-color" content="{{ $themeColor }}" />
+
+  <!-- Open Graph / Social Meta -->
+  <meta property="og:title" content="{{ $ogTitle }}" />
+  <meta property="og:type" content="{{ $ogType }}" />
+  <meta property="og:url" content="{{ $canonicalUrl }}" />
+  <meta property="og:image" content="{{ $ogImage }}" />
+  <meta property="og:description" content="{{ $ogDescription }}" />
+  <meta property="og:site_name" content="{{ $ogSiteName }}" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ $ogTitle }}" />
+  <meta name="twitter:description" content="{{ $ogDescription }}" />
+  <meta name="twitter:image" content="{{ $ogImage }}" />
+
+  <meta name="robots" content="@yield('meta_robots', 'noindex, nofollow')" />
   <!-- laravel CRUD token -->
   <meta name="csrf-token" content="{{ csrf_token() }}" />
   <!-- Canonical SEO -->
-  <link rel="canonical" href="{{ config('variables.productPage') ? config('variables.productPage') : '' }}" />
+  <link rel="canonical" href="{{ $canonicalUrl }}" />
   <!-- Favicon -->
   <link rel="icon" type="image/x-icon" href="{{ asset('assets/img/favicon/favicon.ico') }}" />
   <link rel="icon" type="image/png" href="{{ asset('assets/img/favicon.png') }}" />
