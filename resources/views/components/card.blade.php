@@ -21,10 +21,10 @@
 
 <div {{ $attributes->merge(['class' => $cardClasses]) }}>
     @if ($title || isset($header) || isset($actions))
-        <div class="card-header d-flex align-items-center justify-content-between {{ $bordered ? 'app-card-header-bordered' : '' }} {{ $headerClass }}">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap {{ $bordered ? 'app-card-header-bordered' : '' }} {{ $headerClass }}">
             @if (isset($header))
                 {{ $header }}
-            @else
+            @elseif ($title)
                 <div>
                     <h5 class="card-title mb-0 d-flex align-items-center gap-2">
                         @if ($icon)
@@ -39,7 +39,7 @@
             @endif
 
             @if (isset($actions))
-                <div class="card-header-actions d-flex align-items-center gap-2">
+                <div class="card-header-actions d-flex align-items-center gap-2 ms-auto">
                     {{ $actions }}
                 </div>
             @endif

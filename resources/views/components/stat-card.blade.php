@@ -14,9 +14,10 @@
 @php
     $badgeTheme = $badgeColor ?? $color;
     $tag = $href ? 'a' : 'div';
+    $cardClasses = 'card h-100 app-stat-card text-decoration-none' . ($href ? ' app-stat-card-link' : '');
 @endphp
 
-<{{ $tag }} @if($href) href="{{ $href }}" @endif {{ $attributes->merge(['class' => 'card h-100 app-stat-card text-decoration-none']) }}>
+<{{ $tag }} @if($href) href="{{ $href }}" @endif {{ $attributes->merge(['class' => $cardClasses]) }}>
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-start mb-3">
             @if ($icon)
@@ -53,9 +54,9 @@
                         {{ $trendValue }}
                     </span>
                 @else
-                    <span class="fw-semibold">{{ $trendValue }}</span>
+                    <span class="fw-semibold text-heading">{{ $trendValue }}</span>
                 @endif
-                
+
                 @if ($subtitle)
                     <span class="text-muted ms-1">{{ $subtitle }}</span>
                 @endif

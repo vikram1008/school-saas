@@ -7,18 +7,11 @@
 ])
 
 @php
-    $gradientMap = [
-        'primary' => 'var(--app-gradient-primary)',
-        'success' => 'var(--app-gradient-success)',
-        'warning' => 'var(--app-gradient-warning)',
-        'info' => 'var(--app-gradient-info)',
-        'dark' => 'var(--app-gradient-dark)',
-    ];
-
-    $backgroundStyle = $gradientMap[$gradient] ?? $gradientMap['primary'];
+    $allowedGradients = ['primary', 'success', 'warning', 'info', 'dark'];
+    $resolvedGradient = in_array($gradient, $allowedGradients, true) ? $gradient : 'primary';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'card mb-4 app-hero-banner']) }} style="background: {{ $backgroundStyle }};">
+<div {{ $attributes->merge(['class' => "card mb-4 app-hero-banner app-hero-gradient-{$resolvedGradient}"]) }}>
     {{-- Decorative circles --}}
     <span class="hero-circle-1"></span>
     <span class="hero-circle-2"></span>
@@ -42,7 +35,7 @@
                 </h4>
 
                 @if ($subtitle)
-                    <p class="mb-0 text-white-50">
+                    <p class="mb-0 app-hero-subtitle">
                         {{ $subtitle }}
                     </p>
                 @endif

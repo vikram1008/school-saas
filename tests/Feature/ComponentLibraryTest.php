@@ -182,4 +182,55 @@ test('storybook component explorer page is accessible and renders previews and c
     $response->assertSee('x-button');
     $response->assertSee('Basic Buttons');
     $response->assertSee('On this page');
+    $response->assertSee('data-bs-theme-value="light"', false);
+    $response->assertSee('data-bs-theme-value="dark"', false);
+});
+
+test('all storybook documentation sections render cleanly without errors', function (string $section, string $expectedHeading) {
+    $response = $this->get('/components?section='.$section);
+
+    $response->assertStatus(200);
+    $response->assertSee($expectedHeading);
+    $response->assertSee('On this page');
+})->with([
+    'tokens' => ['tokens', 'Design Tokens & Theme Surfaces'],
+    'buttons' => ['buttons', 'Basic Buttons'],
+    'cards' => ['cards', 'Student Enrollment Statistics'],
+    'stat-cards' => ['stat-cards', 'KPI Color Grid'],
+    'hero-banners' => ['hero-banners', 'Gradient Themes'],
+    'page-headers' => ['page-headers', 'Page Header with Breadcrumbs'],
+    'badges' => ['badges', 'Live Pulsing Dots'],
+    'alerts' => ['alerts', 'Semantic Alerts'],
+    'avatars' => ['avatars', 'Presence Status Indicators'],
+    'inputs' => ['inputs', 'Textarea & Custom Form Group'],
+    'selects' => ['selects', 'Standard Select with Associative Options'],
+    'checkboxes' => ['checkboxes', 'Toggle Switches'],
+    'tables' => ['tables', 'Standard Data Table'],
+    'modals' => ['modals', 'Modal Sizes & Trigger Slot'],
+    'empty-states' => ['empty-states', 'Compact Dashboard Widget Mode'],
+    'dropdowns' => ['dropdowns', 'Custom Trigger Slot'],
+]);
+
+test('storybook falls back safely to buttons when unknown section is requested', function () {
+    $response = $this->get('/components?section=non-existent-widget');
+
+    $response->assertStatus(200);
+    $response->assertSee('Basic Buttons');
+});
+
+test('component light and dark mode polish classes render accurately', function () {
+    $iconOnlyBtn = Blade::render('<x-button variant="label-info" icon="download" />');
+    expect($iconOnlyBtn)->toContain('app-btn-icon-only');
+
+    $solidDotBadge = Blade::render('<x-badge color="primary" variant="solid" dot pulse>Live</x-badge>');
+    expect($solidDotBadge)->toContain('app-badge-dot')
+        ->toContain('bg-white');
+
+    $compactEmpty = Blade::render('<x-empty-state color="primary" compact title="Nothing here" />');
+    expect($compactEmpty)->toContain('app-empty-state-compact')
+        ->toContain('bg-label-primary');
+
+    $infoHero = Blade::render('<x-hero-banner gradient="info" title="Notice" subtitle="Details" />');
+    expect($infoHero)->toContain('app-hero-gradient-info')
+        ->toContain('app-hero-subtitle');
 });

@@ -11,56 +11,50 @@
 
 @php
     $baseClass = 'btn app-btn';
-    
-    // Variant resolution
-    if (str_starts_with($variant, 'outline-')) {
-        $variantClass = 'btn-' . $variant;
-    } elseif (str_starts_with($variant, 'label-')) {
-        $variantClass = 'btn-' . $variant;
-    } else {
-        $variantClass = 'btn-' . $variant;
-    }
+    $variantClass = 'btn-' . $variant;
 
-    // Size resolution
-    $sizeClass = match($size) {
+    $sizeClass = match ($size) {
         'sm' => 'btn-sm',
         'lg' => 'btn-lg',
         default => '',
     };
 
-    $classes = trim("{$baseClass} {$variantClass} {$sizeClass}");
+    $isIconOnly = $icon && !$loading && trim($slot) === '';
+    $iconOnlyClass = $isIconOnly ? 'app-btn-icon-only' : '';
+
+    $classes = trim("{$baseClass} {$variantClass} {$sizeClass} {$iconOnlyClass}");
 @endphp
 
 @if ($href)
-    <a href="{{ $disabled ? '#' : $href }}" 
+    <a href="{{ $disabled ? '#' : $href }}"
        {{ $attributes->merge(['class' => $classes . ($disabled ? ' disabled' : '')]) }}
        @if($disabled) tabindex="-1" aria-disabled="true" @endif>
         @if ($loading)
-            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            <span class="spinner-border spinner-border-sm {{ $slot->isEmpty() ? '' : 'me-1' }}" role="status" aria-hidden="true"></span>
         @elseif ($icon && $iconPosition === 'start')
-            <i class="ti tabler-{{ $icon }} {{ $slot->isEmpty() ? '' : 'me-1' }}"></i>
+            <i class="ti tabler-{{ $icon }}"></i>
         @endif
 
         {{ $slot }}
 
-        @if ($icon && $iconPosition === 'end')
-            <i class="ti tabler-{{ $icon }} {{ $slot->isEmpty() ? '' : 'ms-1' }}"></i>
+        @if (!$loading && $icon && $iconPosition === 'end')
+            <i class="ti tabler-{{ $icon }}"></i>
         @endif
     </a>
 @else
-    <button type="{{ $type }}" 
+    <button type="{{ $type }}"
             {{ $disabled || $loading ? 'disabled' : '' }}
             {{ $attributes->merge(['class' => $classes]) }}>
         @if ($loading)
-            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+            <span class="spinner-border spinner-border-sm {{ $slot->isEmpty() ? '' : 'me-1' }}" role="status" aria-hidden="true"></span>
         @elseif ($icon && $iconPosition === 'start')
-            <i class="ti tabler-{{ $icon }} {{ $slot->isEmpty() ? '' : 'me-1' }}"></i>
+            <i class="ti tabler-{{ $icon }}"></i>
         @endif
 
         {{ $slot }}
 
-        @if ($icon && $iconPosition === 'end')
-            <i class="ti tabler-{{ $icon }} {{ $slot->isEmpty() ? '' : 'ms-1' }}"></i>
+        @if (!$loading && $icon && $iconPosition === 'end')
+            <i class="ti tabler-{{ $icon }}"></i>
         @endif
     </button>
 @endif

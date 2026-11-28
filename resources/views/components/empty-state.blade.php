@@ -2,15 +2,28 @@
     'icon' => 'folder-off',
     'title' => 'No records found',
     'description' => null,
+    'color' => 'primary',
+    'compact' => false,
 ])
 
-<div {{ $attributes->merge(['class' => 'app-empty-state']) }}>
-    <div class="app-empty-icon">
+@php
+    $hasAction = isset($action) || !$slot->isEmpty();
+    $titleTag = $compact ? 'h6' : 'h5';
+@endphp
+
+<div {{ $attributes->merge(['class' => 'app-empty-state' . ($compact ? ' app-empty-state-compact' : '')]) }}>
+    <div class="app-empty-icon bg-label-{{ $color }} text-{{ $color }}">
         <i class="ti tabler-{{ $icon }}"></i>
     </div>
-    <h5 class="app-empty-title">{{ $title }}</h5>
+
+    <{{ $titleTag }} class="app-empty-title text-heading">
+        {{ $title }}
+    </{{ $titleTag }}>
+
     @if ($description)
-        <p class="app-empty-description">{{ $description }}</p>
+        <p class="app-empty-description {{ $hasAction ? '' : 'mb-0' }}">
+            {{ $description }}
+        </p>
     @endif
 
     @if (isset($action))

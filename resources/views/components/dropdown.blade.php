@@ -7,7 +7,7 @@
 ])
 
 @php
-    $sizeClass = match($size) {
+    $sizeClass = match ($size) {
         'sm' => 'btn-sm',
         'lg' => 'btn-lg',
         default => '',
@@ -16,23 +16,23 @@
 
 <div {{ $attributes->merge(['class' => 'dropdown d-inline-block']) }}>
     @if (isset($trigger))
-        <div data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+        <div data-bs-toggle="dropdown" aria-expanded="false" role="button" tabindex="0">
             {{ $trigger }}
         </div>
     @else
-        <button class="btn btn-{{ $variant }} {{ $sizeClass }} dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <button class="btn app-btn btn-{{ $variant }} {{ $sizeClass }} dropdown-toggle hide-arrow" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             @if ($icon)
                 <i class="ti tabler-{{ $icon }}"></i>
             @else
                 <i class="ti tabler-dots-vertical"></i>
             @endif
             @if ($triggerText)
-                <span class="ms-1">{{ $triggerText }}</span>
+                <span>{{ $triggerText }}</span>
             @endif
         </button>
     @endif
 
-    <div class="dropdown-menu dropdown-menu-{{ $align }} shadow-sm">
+    <div class="dropdown-menu dropdown-menu-{{ $align }} app-dropdown-menu">
         {{ $slot }}
     </div>
 </div>
