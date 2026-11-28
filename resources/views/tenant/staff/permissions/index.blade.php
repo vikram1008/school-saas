@@ -68,7 +68,15 @@
               </td>
             </tr>
           @empty
-            <tr><td colspan="4" class="text-center text-muted py-5">No active staff members found.</td></tr>
+            <tr>
+              <td colspan="4" class="p-0">
+                <x-empty-state
+                  icon="user-off"
+                  color="secondary"
+                  title="No active staff members found."
+                />
+              </td>
+            </tr>
           @endforelse
         </tbody>
       </table>

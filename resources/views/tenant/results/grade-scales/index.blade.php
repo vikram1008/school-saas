@@ -100,17 +100,21 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
-                                <i class="icon-base ti tabler-award"
-                                   style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-2">No grade scale defined.</p>
-                                <form action="{{ route('tenant.results.grade-scales.apply-default') }}"
-                                      method="POST">
-                                    @csrf
-                                    <button type="submit" class="btn btn-primary btn-sm">
-                                        Apply CBSE Default Scale
-                                    </button>
-                                </form>
+                            <td colspan="6" class="p-0">
+                                <x-empty-state
+                                    icon="award"
+                                    color="primary"
+                                    title="No grade scale defined."
+                                >
+                                    <x-slot:action>
+                                        <form action="{{ route('tenant.results.grade-scales.apply-default') }}" method="POST">
+                                            @csrf
+                                            <x-button type="submit" variant="primary" size="sm" icon="check" class="rounded-pill">
+                                                Apply CBSE Default Scale
+                                            </x-button>
+                                        </form>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

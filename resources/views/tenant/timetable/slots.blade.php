@@ -137,8 +137,14 @@
                             </table>
                         </div>
                     @else
-                        <div class="card-body text-center py-4">
-                            <p class="text-muted mb-0">No slots defined yet. Add periods on the right.</p>
+                        <div class="card-body p-0">
+                            <x-empty-state
+                                icon="clock"
+                                color="secondary"
+                                compact
+                                title="No slots defined yet."
+                                description="Add periods on the right."
+                            />
                         </div>
                     @endif
                 </div>
@@ -246,12 +252,13 @@
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-clock"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">
-                    Select a class above to manage its period slots.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="clock"
+                    color="info"
+                    title="Select a Class"
+                    description="Select a class above to manage its period slots."
+                />
             </div>
         </div>
     @endif

@@ -198,12 +198,13 @@
 
     @elseif(!$classId)
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-calendar-time"
-                   style="font-size:3.5rem; color:#ccc;"></i>
-                <p class="text-muted mt-3 mb-0">
-                    Select a class above to view or edit its timetable.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="calendar-time"
+                    color="info"
+                    title="Select a Class"
+                    description="Select a class above to view or edit its timetable."
+                />
             </div>
         </div>
     @endif

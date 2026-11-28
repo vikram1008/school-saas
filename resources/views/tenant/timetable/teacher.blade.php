@@ -165,22 +165,23 @@
 
     @elseif($teacherId)
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-calendar-off"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">
-                    No timetable entries found for this teacher.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="calendar-off"
+                    color="secondary"
+                    title="No timetable entries found for this teacher."
+                />
             </div>
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-chalkboard"
-                   style="font-size:3.5rem; color:#ccc;"></i>
-                <p class="text-muted mt-3 mb-0">
-                    Select a teacher above to view their timetable and free slots.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="chalkboard"
+                    color="info"
+                    title="Select a Teacher"
+                    description="Select a teacher above to view their timetable and free slots."
+                />
             </div>
         </div>
     @endif

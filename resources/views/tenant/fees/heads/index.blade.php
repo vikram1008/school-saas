@@ -195,8 +195,13 @@
 
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                No fee heads found.
+                            <td colspan="7" class="p-0">
+                                <x-empty-state
+                                    icon="receipt-off"
+                                    color="secondary"
+                                    compact
+                                    title="No fee heads found."
+                                />
                             </td>
                         </tr>
                     @endforelse

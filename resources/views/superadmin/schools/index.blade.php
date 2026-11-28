@@ -176,18 +176,18 @@
             </tr>
           @empty
             <tr>
-              <td colspan="8">
-                <div class="text-center py-6">
-                  <div class="avatar avatar-lg mx-auto mb-3">
-                    <span class="avatar-initial rounded-circle bg-label-secondary" style="width:72px;height:72px;font-size:2rem;">
-                      <i class="ti tabler-building-off text-muted"></i>
-                    </span>
-                  </div>
-                  <p class="text-muted mb-3 fw-medium">No schools provisioned yet.</p>
-                  <a href="{{ route('superadmin.schools.create') }}" class="btn btn-primary rounded-pill px-4">
-                    <i class="ti tabler-plus me-1"></i> Add First School
-                  </a>
-                </div>
+              <td colspan="8" class="p-0">
+                <x-empty-state
+                  icon="building-off"
+                  color="primary"
+                  title="No schools provisioned yet."
+                >
+                  <x-slot:action>
+                    <x-button href="{{ route('superadmin.schools.create') }}" variant="primary" icon="plus" class="rounded-pill px-4">
+                      Add First School
+                    </x-button>
+                  </x-slot:action>
+                </x-empty-state>
               </td>
             </tr>
           @endforelse
@@ -196,9 +196,13 @@
     </div>
 
     {{-- Empty search state (hidden by default) --}}
-    <div id="emptySearch" class="text-center py-5 d-none">
-      <i class="ti tabler-search-off d-block mb-3 text-muted" style="font-size:2.5rem; opacity:.35;"></i>
-      <p class="text-muted mb-0">No schools match your search.</p>
+    <div id="emptySearch" class="d-none">
+      <x-empty-state
+        icon="search-off"
+        color="secondary"
+        compact
+        title="No schools match your search."
+      />
     </div>
 
     {{-- Pagination --}}

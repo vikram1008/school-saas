@@ -264,15 +264,18 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <i class="icon-base ti tabler-user-off"
-                                   style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-3">No staff members found.</p>
-                                <a href="{{ route('tenant.staff.create') }}"
-                                   class="btn btn-primary btn-sm">
-                                    <i class="icon-base ti tabler-plus me-1"></i>
-                                    Add First Staff Member
-                                </a>
+                            <td colspan="7" class="p-0">
+                                <x-empty-state
+                                    icon="user-off"
+                                    color="primary"
+                                    title="No staff members found."
+                                >
+                                    <x-slot:action>
+                                        <x-button href="{{ route('tenant.staff.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
+                                            Add First Staff Member
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

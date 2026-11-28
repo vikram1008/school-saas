@@ -1127,13 +1127,20 @@
                 </div>
 
                 {{-- Empty Search / Filter State --}}
-                <div id="saEmptyFilterState" class="text-center py-5 d-none">
-                    <i class="ti tabler-search-off text-muted" style="font-size: 2.5rem;"></i>
-                    <h6 class="mt-2 mb-1 fw-semibold">No matching staff members</h6>
-                    <p class="text-muted small mb-3">Try adjusting your search query or clearing active filters.</p>
-                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="clearAllFilters()">
-                        <i class="ti tabler-refresh me-1"></i>Reset Filters
-                    </button>
+                <div id="saEmptyFilterState" class="d-none">
+                    <x-empty-state
+                        icon="search-off"
+                        color="secondary"
+                        compact
+                        title="No matching staff members"
+                        description="Try adjusting your search query or clearing active filters."
+                    >
+                        <x-slot:action>
+                            <x-button variant="outline-primary" size="sm" icon="refresh" onclick="clearAllFilters()">
+                                Reset Filters
+                            </x-button>
+                        </x-slot:action>
+                    </x-empty-state>
                 </div>
 
                 {{-- Sticky Footer Action Bar --}}
@@ -1165,18 +1172,15 @@
         </form>
     @else
         <div class="card" style="border-radius: 1rem;">
-            <div class="card-body text-center py-5">
-                <span class="app-empty-icon">
-                    <i class="icon-base ti tabler-users-off"></i>
-                </span>
-                <h5 class="app-empty-title">No Active Staff Found</h5>
-                <p class="app-empty-description mb-0">
-                    @if($type)
-                        No active staff members matched the selected staff type filter. Try switching to All Staff Types.
-                    @else
-                        Add active staff profiles first to start marking daily staff attendance.
-                    @endif
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="user-off"
+                    color="primary"
+                    title="No Active Staff Found"
+                    :description="$type
+                        ? 'No active staff members matched the selected staff type filter. Try switching to All Staff Types.'
+                        : 'Add active staff profiles first to start marking daily staff attendance.'"
+                />
             </div>
         </div>
     @endif

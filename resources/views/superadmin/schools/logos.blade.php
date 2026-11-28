@@ -110,10 +110,12 @@ use Illuminate\Support\Facades\Storage;
         @empty
             <div class="col-12">
                 <div class="card">
-                    <div class="card-body text-center py-5">
-                        <i class="icon-base ti tabler-building-school"
-                           style="font-size:3rem; color:#ccc;"></i>
-                        <p class="text-muted mt-2 mb-0">No schools found.</p>
+                    <div class="card-body p-0">
+                        <x-empty-state
+                            icon="building-off"
+                            color="info"
+                            title="No schools found."
+                        />
                     </div>
                 </div>
             </div>

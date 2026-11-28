@@ -235,8 +235,13 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">
-                                        No collections yet.
+                                    <td colspan="6" class="p-0">
+                                        <x-empty-state
+                                            icon="cash-off"
+                                            color="secondary"
+                                            compact
+                                            title="No collections yet."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

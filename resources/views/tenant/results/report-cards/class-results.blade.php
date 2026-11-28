@@ -205,20 +205,24 @@
 
     @elseif($examId && $classId)
         <div class="card">
-            <div class="card-body text-center py-5">
-                <p class="text-muted mb-0">
-                    No results found. Make sure marks are entered for this class.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="clipboard-off"
+                    color="secondary"
+                    title="No results found."
+                    description="Make sure marks are entered for this class."
+                />
             </div>
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-certificate"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">
-                    Select exam and class to view results.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="certificate"
+                    color="info"
+                    title="Select Exam & Class"
+                    description="Select exam and class to view results."
+                />
             </div>
         </div>
     @endif

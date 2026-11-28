@@ -252,20 +252,23 @@
 
     @elseif($classId && $students->count() === 0)
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-users-off"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">No active students in this class.</p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="user-off"
+                    color="secondary"
+                    title="No active students in this class."
+                />
             </div>
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-user-check"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-3 mb-0">
-                    Select a date and class above to mark attendance.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="user-check"
+                    color="info"
+                    title="Select Date & Class"
+                    description="Select a date and class above to mark attendance."
+                />
             </div>
         </div>
     @endif

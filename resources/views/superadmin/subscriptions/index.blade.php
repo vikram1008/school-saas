@@ -306,13 +306,12 @@
 
           @empty
             <tr>
-              <td colspan="8">
-                <div class="text-center py-6">
-                  <span class="avatar-initial rounded-circle mx-auto mb-3" style="width:72px;height:72px;display:flex;align-items:center;justify-content:center;background:var(--bs-secondary-bg);font-size:2rem;">
-                    <i class="ti tabler-receipt-off text-muted"></i>
-                  </span>
-                  <p class="text-muted mb-0">No subscriptions found.</p>
-                </div>
+              <td colspan="8" class="p-0">
+                <x-empty-state
+                  icon="receipt-off"
+                  color="secondary"
+                  title="No subscriptions found."
+                />
               </td>
             </tr>
           @endforelse

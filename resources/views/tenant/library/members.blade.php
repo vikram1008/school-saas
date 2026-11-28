@@ -208,9 +208,12 @@
 
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-5">
-                                <i class="icon-base ti tabler-id-badge-2" style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-0">No members registered yet.</p>
+                            <td colspan="8" class="p-0">
+                                <x-empty-state
+                                    icon="id-badge-2"
+                                    color="primary"
+                                    title="No members registered yet."
+                                />
                             </td>
                         </tr>
                     @endforelse

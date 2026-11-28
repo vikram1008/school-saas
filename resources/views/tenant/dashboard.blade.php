@@ -297,7 +297,12 @@
             <div class="alert alert-success py-2 mb-0 small"><i class="ti tabler-circle-check me-1"></i>Account is in good standing.</div>
           @endif
         @else
-          <p class="text-muted small text-center py-4 mb-0">No active subscription found.</p>
+          <x-empty-state
+            icon="receipt-off"
+            color="warning"
+            compact
+            title="No active subscription found."
+          />
         @endif
       </div>
     </div>

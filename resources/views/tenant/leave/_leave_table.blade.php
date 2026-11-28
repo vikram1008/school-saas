@@ -3,18 +3,19 @@
 @php $showApprover = $showApprover ?? false; $showCancelBtn = $showCancelBtn ?? false; @endphp
 
 @if($leaves->isEmpty())
-    <div class="card-body text-center py-5 px-4">
-        <div class="avatar rounded-circle bg-label-primary mx-auto mb-3 d-flex align-items-center justify-content-center"
-             style="width: 72px; height: 72px;">
-            <i class="icon-base ti tabler-calendar-off icon-36px text-primary"></i>
-        </div>
-        <h6 class="fw-bold text-heading mb-1">No leave applications yet</h6>
-        <p class="text-muted small mx-auto mb-4" style="max-width: 340px;">
-            When you submit a leave request, its approval status and history will appear here.
-        </p>
-        <a href="{{ route('tenant.leave.create') }}" class="btn btn-primary btn-sm rounded-pill px-4">
-            <i class="icon-base ti tabler-plus me-1"></i>Apply for Leave
-        </a>
+    <div class="card-body p-0">
+        <x-empty-state
+            icon="calendar-off"
+            color="primary"
+            title="No leave applications yet"
+            description="When you submit a leave request, its approval status and history will appear here."
+        >
+            <x-slot:action>
+                <x-button href="{{ route('tenant.leave.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill px-4">
+                    Apply for Leave
+                </x-button>
+            </x-slot:action>
+        </x-empty-state>
     </div>
 @else
     <div class="table-responsive">

@@ -68,8 +68,13 @@
                             </span>
                         </a>
                     @empty
-                        <div class="list-group-item text-muted small text-center py-3">
-                            No classes found.
+                        <div class="list-group-item p-0">
+                            <x-empty-state
+                                icon="layout-grid-remove"
+                                color="secondary"
+                                compact
+                                title="No classes found."
+                            />
                         </div>
                     @endforelse
                 </div>
@@ -81,12 +86,13 @@
 
             @if(!$classId)
                 <div class="card">
-                    <div class="card-body text-center py-5">
-                        <i class="icon-base ti tabler-arrow-left"
-                           style="font-size:3rem; color:#ccc;"></i>
-                        <p class="text-muted mt-2 mb-0">
-                            Select a class from the left to manage its subjects.
-                        </p>
+                    <div class="card-body p-0">
+                        <x-empty-state
+                            icon="arrow-left"
+                            color="info"
+                            title="Select a Class"
+                            description="Select a class from the left to manage its subjects."
+                        />
                     </div>
                 </div>
             @else
@@ -350,16 +356,13 @@
                             </table>
                         </div>
                     @else
-                        <div class="card-body text-center py-5">
-                            <i class="icon-base ti tabler-book-off"
-                               style="font-size:3rem; color:#ccc;"></i>
-                            <p class="text-muted mt-2 mb-3">
-                                No subjects assigned to
-                                <strong>{{ $selectedClass?->name }}</strong> yet.
-                            </p>
-                            <p class="text-muted small mb-0">
-                                Use the form above to assign subjects.
-                            </p>
+                        <div class="card-body p-0">
+                            <x-empty-state
+                                icon="book-off"
+                                color="secondary"
+                                title="No subjects assigned to {{ $selectedClass?->name }} yet."
+                                description="Use the form above to assign subjects."
+                            />
                         </div>
                     @endif
                 </div>

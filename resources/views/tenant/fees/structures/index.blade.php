@@ -47,13 +47,19 @@
 
     @if(!$activeYear)
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-calendar-off"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-3">Please set an active academic year first.</p>
-                <a href="{{ route('tenant.academic-years.index') }}" class="btn btn-primary">
-                    Manage Academic Years
-                </a>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="calendar-off"
+                    color="warning"
+                    title="No Active Academic Year"
+                    description="Please set an active academic year first."
+                >
+                    <x-slot:action>
+                        <x-button href="{{ route('tenant.academic-years.index') }}" variant="primary" icon="calendar" class="rounded-pill">
+                            Manage Academic Years
+                        </x-button>
+                    </x-slot:action>
+                </x-empty-state>
             </div>
         </div>
     @else
@@ -142,8 +148,12 @@
             </div>
         @empty
             <div class="card">
-                <div class="card-body text-center py-5">
-                    <p class="text-muted">No classes found for active academic year.</p>
+                <div class="card-body p-0">
+                    <x-empty-state
+                        icon="layout-grid-remove"
+                        color="secondary"
+                        title="No classes found for active academic year."
+                    />
                 </div>
             </div>
         @endforelse

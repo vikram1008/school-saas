@@ -157,14 +157,18 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="6">
-                    <div class="text-center py-5">
-                      <i class="ti tabler-building-off d-block mb-3 text-muted" style="font-size:3rem; opacity:.3;"></i>
-                      <p class="text-muted mb-3">No schools provisioned yet.</p>
-                      <a href="{{ route('superadmin.schools.create') }}" class="btn btn-sm btn-primary rounded-pill">
-                        <i class="ti tabler-plus me-1"></i> Add First School
-                      </a>
-                    </div>
+                  <td colspan="6" class="p-0">
+                    <x-empty-state
+                      icon="building-off"
+                      color="primary"
+                      title="No schools provisioned yet."
+                    >
+                      <x-slot:action>
+                        <x-button href="{{ route('superadmin.schools.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
+                          Add First School
+                        </x-button>
+                      </x-slot:action>
+                    </x-empty-state>
                   </td>
                 </tr>
               @endforelse
@@ -221,10 +225,12 @@
               </div>
             @endif
           @empty
-            <div class="text-center py-4">
-              <i class="ti tabler-chart-bar-off d-block mb-2 text-muted" style="font-size:2rem; opacity:.35;"></i>
-              <p class="text-muted small mb-0">No revenue data yet.</p>
-            </div>
+            <x-empty-state
+              icon="chart-bar-off"
+              color="warning"
+              compact
+              title="No revenue data yet."
+            />
           @endforelse
 
           @if($currentMonthRev > 0)

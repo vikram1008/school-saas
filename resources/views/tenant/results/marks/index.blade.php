@@ -242,29 +242,30 @@
 
     @elseif($examId && $classId && $subjectId && $students->count() === 0)
         <div class="card shadow-sm border-0">
-            <div class="card-body text-center py-5">
-                <div class="avatar avatar-xl bg-label-warning mx-auto mb-3">
-                    <i class="icon-base ti tabler-users-minus fs-1"></i>
-                </div>
-                <h5 class="mb-2">No Students Enrolled / कोई छात्र नहीं मिला</h5>
-                <p class="text-muted mb-4 mx-auto" style="max-width: 460px;">
-                    There are currently no active students found in this class or section. You can admit new students or adjust section filters.
-                </p>
-                <a href="{{ route('tenant.students.create') }}" class="btn btn-sm btn-primary">
-                    <i class="icon-base ti tabler-user-plus me-1"></i> Admit New Student
-                </a>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="users-minus"
+                    color="warning"
+                    title="No Students Enrolled / कोई छात्र नहीं मिला"
+                    description="There are currently no active students found in this class or section. You can admit new students or adjust section filters."
+                >
+                    <x-slot:action>
+                        <x-button href="{{ route('tenant.students.create') }}" variant="primary" size="sm" icon="user-plus" class="rounded-pill">
+                            Admit New Student
+                        </x-button>
+                    </x-slot:action>
+                </x-empty-state>
             </div>
         </div>
     @else
         <div class="card shadow-sm border-0">
-            <div class="card-body text-center py-5">
-                <div class="avatar avatar-xl bg-label-primary mx-auto mb-3">
-                    <i class="icon-base ti tabler-file-analytics fs-1"></i>
-                </div>
-                <h5 class="mb-2">Select Criteria to Enter Marks / अंक प्रविष्टि हेतु चयन करें</h5>
-                <p class="text-muted mb-0 mx-auto" style="max-width: 480px;">
-                    Please select an <strong>Exam</strong>, <strong>Class</strong>, and <strong>Subject</strong> from the filter bar above to start recording or updating student marks.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="file-analytics"
+                    color="primary"
+                    title="Select Criteria to Enter Marks / अंक प्रविष्टि हेतु चयन करें"
+                    description="Please select an Exam, Class, and Subject from the filter bar above to start recording or updating student marks."
+                />
             </div>
         </div>
     @endif

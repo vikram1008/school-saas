@@ -269,9 +269,12 @@
 
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-5">
-                                <i class="icon-base ti tabler-book-upload" style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-0">No issue records found.</p>
+                            <td colspan="9" class="p-0">
+                                <x-empty-state
+                                    icon="book-upload"
+                                    color="secondary"
+                                    title="No issue records found."
+                                />
                             </td>
                         </tr>
                     @endforelse

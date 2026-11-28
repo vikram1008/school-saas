@@ -230,18 +230,23 @@
 
     @elseif($classId)
         <div class="card">
-            <div class="card-body text-center py-5 text-muted">
-                No attendance records found for selected filters.
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="calendar-off"
+                    color="secondary"
+                    title="No attendance records found for selected filters."
+                />
             </div>
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-chart-bar"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-0">
-                    Select month, year and class to generate report.
-                </p>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="chart-bar"
+                    color="info"
+                    title="Select Report Filters"
+                    description="Select month, year and class to generate report."
+                />
             </div>
         </div>
     @endif

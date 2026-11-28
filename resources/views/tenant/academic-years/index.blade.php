@@ -153,15 +153,25 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-5">
-                                <i class="icon-base ti tabler-calendar-off"
-                                   style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-3">No academic years yet.</p>
-                                <button type="button" class="btn btn-primary btn-sm"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#addYearModal">
-                                    Add First Academic Year
-                                </button>
+                            <td colspan="5" class="p-0">
+                                <x-empty-state
+                                    icon="calendar-off"
+                                    color="primary"
+                                    title="No academic years yet."
+                                >
+                                    <x-slot:action>
+                                        <x-button
+                                            variant="primary"
+                                            size="sm"
+                                            icon="plus"
+                                            class="rounded-pill"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#addYearModal"
+                                        >
+                                            Add First Academic Year
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

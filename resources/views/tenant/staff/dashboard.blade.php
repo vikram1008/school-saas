@@ -208,7 +208,13 @@
             <i class="ti tabler-chevron-right text-muted"></i>
           </a>
         @empty
-          <p class="text-muted small text-center py-3">No quick actions available. Contact your school admin to grant access.</p>
+          <x-empty-state
+            icon="bolt-off"
+            color="warning"
+            compact
+            title="No quick actions available."
+            description="Contact your school admin to grant access."
+          />
         @endforelse
       </div>
     </div>
@@ -240,10 +246,12 @@
             </div>
           </div>
         @empty
-          <div class="text-center py-4">
-            <i class="ti tabler-calendar-off d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-            <p class="text-muted small mb-0">No classes scheduled today.</p>
-          </div>
+          <x-empty-state
+            icon="calendar-off"
+            color="primary"
+            compact
+            title="No classes scheduled today."
+          />
         @endforelse
       </div>
     </div>
@@ -274,10 +282,12 @@
             </div>
           </div>
         @empty
-          <div class="text-center py-4">
-            <i class="ti tabler-circle-check d-block mb-2 text-success" style="font-size:2.5rem;opacity:.5;"></i>
-            <p class="text-muted small mb-0">No exams in the next 7 days.</p>
-          </div>
+          <x-empty-state
+            icon="circle-check"
+            color="success"
+            compact
+            title="No exams in the next 7 days."
+          />
         @endforelse
       </div>
     </div>
@@ -326,7 +336,16 @@
                   <td class="pe-3 text-muted small">{{ \Carbon\Carbon::parse($col->collection_date)->format('d M Y') }}</td>
                 </tr>
               @empty
-                <tr><td colspan="4" class="text-center text-muted py-4">No collections yet.</td></tr>
+                <tr>
+                  <td colspan="4" class="p-0">
+                    <x-empty-state
+                      icon="cash-off"
+                      color="success"
+                      compact
+                      title="No collections yet."
+                    />
+                  </td>
+                </tr>
               @endforelse
             </tbody>
           </table>
@@ -366,10 +385,12 @@
             </div>
           </div>
         @empty
-          <div class="text-center py-4">
-            <i class="ti tabler-bell-off d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-            <p class="text-muted small mb-0">No notices published yet.</p>
-          </div>
+          <x-empty-state
+            icon="bell-off"
+            color="info"
+            compact
+            title="No notices published yet."
+          />
         @endforelse
       </div>
     </div>

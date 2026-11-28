@@ -171,12 +171,13 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
-                                <div class="d-flex flex-column align-items-center">
-                                    <i class="icon-base ti tabler-history-off text-muted mb-2" style="font-size: 3rem;"></i>
-                                    <h6 class="text-muted mb-1">No Activity Logs Found</h6>
-                                    <p class="text-muted small mb-0">System and administrative events will appear here automatically.</p>
-                                </div>
+                            <td colspan="6" class="p-0">
+                                <x-empty-state
+                                    icon="history-off"
+                                    color="secondary"
+                                    title="No Activity Logs Found"
+                                    description="System and administrative events will appear here automatically."
+                                />
                             </td>
                         </tr>
                     @endforelse

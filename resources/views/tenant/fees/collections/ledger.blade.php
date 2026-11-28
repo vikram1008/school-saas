@@ -209,8 +209,13 @@
                                 @endif
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center py-4 text-muted">
-                                        No demands generated yet.
+                                    <td colspan="7" class="p-0">
+                                        <x-empty-state
+                                            icon="file-off"
+                                            color="secondary"
+                                            compact
+                                            title="No demands generated yet."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse
@@ -258,9 +263,12 @@
                             </div>
                         </div>
                     @empty
-                        <div class="text-center py-4 text-muted small">
-                            No payments yet.
-                        </div>
+                        <x-empty-state
+                            icon="receipt-off"
+                            color="secondary"
+                            compact
+                            title="No payments yet."
+                        />
                     @endforelse
                 </div>
             </div>

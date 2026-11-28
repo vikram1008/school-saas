@@ -161,14 +161,24 @@
         </div>
     @else
         <div class="card">
-            <div class="card-body text-center py-5">
-                <i class="icon-base ti tabler-clipboard-list"
-                   style="font-size:3rem; color:#ccc;"></i>
-                <p class="text-muted mt-2 mb-3">No exams created yet.</p>
-                <button type="button" class="btn btn-primary"
-                        data-bs-toggle="modal" data-bs-target="#addExamModal">
-                    <i class="icon-base ti tabler-plus me-1"></i> Create First Exam
-                </button>
+            <div class="card-body p-0">
+                <x-empty-state
+                    icon="clipboard-list"
+                    color="primary"
+                    title="No exams created yet."
+                >
+                    <x-slot:action>
+                        <x-button
+                            variant="primary"
+                            icon="plus"
+                            class="rounded-pill"
+                            data-bs-toggle="modal"
+                            data-bs-target="#addExamModal"
+                        >
+                            Create First Exam
+                        </x-button>
+                    </x-slot:action>
+                </x-empty-state>
             </div>
         </div>
     @endif

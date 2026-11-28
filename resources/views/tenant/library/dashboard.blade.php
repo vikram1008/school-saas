@@ -166,7 +166,14 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-4 text-muted">No active issues.</td>
+                                    <td colspan="4" class="p-0">
+                                        <x-empty-state
+                                            icon="book-off"
+                                            color="secondary"
+                                            compact
+                                            title="No active issues."
+                                        />
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -241,7 +248,14 @@
                                 </div>
                             </li>
                         @empty
-                            <li class="list-group-item text-center text-muted py-3">No data yet.</li>
+                            <li class="list-group-item p-0">
+                                <x-empty-state
+                                    icon="books"
+                                    color="secondary"
+                                    compact
+                                    title="No data yet."
+                                />
+                            </li>
                         @endforelse
                     </ul>
                 </div>

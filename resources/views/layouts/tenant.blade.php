@@ -773,9 +773,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                         </a>
                       </li>
                     @empty
-                      <li class="text-center py-5">
-                        <i class="icon-base ti tabler-bell-off text-muted mb-2" style="font-size:2rem;display:block"></i>
-                        <p class="text-muted small mb-0">No new notifications</p>
+                      <li>
+                        <x-empty-state
+                          icon="bell-off"
+                          color="secondary"
+                          compact
+                          title="No new notifications"
+                        />
                       </li>
                     @endforelse
                   </div>

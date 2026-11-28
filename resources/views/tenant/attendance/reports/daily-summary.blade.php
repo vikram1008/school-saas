@@ -146,8 +146,13 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">
-                                No classes found.
+                            <td colspan="8" class="p-0">
+                                <x-empty-state
+                                    icon="layout-grid-remove"
+                                    color="secondary"
+                                    compact
+                                    title="No classes found."
+                                />
                             </td>
                         </tr>
                     @endforelse

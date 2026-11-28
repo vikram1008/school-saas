@@ -395,7 +395,12 @@
                                     </div>
                                 </div>
                             @else
-                                <p class="text-muted text-center py-4 mb-0">No address recorded.</p>
+                                <x-empty-state
+                                    icon="map-pin-off"
+                                    color="secondary"
+                                    compact
+                                    title="No address recorded."
+                                />
                             @endif
                         </div>
                     </div>
@@ -436,9 +441,12 @@
                                     </table>
                                 </div>
                             @else
-                                <p class="text-muted text-center py-4 mb-0">
-                                    No subject assignments yet.
-                                </p>
+                                <x-empty-state
+                                    icon="book-off"
+                                    color="secondary"
+                                    compact
+                                    title="No subject assignments yet."
+                                />
                             @endif
                         </div>
                     </div>

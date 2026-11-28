@@ -143,17 +143,19 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5">
-                                <div class="avatar avatar-xl bg-label-secondary mx-auto mb-3">
-                                    <i class="icon-base ti tabler-receipt-refund fs-1"></i>
-                                </div>
-                                <h6 class="mb-1">No Fee Concessions or Overrides / कोई शुल्क छूट नहीं मिली</h6>
-                                <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">
-                                    No custom fee discounts, staff child concessions, or RTE scholarships have been configured for this filter.
-                                </p>
-                                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addOverrideModal">
-                                    <i class="icon-base ti tabler-plus me-1"></i> Add Concession / छूट जोड़ें
-                                </button>
+                            <td colspan="7" class="p-0">
+                                <x-empty-state
+                                    icon="receipt-refund"
+                                    color="secondary"
+                                    title="No Fee Concessions or Overrides / कोई शुल्क छूट नहीं मिली"
+                                    description="No custom fee discounts, staff child concessions, or RTE scholarships have been configured for this filter."
+                                >
+                                    <x-slot:action>
+                                        <x-button variant="primary" size="sm" icon="plus" class="rounded-pill" data-bs-toggle="modal" data-bs-target="#addOverrideModal">
+                                            Add Concession / छूट जोड़ें
+                                        </x-button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                     @endforelse

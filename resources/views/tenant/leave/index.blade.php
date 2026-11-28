@@ -290,29 +290,28 @@
                             @endif
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-5">
-                                    <div class="py-3">
-                                        <div class="avatar rounded-circle bg-label-secondary mx-auto mb-3 d-flex align-items-center justify-content-center"
-                                             style="width: 68px; height: 68px;">
-                                            <i class="icon-base ti tabler-calendar-off icon-32px text-muted"></i>
-                                        </div>
-                                        <h6 class="fw-bold text-heading mb-1">No leave applications found</h6>
-                                        @if(request('status') || request('applicant_type') || request('type'))
-                                            <p class="text-muted small mx-auto mb-3" style="max-width: 340px;">
-                                                No applications match your current filters. Try clearing or adjusting them.
-                                            </p>
-                                            <a href="{{ route('tenant.leave.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-4">
-                                                <i class="icon-base ti tabler-x me-1"></i>Clear Filters
-                                            </a>
-                                        @else
-                                            <p class="text-muted small mx-auto mb-3" style="max-width: 340px;">
-                                                Submitted leave requests from students and staff will appear here for review.
-                                            </p>
-                                            <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-primary rounded-pill px-4">
-                                                <i class="icon-base ti tabler-plus me-1"></i>Apply for Leave
-                                            </a>
-                                        @endif
-                                    </div>
+                                <td colspan="8" class="p-0">
+                                    @php $hasLeaveFilters = request('status') || request('applicant_type') || request('type'); @endphp
+                                    <x-empty-state
+                                        icon="calendar-off"
+                                        color="secondary"
+                                        title="No leave applications found"
+                                        :description="$hasLeaveFilters
+                                            ? 'No applications match your current filters. Try clearing or adjusting them.'
+                                            : 'Submitted leave requests from students and staff will appear here for review.'"
+                                    >
+                                        <x-slot:action>
+                                            @if($hasLeaveFilters)
+                                                <x-button href="{{ route('tenant.leave.index') }}" variant="outline-secondary" size="sm" icon="x" class="rounded-pill px-4">
+                                                    Clear Filters
+                                                </x-button>
+                                            @else
+                                                <x-button href="{{ route('tenant.leave.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill px-4">
+                                                    Apply for Leave
+                                                </x-button>
+                                            @endif
+                                        </x-slot:action>
+                                    </x-empty-state>
                                 </td>
                             </tr>
                         @endforelse

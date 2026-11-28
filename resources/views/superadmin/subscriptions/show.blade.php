@@ -257,8 +257,13 @@
 
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-4 text-muted">
-                                        No billing history yet.
+                                    <td colspan="6" class="p-0">
+                                        <x-empty-state
+                                            icon="receipt-off"
+                                            color="secondary"
+                                            compact
+                                            title="No billing history yet."
+                                        />
                                     </td>
                                 </tr>
                             @endforelse

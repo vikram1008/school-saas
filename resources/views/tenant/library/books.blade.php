@@ -213,9 +213,13 @@
 
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-5">
-                                <i class="icon-base ti tabler-books" style="font-size:2.5rem; color:#ccc;"></i>
-                                <p class="text-muted mt-2 mb-0">No books found. Add a book to get started.</p>
+                            <td colspan="9" class="p-0">
+                                <x-empty-state
+                                    icon="books"
+                                    color="primary"
+                                    title="No books found."
+                                    description="Add a book to get started."
+                                />
                             </td>
                         </tr>
                     @endforelse

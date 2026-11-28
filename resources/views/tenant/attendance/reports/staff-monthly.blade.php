@@ -136,8 +136,13 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">
-                                No attendance records found.
+                            <td colspan="9" class="p-0">
+                                <x-empty-state
+                                    icon="calendar-off"
+                                    color="secondary"
+                                    compact
+                                    title="No attendance records found."
+                                />
                             </td>
                         </tr>
                     @endforelse
