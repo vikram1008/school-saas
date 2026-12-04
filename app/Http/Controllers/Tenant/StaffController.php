@@ -5,13 +5,24 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
+use App\Models\ClassSubject;
+use App\Models\LeaveApplication;
+use App\Models\LibraryMember;
 use App\Models\SchoolClass;
+use App\Models\Section;
 use App\Models\StaffAddress;
+use App\Models\StaffAttendance;
 use App\Models\StaffDocument;
+use App\Models\StaffPermission;
 use App\Models\StaffProfile;
 use App\Models\StaffSubjectAssignment;
+use App\Models\Tenant;
 use App\Models\TenantUser;
+use App\Models\TimetableEntry;
+use App\Models\TimetableSlot;
+use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -218,12 +229,53 @@ class StaffController extends Controller
         $this->tenantUser()->authorizePermission('can_view_staff');
 
         $staff->load([
-            'user', 'address', 'documents',
+            'user.staffPermission',
+            'address',
+            'documents',
             'subjectAssignments.class',
             'subjectAssignments.section',
         ]);
 
-        return view('tenant.staff.show', compact('staff'));
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+        $viewer = $this->tenantUser();
+        $isAdmin = (bool) $viewer?->isSchoolAdmin();
+        $activeYear = AcademicYear::active();
+
+        $hasTimetableModule = ModuleRegistry::isEnabledFor($currentTenant, 'timetable');
+        $hasAttendanceModule = ModuleRegistry::isEnabledFor($currentTenant, 'staff_attendance');
+        $hasLeaveModule = ModuleRegistry::isEnabledFor($currentTenant, 'leave');
+        $hasLibraryModule = ModuleRegistry::isEnabledFor($currentTenant, 'library');
+
+        $academicContext = $this->buildAcademicContext($staff, $activeYear, $hasTimetableModule);
+        $attendanceContext = $this->buildAttendanceContext($staff, $hasAttendanceModule);
+        $leaveContext = $this->buildLeaveContext($staff, $hasLeaveModule);
+        $libraryMember = $hasLibraryModule
+            ? LibraryMember::with(['activeIssues.book'])
+                ->withCount('activeIssues')
+                ->where('member_type', 'staff')
+                ->where('profile_id', $staff->id)
+                ->first()
+            : null;
+        $permissionContext = $this->buildPermissionContext($staff, $currentTenant);
+
+        return view('tenant.staff.show', array_merge(
+            [
+                'staff' => $staff,
+                'viewer' => $viewer,
+                'isAdmin' => $isAdmin,
+                'activeYear' => $activeYear,
+                'hasTimetableModule' => $hasTimetableModule,
+                'hasAttendanceModule' => $hasAttendanceModule,
+                'hasLeaveModule' => $hasLeaveModule,
+                'hasLibraryModule' => $hasLibraryModule,
+                'libraryMember' => $libraryMember,
+                'timetableDays' => TimetableSlot::dayLabels(),
+            ],
+            $academicContext,
+            $attendanceContext,
+            $leaveContext,
+            $permissionContext
+        ));
     }
 
     public function edit(StaffProfile $staff)
@@ -357,7 +409,7 @@ class StaffController extends Controller
         ]);
 
         $staff->update(['status' => $request->status]);
-        $staff->user->update([
+        $staff->user?->update([
             'is_active' => $request->status === 'active',
         ]);
 
@@ -400,6 +452,284 @@ class StaffController extends Controller
 
         return back()->with('success', $document->is_verified
             ? 'Document verified.' : 'Verification removed.');
+    }
+
+    /**
+     * Build class teacher, subject allocation, and weekly timetable context for a staff member.
+     *
+     * @return array{
+     *     classTeacherClasses: Collection<int, SchoolClass>,
+     *     classTeacherSections: Collection<int, Section>,
+     *     mergedSubjects: Collection<int, array{class_name: string, section_name: string, subject_name: string, subject_name_hi: ?string, periods_per_week: ?int, source: string}>,
+     *     timetableGrid: array<int, array<int, TimetableEntry>>,
+     *     timetablePeriods: array<int, int>,
+     *     timetableEntriesCount: int
+     * }
+     */
+    private function buildAcademicContext(StaffProfile $staff, ?AcademicYear $activeYear, bool $hasTimetableModule): array
+    {
+        $classTeacherClasses = collect();
+        $classTeacherSections = collect();
+        $assignedClassSubjects = collect();
+        $timetableGrid = [];
+        $timetablePeriods = [];
+        $timetableEntriesCount = 0;
+
+        if ($activeYear) {
+            $activeClassIds = SchoolClass::where('academic_year_id', $activeYear->id)->pluck('id');
+
+            if ($staff->user_id) {
+                $classTeacherClasses = SchoolClass::where('academic_year_id', $activeYear->id)
+                    ->where('class_teacher_id', $staff->user_id)
+                    ->withCount('students')
+                    ->orderBy('order')
+                    ->get();
+
+                if ($activeClassIds->isNotEmpty()) {
+                    $classTeacherSections = Section::with('class')
+                        ->whereIn('class_id', $activeClassIds)
+                        ->where('class_teacher_id', $staff->user_id)
+                        ->withCount('students')
+                        ->orderBy('order')
+                        ->get();
+                }
+            }
+
+            if ($activeClassIds->isNotEmpty()) {
+                $assignedClassSubjects = ClassSubject::with('class')
+                    ->whereIn('class_id', $activeClassIds)
+                    ->where('teacher_id', $staff->id)
+                    ->where('is_active', true)
+                    ->orderBy('class_id')
+                    ->orderBy('sort_order')
+                    ->get();
+            }
+
+            if ($hasTimetableModule && $staff->staff_type === 'teaching') {
+                $entries = TimetableEntry::with(['class', 'section'])
+                    ->where('academic_year_id', $activeYear->id)
+                    ->where('teacher_id', $staff->id)
+                    ->orderBy('period_number')
+                    ->orderBy('day_of_week')
+                    ->get();
+
+                $timetableEntriesCount = $entries->count();
+                foreach ($entries as $entry) {
+                    $timetableGrid[$entry->period_number][$entry->day_of_week] = $entry;
+                    $timetablePeriods[$entry->period_number] = $entry->period_number;
+                }
+                ksort($timetablePeriods);
+                ksort($timetableGrid);
+            }
+        }
+
+        $mergedSubjects = $this->mergeSubjectAllocations($staff->subjectAssignments, $assignedClassSubjects);
+
+        return compact(
+            'classTeacherClasses',
+            'classTeacherSections',
+            'mergedSubjects',
+            'timetableGrid',
+            'timetablePeriods',
+            'timetableEntriesCount'
+        );
+    }
+
+    /**
+     * Merge staff profile subject assignments with active-year class subject allocations without duplicates.
+     *
+     * @param  Collection<int, StaffSubjectAssignment>  $profileAssignments
+     * @param  Collection<int, ClassSubject>  $classSubjects
+     * @return Collection<int, array{class_name: string, section_name: string, subject_name: string, subject_name_hi: ?string, periods_per_week: ?int, source: string}>
+     */
+    private function mergeSubjectAllocations(Collection $profileAssignments, Collection $classSubjects): Collection
+    {
+        $items = collect();
+        $seenKeys = [];
+
+        foreach ($classSubjects as $subject) {
+            $key = ($subject->class_id ?? 0).'|'.mb_strtolower(trim($subject->subject_name));
+            $seenKeys[$key] = true;
+
+            $items->push([
+                'class_name' => $subject->class?->name ?? '—',
+                'section_name' => 'All',
+                'subject_name' => $subject->subject_name,
+                'subject_name_hi' => $subject->subject_name_hi,
+                'periods_per_week' => $subject->periods_per_week,
+                'source' => 'curriculum',
+            ]);
+        }
+
+        foreach ($profileAssignments as $assignment) {
+            $key = ($assignment->class_id ?? 0).'|'.mb_strtolower(trim($assignment->subject_name));
+
+            if ($assignment->section_id === null && isset($seenKeys[$key])) {
+                continue;
+            }
+
+            $items->push([
+                'class_name' => $assignment->class?->name ?? '—',
+                'section_name' => $assignment->section?->name ?? 'All',
+                'subject_name' => $assignment->subject_name,
+                'subject_name_hi' => $assignment->subject_name_hi,
+                'periods_per_week' => null,
+                'source' => 'profile',
+            ]);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Build monthly staff attendance statistics and recent records.
+     *
+     * @return array{
+     *     attendanceSummary: array{present: int, absent: int, late: int, half_day: int, leave: int, holiday: int, marked: int, working_days: int, percentage: ?float},
+     *     todayAttendance: ?StaffAttendance,
+     *     recentAttendance: Collection<int, StaffAttendance>
+     * }
+     */
+    private function buildAttendanceContext(StaffProfile $staff, bool $hasAttendanceModule): array
+    {
+        $attendanceSummary = [
+            'present' => 0,
+            'absent' => 0,
+            'late' => 0,
+            'half_day' => 0,
+            'leave' => 0,
+            'holiday' => 0,
+            'marked' => 0,
+            'working_days' => 0,
+            'percentage' => null,
+        ];
+        $todayAttendance = null;
+        $recentAttendance = collect();
+
+        if (! $hasAttendanceModule) {
+            return compact('attendanceSummary', 'todayAttendance', 'recentAttendance');
+        }
+
+        $monthRecords = StaffAttendance::where('staff_profile_id', $staff->id)
+            ->whereMonth('date', now()->month)
+            ->whereYear('date', now()->year)
+            ->get();
+
+        $workingDays = StaffAttendance::whereMonth('date', now()->month)
+            ->whereYear('date', now()->year)
+            ->distinct('date')
+            ->count('date');
+
+        $effectivePresent = $monthRecords->whereIn('status', ['present', 'late', 'half_day'])->count();
+
+        $attendanceSummary = [
+            'present' => $monthRecords->where('status', 'present')->count(),
+            'absent' => $monthRecords->where('status', 'absent')->count(),
+            'late' => $monthRecords->where('status', 'late')->count(),
+            'half_day' => $monthRecords->where('status', 'half_day')->count(),
+            'leave' => $monthRecords->where('status', 'leave')->count(),
+            'holiday' => $monthRecords->where('status', 'holiday')->count(),
+            'marked' => $monthRecords->count(),
+            'working_days' => $workingDays,
+            'percentage' => $workingDays > 0 ? round(($effectivePresent / $workingDays) * 100, 1) : null,
+        ];
+
+        $todayAttendance = StaffAttendance::where('staff_profile_id', $staff->id)
+            ->whereDate('date', today())
+            ->first();
+
+        $recentAttendance = StaffAttendance::with('markedBy')
+            ->where('staff_profile_id', $staff->id)
+            ->orderByDesc('date')
+            ->limit(10)
+            ->get();
+
+        return compact('attendanceSummary', 'todayAttendance', 'recentAttendance');
+    }
+
+    /**
+     * Build annual leave summary and recent staff leave applications.
+     *
+     * @return array{
+     *     recentLeaves: Collection<int, LeaveApplication>,
+     *     leaveSummary: array{approved_days: int, pending: int, total: int}
+     * }
+     */
+    private function buildLeaveContext(StaffProfile $staff, bool $hasLeaveModule): array
+    {
+        if (! $hasLeaveModule) {
+            return [
+                'recentLeaves' => collect(),
+                'leaveSummary' => ['approved_days' => 0, 'pending' => 0, 'total' => 0],
+            ];
+        }
+
+        $recentLeaves = LeaveApplication::forStaff()
+            ->with(['leaveType', 'reviewer'])
+            ->where('applicant_id', $staff->id)
+            ->orderByDesc('from_date')
+            ->limit(10)
+            ->get();
+
+        $leaveCounts = LeaveApplication::forStaff()
+            ->where('applicant_id', $staff->id)
+            ->whereYear('from_date', now()->year)
+            ->selectRaw("
+                count(*) as total,
+                sum(case when status = 'pending' then 1 else 0 end) as pending_count,
+                coalesce(sum(case when status = 'approved' then total_days else 0 end), 0) as approved_days
+            ")
+            ->first();
+
+        $leaveSummary = [
+            'approved_days' => (int) ($leaveCounts->approved_days ?? 0),
+            'pending' => (int) ($leaveCounts->pending_count ?? 0),
+            'total' => (int) ($leaveCounts->total ?? 0),
+        ];
+
+        return compact('recentLeaves', 'leaveSummary');
+    }
+
+    /**
+     * Resolve grouped portal permissions for staff roles without writing to the database on read.
+     *
+     * @return array{
+     *     permissionGroups: Collection<string, Collection<int, array{label: string, description: string, icon: string, group: string, modules: list<string>, key: string, granted: bool}>>,
+     *     enabledPermissionCount: int,
+     *     totalPermissionCount: int
+     * }
+     */
+    private function buildPermissionContext(StaffProfile $staff, ?Tenant $currentTenant): array
+    {
+        $permissionGroups = collect();
+        $enabledPermissionCount = 0;
+        $totalPermissionCount = 0;
+
+        if (! $staff->user || ! $staff->user->isStaff()) {
+            return compact('permissionGroups', 'enabledPermissionCount', 'totalPermissionCount');
+        }
+
+        $resolvedPermission = $staff->user->staffPermission
+            ?? new StaffPermission(StaffPermission::defaultsForRole($staff->user->role));
+
+        $permissionGroups = collect(StaffPermission::permissionMeta())
+            ->filter(fn (array $meta, string $key): bool => ModuleRegistry::staffAbilityAllowedFor($currentTenant, $key))
+            ->map(function (array $meta, string $key) use ($resolvedPermission, &$enabledPermissionCount, &$totalPermissionCount): array {
+                $granted = (bool) ($resolvedPermission->{$key} ?? false);
+                $totalPermissionCount++;
+
+                if ($granted) {
+                    $enabledPermissionCount++;
+                }
+
+                return array_merge($meta, [
+                    'key' => $key,
+                    'granted' => $granted,
+                ]);
+            })
+            ->groupBy('group');
+
+        return compact('permissionGroups', 'enabledPermissionCount', 'totalPermissionCount');
     }
 
     private function mapRole(string $staffType, ?string $designation): string

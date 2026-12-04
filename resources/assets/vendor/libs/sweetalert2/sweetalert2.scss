@@ -123,6 +123,40 @@
       color: var(--#{$prefix}body-color);
     }
   }
+  .swal2-popup.swal2-toast {
+    width: auto;
+    max-width: min(380px, calc(100vw - 2rem));
+    padding: 0.65rem 1rem;
+    overflow: hidden;
+    background-color: var(--#{$prefix}modal-bg);
+    box-shadow: var(--#{$prefix}modal-box-shadow);
+    border: 1px solid var(--#{$prefix}border-color);
+    border-radius: $border-radius-lg;
+
+    .swal2-title {
+      font-size: $font-size-sm;
+      font-weight: $font-weight-semibold;
+      line-height: 1.4;
+      margin: 0;
+      padding: 0;
+      color: var(--#{$prefix}heading-color);
+    }
+
+    .swal2-html-container {
+      font-size: $font-size-xs;
+      margin: 0.15rem 0 0;
+      padding: 0;
+    }
+
+    .swal2-icon {
+      font-size: 0.72rem;
+      margin: 0 0.65rem 0 0;
+    }
+
+    .swal2-timer-progress-bar {
+      height: 0.2rem;
+    }
+  }
   .swal2-progress-steps[class] {
     .swal2-progress-step.swal2-active-progress-step,
     .swal2-progress-step-line,

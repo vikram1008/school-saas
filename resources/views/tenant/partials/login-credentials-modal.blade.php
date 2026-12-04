@@ -165,6 +165,40 @@
 @once
 @push('head')
 <style>
+    .swal2-container.swal2-top-end {
+        z-index: 1090;
+        padding: 1rem;
+    }
+    .swal2-container .swal2-popup.swal2-toast {
+        width: auto !important;
+        max-width: min(380px, calc(100vw - 2rem));
+        padding: 0.65rem 1rem !important;
+        overflow: hidden;
+        border-radius: 0.75rem !important;
+        background-color: var(--app-surface-bg, var(--bs-paper-bg, #ffffff)) !important;
+        border: 1px solid var(--app-border-subtle, rgba(67, 89, 113, 0.14)) !important;
+        box-shadow: var(--app-shadow-elevated, 0 10px 28px rgba(67, 89, 113, 0.16)) !important;
+        align-items: center;
+    }
+    .swal2-container .swal2-popup.swal2-toast.colored-toast.swal2-icon-success {
+        border-left: 3px solid var(--bs-success, #28c76f) !important;
+    }
+    .swal2-container .swal2-popup.swal2-toast .swal2-title {
+        font-size: 0.875rem !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: var(--bs-heading-color, var(--bs-body-color)) !important;
+    }
+    .swal2-container .swal2-popup.swal2-toast .swal2-icon {
+        font-size: 0.72rem !important;
+        margin: 0 0.65rem 0 0 !important;
+    }
+    .swal2-container .swal2-popup.swal2-toast .swal2-timer-progress-bar {
+        height: 3px;
+        background: rgba(var(--bs-success-rgb, 40, 199, 111), 0.65);
+    }
     #loginSlipPrintArea {
         display: none;
     }
