@@ -97,7 +97,7 @@
             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
                 <i class="ti tabler-refresh me-1"></i> Status
             </button>
-            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#loginCredentialsModal">
                 <i class="ti tabler-key me-1"></i> Login Credentials
             </button>
             @endif
@@ -305,70 +305,18 @@
                 </div>
             </div>
 
-            {{-- ═══════════════════════════════════════════════════ --}}
-            {{-- STUDENT PORTAL LOGIN INFORMATION CARD (REQUESTED)    --}}
-            {{-- ═══════════════════════════════════════════════════ --}}
-            <div class="card mb-4 border-0 shadow-xs" style="border-left: 4px solid #696cff !important;">
-                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
-                            <i class="ti tabler-lock-square-rounded"></i>
-                        </span>
-                        <h6 class="card-title mb-0 fw-semibold text-dark">Portal Login Info</h6>
-                    </div>
-                    @if($student->user)
-                        <span class="badge rounded-pill {{ $student->user->is_active ? 'bg-label-success' : 'bg-label-danger' }}">
-                            {{ $student->user->is_active ? 'Active' : 'Disabled' }}
-                        </span>
-                    @else
-                        <span class="badge bg-label-warning rounded-pill">Not Linked</span>
-                    @endif
-                </div>
-
-                <div class="card-body p-3">
-                    @if($student->user)
-                        <div class="p-3 mb-3 credential-box">
-                            <div class="mb-2">
-                                <span class="info-label d-block">Login Username / Email</span>
-                                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
-                                    <code class="text-primary fw-bold fs-6" id="studentLoginEmail">{{ $student->user->email }}</code>
-                                    <button type="button" class="btn btn-xs btn-icon btn-outline-secondary" onclick="navigator.clipboard.writeText('{{ $student->user->email }}'); alert('Email copied!');" title="Copy Email">
-                                        <i class="ti tabler-copy"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="mb-2">
-                                <span class="info-label d-block">Portal Role</span>
-                                <span class="badge bg-white text-dark border small">Student (Portal Access)</span>
-                            </div>
-                            <div>
-                                <span class="info-label d-block">Initial Default Password</span>
-                                <small class="text-muted d-block">
-                                    Admission number: <code class="text-dark">{{ $student->admission_number }}</code>
-                                </small>
-                            </div>
-                        </div>
-
-                        <div class="d-flex align-items-center justify-content-between gap-2">
-                            <button type="button" class="btn btn-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
-                                <i class="ti tabler-key me-1"></i> Reset Password
-                            </button>
-                        </div>
-                    @else
-                        <div class="alert alert-warning small mb-3">
-                            <i class="ti tabler-alert-triangle me-1"></i>
-                            No login account is currently linked to this student record.
-                        </div>
-                        <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="password" value="{{ $student->admission_number }}">
-                            <button type="submit" class="btn btn-primary btn-sm w-100">
-                                <i class="ti tabler-user-plus me-1"></i> Generate Login Account
-                            </button>
-                        </form>
-                    @endif
-                </div>
-            </div>
+            {{-- Portal Login Info Modal --}}
+            @include('tenant.partials.login-credentials-modal', [
+                'user' => $student->user,
+                'portalLabel' => 'Student (Portal Access)',
+                'personName' => $student->full_name,
+                'loginMobile' => null,
+                'defaultPasswordNote' => 'Admission number:',
+                'defaultPasswordValue' => $student->admission_number,
+                'canManage' => (bool) auth('tenant')->user()?->hasPermission('can_manage_students'),
+                'resetRoute' => route('tenant.students.reset-password', $student),
+                'resetDefaultInput' => $student->admission_number,
+            ])
 
             {{-- Linked Parent Portal Accounts --}}
             @if($student->parents && $student->parents->count() > 0)

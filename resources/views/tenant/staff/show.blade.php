@@ -144,6 +144,10 @@
                                 onclick="window.print()">
                             <i class="icon-base ti tabler-printer me-1"></i> Print
                         </button>
+                        <button type="button" class="btn btn-outline-primary"
+                                data-bs-toggle="modal" data-bs-target="#loginCredentialsModal">
+                            <i class="icon-base ti tabler-lock-square-rounded me-1"></i> Login Details
+                        </button>
                         @if(auth('tenant')->user()?->isSchoolAdmin())
                         <button type="button" class="btn btn-outline-warning"
                                 data-bs-toggle="modal" data-bs-target="#changeStatusModal">
@@ -601,5 +605,16 @@
     </div>
 </div>
 @endif
+
+{{-- Portal Login Info Modal --}}
+@include('tenant.partials.login-credentials-modal', [
+    'user' => $staff->user,
+    'portalLabel' => 'Staff Portal (' . ucfirst(str_replace('_', ' ', $staff->user?->role ?? 'staff')) . ')',
+    'personName' => $staff->full_name,
+    'loginMobile' => $staff->phone,
+    'defaultPasswordNote' => 'Employee Code:',
+    'defaultPasswordValue' => $staff->employee_code,
+    'canManage' => (bool) auth('tenant')->user()?->isSchoolAdmin(),
+])
 
 @endsection

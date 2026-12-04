@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\ParentProfile;
+use App\Models\StaffProfile;
 use App\Models\TenantUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +50,15 @@ class AuthController extends Controller
                     ->first();
                 if ($parent?->user_id) {
                     $user = TenantUser::find($parent->user_id);
+                }
+            }
+
+            if (! $user) {
+                $staff = StaffProfile::where('phone', $loginValue)
+                    ->orWhere('whatsapp', $loginValue)
+                    ->first();
+                if ($staff?->user_id) {
+                    $user = TenantUser::find($staff->user_id);
                 }
             }
         } else {

@@ -294,7 +294,7 @@ class StudentController extends Controller
 
             return redirect()
                 ->route('tenant.students.show', $student)
-                ->with('success', "Student \"{$student->full_name}\" admitted successfully! Login: {$user->email}");
+                ->with('success', "Student \"{$student->full_name}\" admitted! Login URL: ".route('tenant.login')." | Username: {$user->email} | Default Password: {$request->admission_number}");
 
         } catch (\Exception $e) {
             DB::rollBack();

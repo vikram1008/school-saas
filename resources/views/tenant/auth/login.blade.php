@@ -84,7 +84,7 @@
                      class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
                      id="email"
                      name="email"
-                     placeholder="e.g. 9812345678 or parent@example.com"
+                     placeholder="e.g. 9812345678 or user@example.com"
                      value="{{ old('email', old('login')) }}"
                      autofocus
                      required />

@@ -75,10 +75,15 @@
                         </li>
                     </ul>
 
-                    @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                     <hr>
 
                     <div class="d-flex flex-column gap-2">
+                        <button type="button" class="btn btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#loginCredentialsModal">
+                            <i class="icon-base ti tabler-lock-square-rounded me-1"></i> Login Details
+                        </button>
+                        @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                         <a href="{{ route('tenant.parents.edit', $parent) }}"
                            class="btn btn-primary">
                             <i class="icon-base ti tabler-edit me-1"></i> Edit
@@ -88,8 +93,8 @@
                                 data-bs-target="#resetPasswordModal">
                             <i class="icon-base ti tabler-key me-1"></i> Reset Password
                         </button>
+                        @endif
                     </div>
-                    @endif
                 </div>
             </div>
         </div>
@@ -273,5 +278,16 @@
         </div>
     </div>
 </div>
+
+{{-- Portal Login Info Modal --}}
+@include('tenant.partials.login-credentials-modal', [
+    'user' => $parent->user,
+    'portalLabel' => 'Parent Portal',
+    'personName' => $parent->full_name,
+    'loginMobile' => $parent->mobile ?? $parent->phone,
+    'defaultPasswordNote' => 'Student Admission No. (or on reset: ' . ($parent->mobile ?? $parent->phone ?? 'parent123') . ')',
+    'defaultPasswordValue' => $parent->students->first()?->admission_number,
+    'canManage' => (bool) auth('tenant')->user()?->hasPermission('can_manage_parents'),
+])
 
 @endsection
