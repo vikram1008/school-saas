@@ -12,7 +12,7 @@ use App\Http\Controllers\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Tenant\TranslateController;
 use Illuminate\Support\Facades\Route;
 
-foreach (array_reverse(config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'localhost'])) as $centralDomain) {
+foreach (config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'localhost']) as $centralDomain) {
     Route::domain($centralDomain)->group(function () {
         Route::get('/', [HomePage::class, 'index'])->name('home');
         Route::get('/components', [ComponentShowcaseController::class, 'index'])->name('components.showcase');
