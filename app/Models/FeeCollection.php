@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 class FeeCollection extends Model
 {
@@ -57,7 +56,7 @@ class FeeCollection extends Model
     // Generate unique receipt number (thread-safe)
     public static function generateReceiptNumber(): string
     {
-        return DB::transaction(function () {
+        return static::resolveConnection('tenant')->transaction(function () {
             $prefix = 'RCP-'.date('Ym').'-';
             $last = static::where('receipt_number', 'like', $prefix.'%')
                 ->lockForUpdate()

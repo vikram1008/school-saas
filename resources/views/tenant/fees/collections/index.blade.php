@@ -228,11 +228,20 @@
                                         {{ $collection->collection_date->format('d M Y') }}
                                     </td>
                                     <td class="text-center">
-                                        <a href="{{ route('tenant.fees.receipt', $collection) }}"
-                                           class="btn btn-sm btn-icon btn-outline-primary"
-                                           title="View Receipt" target="_blank">
-                                            <i class="icon-base ti tabler-receipt"></i>
-                                        </a>
+                                        <div class="d-inline-flex gap-1">
+                                            <a href="{{ route('tenant.fees.receipt', $collection) }}"
+                                               class="btn btn-sm btn-icon btn-outline-primary"
+                                               title="View Receipt" target="_blank">
+                                                <i class="icon-base ti tabler-receipt"></i>
+                                            </a>
+                                            @if(auth('tenant')->user()?->isSchoolAdmin())
+                                                <a href="{{ route('tenant.fees.collections.edit', $collection) }}"
+                                                   class="btn btn-sm btn-icon btn-outline-warning"
+                                                   title="Edit Fee Receipt">
+                                                    <i class="icon-base ti tabler-edit"></i>
+                                                </a>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

@@ -17,10 +17,12 @@ use App\Notifications\FeePaymentReceived;
 use App\Services\ActivityLogger;
 use App\Services\FeeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
 
 class FeeCollectionController extends Controller
@@ -98,21 +100,10 @@ class FeeCollectionController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_collect_fees');
 
+        $activeYear = AcademicYear::active();
+        [$feeHeads, $headDefaultAmounts, $headDefaultPeriods] = $this->buildFeeHeadDefaults(null, $activeYear);
         $student = null;
         $demands = collect();
-        $activeYear = AcademicYear::active();
-        $feeHeads = FeeHead::where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
-        $headDefaultAmounts = [];
-        $headDefaultPeriods = [];
-
-        foreach ($feeHeads as $head) {
-            $headDefaultPeriods[$head->id] = $head->frequency === 'one_time'
-                ? 'One Time'
-                : $this->feeService->getPeriodLabel($head->frequency, now());
-        }
 
         if ($request->filled('student_id')) {
             $student = StudentProfile::with(['class', 'section', 'familyDetail'])
@@ -125,24 +116,7 @@ class FeeCollectionController extends Controller
                 ->orderBy('due_date')
                 ->get();
 
-            if ($activeYear && $student->class_id) {
-                $structures = FeeStructure::where('academic_year_id', $activeYear->id)
-                    ->where('class_id', $student->class_id)
-                    ->where('is_active', true)
-                    ->pluck('amount', 'fee_head_id');
-
-                $overrides = StudentFeeOverride::where('student_profile_id', $student->id)
-                    ->where('academic_year_id', $activeYear->id)
-                    ->pluck('amount', 'fee_head_id');
-
-                foreach ($feeHeads as $head) {
-                    if ($overrides->has($head->id)) {
-                        $headDefaultAmounts[$head->id] = (float) $overrides->get($head->id);
-                    } elseif ($structures->has($head->id)) {
-                        $headDefaultAmounts[$head->id] = (float) $structures->get($head->id);
-                    }
-                }
-            }
+            [$feeHeads, $headDefaultAmounts, $headDefaultPeriods] = $this->buildFeeHeadDefaults($student, $activeYear);
         }
 
         $classes = $activeYear
@@ -166,56 +140,7 @@ class FeeCollectionController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_collect_fees');
 
-        $validated = $request->validate([
-            'student_id' => ['required', Rule::exists(StudentProfile::class, 'id')],
-            'payment_mode' => ['required', 'in:cash,upi,bank_transfer,cheque,dd,online'],
-            'collection_date' => ['required', 'date'],
-            'demand_ids' => ['nullable', 'array'],
-            'demand_ids.*' => [Rule::exists(FeeDemand::class, 'id')],
-            'amounts' => ['nullable', 'array'],
-            'amounts.*' => ['nullable', 'numeric', 'min:0.01'],
-            'extra_items' => ['nullable', 'array'],
-            'extra_items.*.fee_head_id' => ['nullable', Rule::exists(FeeHead::class, 'id')],
-            'extra_items.*.item_name' => ['nullable', 'string', 'max:120'],
-            'extra_items.*.period_label' => ['nullable', 'string', 'max:80'],
-            'extra_items.*.amount' => ['nullable', 'numeric', 'min:0.01'],
-        ]);
-
-        $demandIds = array_values(array_filter($validated['demand_ids'] ?? []));
-        $amounts = $validated['amounts'] ?? [];
-        $extraItems = $validated['extra_items'] ?? [];
-
-        $hasPositiveDemand = false;
-        foreach ($demandIds as $index => $demandId) {
-            $amt = (float) ($amounts[$demandId] ?? $amounts[(string) $demandId] ?? $amounts[$index] ?? 0);
-            if ($amt > 0) {
-                $hasPositiveDemand = true;
-                break;
-            }
-        }
-
-        $hasPositiveExtra = false;
-        foreach ($extraItems as $rowIndex => $row) {
-            $amt = (float) ($row['amount'] ?? 0);
-            $hasHead = ! empty($row['fee_head_id']);
-            $hasName = trim((string) ($row['item_name'] ?? '')) !== '';
-
-            if ($amt > 0 && ! $hasHead && ! $hasName) {
-                return back()
-                    ->withInput()
-                    ->withErrors(["extra_items.{$rowIndex}.item_name" => 'Please select a fee head or enter a fee name for every item with an amount.']);
-            }
-
-            if ($amt > 0 && ($hasHead || $hasName)) {
-                $hasPositiveExtra = true;
-            }
-        }
-
-        if (! $hasPositiveDemand && ! $hasPositiveExtra) {
-            return back()
-                ->withInput()
-                ->withErrors(['items' => 'Please select at least one pending demand or add at least one fee item.']);
-        }
+        [$validated, $demandIds, $amounts, $extraItems] = $this->validatePaymentPayload($request);
 
         $student = StudentProfile::findOrFail($validated['student_id']);
 
@@ -265,6 +190,223 @@ class FeeCollectionController extends Controller
         return redirect()
             ->route('tenant.fees.receipt', $collection)
             ->with('success', "Payment collected. Receipt: {$collection->receipt_number}");
+    }
+
+    /**
+     * Edit an existing fee collection / receipt (school admin only).
+     */
+    public function edit(FeeCollection $feeCollection)
+    {
+        $this->requireAdmin();
+
+        $feeCollection->load([
+            'student.class',
+            'student.section',
+            'student.familyDetail',
+            'items.demand.feeHead',
+            'items.feeHead',
+            'collectedBy',
+        ]);
+
+        $student = $feeCollection->student;
+        $activeYear = AcademicYear::active();
+        [$feeHeads, $headDefaultAmounts, $headDefaultPeriods] = $this->buildFeeHeadDefaults($student, $activeYear);
+
+        $existingDemandItems = $feeCollection->items
+            ->whereNotNull('fee_demand_id')
+            ->keyBy('fee_demand_id');
+
+        $demands = FeeDemand::with('feeHead')
+            ->where('student_profile_id', $student->id)
+            ->where(function ($q) use ($existingDemandItems, $activeYear): void {
+                $q->where(function ($pending) use ($activeYear): void {
+                    $pending->when($activeYear, fn ($ay) => $ay->where('academic_year_id', $activeYear->id))
+                        ->whereIn('status', ['pending', 'partial', 'overdue']);
+                });
+
+                if ($existingDemandItems->isNotEmpty()) {
+                    $q->orWhereIn('id', $existingDemandItems->keys()->all());
+                }
+            })
+            ->orderBy('due_date')
+            ->get();
+
+        $existingExtraItems = $feeCollection->items
+            ->whereNull('fee_demand_id')
+            ->map(fn ($item) => [
+                'fee_head_id' => $item->fee_head_id,
+                'item_name' => $item->fee_head_id ? '' : ($item->item_name ?? ''),
+                'period_label' => $item->period_label ?? '',
+                'amount' => number_format((float) $item->amount_paid, 2, '.', ''),
+            ])
+            ->values()
+            ->all();
+
+        return view('tenant.fees.collections.edit', compact(
+            'feeCollection',
+            'student',
+            'demands',
+            'existingDemandItems',
+            'existingExtraItems',
+            'activeYear',
+            'feeHeads',
+            'headDefaultAmounts',
+            'headDefaultPeriods'
+        ));
+    }
+
+    /**
+     * Update an existing fee collection / receipt (school admin only).
+     */
+    public function update(Request $request, FeeCollection $feeCollection)
+    {
+        $this->requireAdmin();
+
+        $feeCollection->load(['student', 'items']);
+        $previousTotal = (float) $feeCollection->total_amount;
+        $previousMode = $feeCollection->payment_mode;
+        $previousDate = $feeCollection->collection_date?->toDateString();
+
+        [$validated, $demandIds, $amounts, $extraItems] = $this->validatePaymentPayload($request, requireStudentId: false);
+
+        $updated = $this->feeService->updateCollection(
+            collection: $feeCollection,
+            demandIds: $demandIds,
+            amounts: $amounts,
+            paymentMode: $validated['payment_mode'],
+            collectionDate: $validated['collection_date'],
+            reference: $request->payment_reference,
+            notes: $request->notes,
+            extraItems: $extraItems,
+        );
+
+        ActivityLogger::log(
+            action: 'fee_updated',
+            description: "Fee receipt {$updated->receipt_number} for {$updated->student->full_name} updated by admin (₹".number_format($previousTotal, 2).' → ₹'.number_format($updated->total_amount, 2).')',
+            subject: $updated,
+            properties: [
+                'receipt_number' => $updated->receipt_number,
+                'student_name' => $updated->student->full_name,
+                'old_total' => $previousTotal,
+                'new_total' => (float) $updated->total_amount,
+                'old_payment_mode' => $previousMode,
+                'new_payment_mode' => $updated->payment_mode,
+                'old_collection_date' => $previousDate,
+                'new_collection_date' => $updated->collection_date?->toDateString(),
+            ]
+        );
+
+        return redirect()
+            ->route('tenant.fees.collections.ledger', ['student_id' => $updated->student_profile_id])
+            ->with('success', "Receipt {$updated->receipt_number} updated successfully.");
+    }
+
+    /**
+     * Build active fee heads and student/class default amounts for collection forms.
+     *
+     * @return array{0: Collection<int, FeeHead>, 1: array<int, float>, 2: array<int, string>}
+     */
+    protected function buildFeeHeadDefaults(?StudentProfile $student, ?AcademicYear $activeYear): array
+    {
+        $feeHeads = FeeHead::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $headDefaultAmounts = [];
+        $headDefaultPeriods = [];
+
+        foreach ($feeHeads as $head) {
+            $headDefaultPeriods[$head->id] = $head->frequency === 'one_time'
+                ? 'One Time'
+                : $this->feeService->getPeriodLabel($head->frequency, now());
+        }
+
+        if ($student && $activeYear && $student->class_id) {
+            $structures = FeeStructure::where('academic_year_id', $activeYear->id)
+                ->where('class_id', $student->class_id)
+                ->where('is_active', true)
+                ->pluck('amount', 'fee_head_id');
+
+            $overrides = StudentFeeOverride::where('student_profile_id', $student->id)
+                ->where('academic_year_id', $activeYear->id)
+                ->pluck('amount', 'fee_head_id');
+
+            foreach ($feeHeads as $head) {
+                if ($overrides->has($head->id)) {
+                    $headDefaultAmounts[$head->id] = (float) $overrides->get($head->id);
+                } elseif ($structures->has($head->id)) {
+                    $headDefaultAmounts[$head->id] = (float) $structures->get($head->id);
+                }
+            }
+        }
+
+        return [$feeHeads, $headDefaultAmounts, $headDefaultPeriods];
+    }
+
+    /**
+     * Validate payment submission payload shared across create and edit flows.
+     *
+     * @return array{0: array<string, mixed>, 1: array<int, int|string>, 2: array<int|string, mixed>, 3: array<int, array<string, mixed>>}
+     */
+    protected function validatePaymentPayload(Request $request, bool $requireStudentId = true): array
+    {
+        $rules = [
+            'payment_mode' => ['required', 'in:cash,upi,bank_transfer,cheque,dd,online'],
+            'collection_date' => ['required', 'date'],
+            'demand_ids' => ['nullable', 'array'],
+            'demand_ids.*' => [Rule::exists(FeeDemand::class, 'id')],
+            'amounts' => ['nullable', 'array'],
+            'amounts.*' => ['nullable', 'numeric', 'min:0.01'],
+            'extra_items' => ['nullable', 'array'],
+            'extra_items.*.fee_head_id' => ['nullable', Rule::exists(FeeHead::class, 'id')],
+            'extra_items.*.item_name' => ['nullable', 'string', 'max:120'],
+            'extra_items.*.period_label' => ['nullable', 'string', 'max:80'],
+            'extra_items.*.amount' => ['nullable', 'numeric', 'min:0.01'],
+        ];
+
+        if ($requireStudentId) {
+            $rules['student_id'] = ['required', Rule::exists(StudentProfile::class, 'id')];
+        }
+
+        $validated = $request->validate($rules);
+
+        $demandIds = array_values(array_filter($validated['demand_ids'] ?? []));
+        $amounts = $validated['amounts'] ?? [];
+        $extraItems = $validated['extra_items'] ?? [];
+
+        $hasPositiveDemand = false;
+        foreach ($demandIds as $index => $demandId) {
+            $amt = (float) ($amounts[$demandId] ?? $amounts[(string) $demandId] ?? $amounts[$index] ?? 0);
+            if ($amt > 0) {
+                $hasPositiveDemand = true;
+                break;
+            }
+        }
+
+        $hasPositiveExtra = false;
+        foreach ($extraItems as $rowIndex => $row) {
+            $amt = (float) ($row['amount'] ?? 0);
+            $hasHead = ! empty($row['fee_head_id']);
+            $hasName = trim((string) ($row['item_name'] ?? '')) !== '';
+
+            if ($amt > 0 && ! $hasHead && ! $hasName) {
+                throw ValidationException::withMessages([
+                    "extra_items.{$rowIndex}.item_name" => 'Please select a fee head or enter a fee name for every item with an amount.',
+                ]);
+            }
+
+            if ($amt > 0 && ($hasHead || $hasName)) {
+                $hasPositiveExtra = true;
+            }
+        }
+
+        if (! $hasPositiveDemand && ! $hasPositiveExtra) {
+            throw ValidationException::withMessages([
+                'items' => 'Please select at least one pending demand or add at least one fee item.',
+            ]);
+        }
+
+        return [$validated, $demandIds, $amounts, $extraItems];
     }
 
     // Receipt view

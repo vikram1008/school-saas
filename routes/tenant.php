@@ -446,6 +446,14 @@ Route::middleware([
                 ->middleware('module:activity_logs')
                 ->name('tenant.activity-logs.index');
 
+            // Admin-Only Fee Receipt / Collection Editing
+            Route::prefix('fees')->name('tenant.fees.')->middleware('module:fees')->group(function () {
+                Route::get('/collections/{feeCollection}/edit', [FeeCollectionController::class, 'edit'])
+                    ->name('collections.edit');
+                Route::put('/collections/{feeCollection}', [FeeCollectionController::class, 'update'])
+                    ->name('collections.update');
+            });
+
             Route::get('/enquiries', [ContactEnquiryController::class, 'index'])
                 ->name('tenant.enquiries.index');
             Route::put('/enquiries/{enquiry}', [ContactEnquiryController::class, 'update'])

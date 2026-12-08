@@ -1373,9 +1373,16 @@
                                                         </td>
                                                         <td class="text-end fw-semibold text-success">₹{{ number_format($col->total_amount, 2) }}</td>
                                                         <td class="text-center">
-                                                            <a href="{{ route('tenant.fees.receipt', $col) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="Print Receipt">
-                                                                <i class="ti tabler-printer"></i>
-                                                            </a>
+                                                            <div class="d-inline-flex gap-1">
+                                                                <a href="{{ route('tenant.fees.receipt', $col) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="Print Receipt">
+                                                                    <i class="ti tabler-printer"></i>
+                                                                </a>
+                                                                @if(auth('tenant')->user()?->isSchoolAdmin())
+                                                                    <a href="{{ route('tenant.fees.collections.edit', $col) }}" class="btn btn-xs btn-outline-warning" title="Edit Fee Receipt">
+                                                                        <i class="ti tabler-edit"></i>
+                                                                    </a>
+                                                                @endif
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 @endforeach

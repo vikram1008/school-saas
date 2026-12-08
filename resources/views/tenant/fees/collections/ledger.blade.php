@@ -265,11 +265,21 @@
                                     <p class="fw-bold text-success mb-1">
                                         ₹{{ number_format($collection->total_amount) }}
                                     </p>
-                                    <a href="{{ route('tenant.fees.receipt', $collection) }}"
-                                       target="_blank"
-                                       class="btn btn-xs btn-outline-primary">
-                                        <i class="icon-base ti tabler-receipt"></i>
-                                    </a>
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="{{ route('tenant.fees.receipt', $collection) }}"
+                                           target="_blank"
+                                           class="btn btn-xs btn-outline-primary"
+                                           title="View Receipt">
+                                            <i class="icon-base ti tabler-receipt"></i>
+                                        </a>
+                                        @if(auth('tenant')->user()?->isSchoolAdmin())
+                                            <a href="{{ route('tenant.fees.collections.edit', $collection) }}"
+                                               class="btn btn-xs btn-outline-warning"
+                                               title="Edit Fee Receipt">
+                                                <i class="icon-base ti tabler-edit"></i>
+                                            </a>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </div>
