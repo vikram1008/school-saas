@@ -541,14 +541,18 @@ test('parent can view and print linked child timetable across domain and path ro
         ->get("http://{$domain}/parent-portal/timetable/{$student->id}")
         ->assertSuccessful()
         ->assertSee('Class Timetable & Weekly Schedule', false)
+        ->assertSee('Daily View')
+        ->assertSee('Full Week Grid')
         ->assertSee('Mathematics')
         ->assertSee('गणित')
         ->assertSee('Priya Nair')
         ->assertSee('Room 204')
+        ->assertSee('45 min')
         ->assertSee('Lunch Break')
-        ->assertSee('Full Week Grid')
+        ->assertSee('30 min break')
         ->assertSee('Print Timetable')
-        ->assertDontSee('General Science');
+        ->assertDontSee('General Science')
+        ->assertDontSee('——— Lunch Break ———');
 
     $this->actingAs($parentUser, 'tenant')
         ->get("/school/{$tenant->id}/parent-portal/timetable/{$student->id}")
