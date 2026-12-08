@@ -428,7 +428,13 @@ test('transfer certificate and timetable print views use the unified fixed-forma
     assertFixedPrintDocument($ttHtml, 'landscape');
     expect($ttHtml)
         ->toContain('TIME TABLE')
+        ->toContain('tt-simple-header')
+        ->toContain('tt-simple-footer')
+        ->toContain('break-inside: auto !important;')
+        ->toContain('overflow: visible !important;')
         ->toContain('Period 1')
         ->toContain('Science')
-        ->toContain('Room: 104');
+        ->toContain('Room: 104')
+        ->not->toContain('class="doc-header"')
+        ->not->toContain('class="doc-summary-strip');
 });

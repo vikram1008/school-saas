@@ -379,8 +379,6 @@
             border: 1px solid #e2e8f0;
             border-radius: 10px;
             overflow: hidden;
-            break-inside: avoid;
-            page-break-inside: avoid;
         }
 
         .doc-table {
@@ -563,6 +561,22 @@
                 border: 1px solid #cbd5e1 !important;
                 border-radius: 10px !important;
                 box-shadow: none !important;
+                overflow: visible !important;
+            }
+
+            .doc-table-wrap {
+                overflow: visible !important;
+                break-inside: auto !important;
+                page-break-inside: auto !important;
+            }
+
+            .doc-table thead {
+                display: table-header-group;
+            }
+
+            .doc-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
 
             .print-sheet,
