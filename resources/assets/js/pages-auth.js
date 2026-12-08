@@ -9,6 +9,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Form validation for Add new record
     if (formAuthentication && typeof FormValidation !== 'undefined') {
+      const isTenantLogin = Boolean(formAuthentication.querySelector('[name="login"]'));
+      const passwordValidators = {
+        notEmpty: {
+          message: 'Please enter your password'
+        }
+      };
+
+      if (!isTenantLogin) {
+        passwordValidators.stringLength = {
+          min: 6,
+          message: 'Password must be more than 6 characters'
+        };
+      }
+
       FormValidation.formValidation(formAuthentication, {
         fields: {
           username: {
@@ -19,6 +33,21 @@ document.addEventListener('DOMContentLoaded', function () {
               stringLength: {
                 min: 6,
                 message: 'Username must be more than 6 characters'
+              }
+            }
+          },
+          login: {
+            validators: {
+              notEmpty: {
+                message: 'Please enter your email or 10-digit mobile number'
+              },
+              callback: {
+                message: 'Please enter a valid email address or 10-digit mobile number',
+                callback: input => {
+                  const val = (input.value || '').trim();
+                  if (!val) return true;
+                  return /^[0-9]{10}$/.test(val) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+                }
               }
             }
           },
@@ -44,15 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
           },
           password: {
-            validators: {
-              notEmpty: {
-                message: 'Please enter your password'
-              },
-              stringLength: {
-                min: 6,
-                message: 'Password must be more than 6 characters'
-              }
-            }
+            validators: passwordValidators
           },
           'confirm-password': {
             validators: {

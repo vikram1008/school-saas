@@ -131,7 +131,7 @@ test('staff can login with 10-digit phone number', function () {
 
     $session = app('session.store');
     $request = Request::create('/login', 'POST', [
-        'email' => '9876543210',
+        'login' => '9876543210',
         'password' => 'EMP001',
     ]);
     $request->setLaravelSession($session);

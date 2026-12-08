@@ -79,13 +79,13 @@
 
             {{-- Email or Mobile Number --}}
             <div class="mb-6 form-control-validation">
-              <label for="email" class="form-label">Email or Mobile Number / ईमेल या मोबाइल</label>
+              <label for="login" class="form-label">Email or Mobile Number / ईमेल या मोबाइल</label>
               <input type="text"
                      class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
-                     id="email"
-                     name="email"
+                     id="login"
+                     name="login"
                      placeholder="e.g. 9812345678 or user@example.com"
-                     value="{{ old('email', old('login')) }}"
+                     value="{{ old('login', old('email')) }}"
                      autofocus
                      required />
               @error('email')
