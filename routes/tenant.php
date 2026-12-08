@@ -555,6 +555,15 @@ Route::middleware([
                 Route::get('/results/{studentId}/print', [ParentPortalController::class, 'printChildReportCard'])
                     ->name('print-report-card');
             });
+            Route::middleware('module:timetable')->group(function () {
+                Route::get('/timetable/{studentId}', [ParentPortalController::class, 'childTimetable'])
+                    ->name('timetable');
+                Route::get('/timetable/{studentId}/print', [ParentPortalController::class, 'printChildTimetable'])
+                    ->name('print-timetable');
+            });
+            Route::get('/library/{studentId}', [ParentPortalController::class, 'childLibrary'])
+                ->middleware('module:library')
+                ->name('library');
         });
 
         // Student Portal (students only)

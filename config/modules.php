@@ -65,7 +65,7 @@ return [
         ],
         'timetable' => [
             'label' => 'Timetable Management',
-            'description' => 'Class period slots, teacher timetables, printable schedules, and student timetable views.',
+            'description' => 'Class period slots, teacher timetables, printable schedules, and student/parent timetable views.',
             'icon' => 'tabler-calendar-time',
             'color' => 'primary',
             'category' => 'Academics',
@@ -73,7 +73,7 @@ return [
         ],
         'library' => [
             'label' => 'Library Management',
-            'description' => 'Book catalogue, library memberships, book issue/return circulation, fines, and student issued books.',
+            'description' => 'Book catalogue, library memberships, book issue/return circulation, fines, and student/parent issued book views.',
             'icon' => 'tabler-books',
             'color' => 'info',
             'category' => 'Operations',

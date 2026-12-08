@@ -220,9 +220,46 @@ test('disabling school module suppresses staff permission while preserving saved
     expect($librarian->hasPermission('can_manage_library'))->toBeTrue();
 });
 
+test('disabling timetable or library module blocks parent portal timetable/library routes and hides dashboard cards', function () {
+    $tenant = createTenantWithDomain([
+        'timetable' => false,
+        'library' => false,
+    ]);
+
+    $parentUser = createTenantUser('parent', 'parent-mod');
+    $parent = ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Kiran',
+        'last_name' => 'Desai',
+    ]);
+
+    $studentUser = createTenantUser('student', 'student-mod');
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-MOD-01',
+        'first_name' => 'Riya',
+        'last_name' => 'Desai',
+        'status' => 'active',
+    ]);
+    $parent->students()->attach($student->id);
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("/school/{$tenant->id}/parent-portal/timetable/{$student->id}")
+        ->assertForbidden();
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("/school/{$tenant->id}/parent-portal/timetable/{$student->id}/print")
+        ->assertForbidden();
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("/school/{$tenant->id}/parent-portal/library/{$student->id}")
+        ->assertForbidden();
+});
+
 test('disabled modules are hidden from school admin, student, and parent dashboards and sidebars', function () {
     $tenant = createTenantWithDomain([
         'library' => false,
+        'timetable' => false,
         'fees' => false,
         'notices' => false,
         'leave' => false,
@@ -288,5 +325,7 @@ test('disabled modules are hidden from school admin, student, and parent dashboa
     expect($parentHtml)
         ->not->toContain('Fee Status')
         ->not->toContain('Apply for Leave')
-        ->not->toContain('Notices / सूचनाएं');
+        ->not->toContain('Notices / सूचनाएं')
+        ->not->toContain('View Weekly Timetable')
+        ->not->toContain('View Issued Books');
 });

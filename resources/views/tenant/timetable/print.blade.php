@@ -42,7 +42,16 @@
         <span>Print Timetable</span>
     </button>
     <div class="print-toolbar-end">
-        @if(auth('tenant')->user()?->hasPermission('can_manage_timetable'))
+        @if(auth('tenant')->user()?->isParent() && isset($student))
+            <a href="{{ route('tenant.parent-portal.timetable', $student->id) }}"
+               class="print-btn print-btn-outline">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Timetable</span>
+            </a>
+        @elseif(auth('tenant')->user()?->hasPermission('can_manage_timetable'))
             <a href="{{ route('tenant.timetable.index', array_filter(['class_id' => $class?->id, 'section_id' => $section?->id])) }}"
                class="print-btn print-btn-outline">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -53,9 +62,11 @@
             </a>
         @endif
         @php
-            $ttFallbackUrl = auth('tenant')->user()?->hasPermission('can_manage_timetable')
-                ? route('tenant.timetable.index', array_filter(['class_id' => $class?->id, 'section_id' => $section?->id]))
-                : route('tenant.dashboard');
+            $ttFallbackUrl = auth('tenant')->user()?->isParent() && isset($student)
+                ? route('tenant.parent-portal.timetable', $student->id)
+                : (auth('tenant')->user()?->hasPermission('can_manage_timetable')
+                    ? route('tenant.timetable.index', array_filter(['class_id' => $class?->id, 'section_id' => $section?->id]))
+                    : route('tenant.dashboard'));
         @endphp
         <button type="button" onclick="closePrintView(@js($ttFallbackUrl))" class="print-btn print-btn-light">
             Close

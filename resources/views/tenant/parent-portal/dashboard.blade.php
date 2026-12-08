@@ -152,6 +152,18 @@
                             <i class="icon-base ti tabler-certificate me-1"></i> Results
                         </a>
                         @endif
+                        @if(Helper::hasModule('timetable'))
+                        <a href="{{ route('tenant.parent-portal.timetable', $student->id) }}"
+                           class="btn btn-sm btn-label-warning rounded-pill">
+                            <i class="icon-base ti tabler-clock-hour-4 me-1"></i> Timetable
+                        </a>
+                        @endif
+                        @if(Helper::hasModule('library'))
+                        <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
+                           class="btn btn-sm btn-label-secondary rounded-pill">
+                            <i class="icon-base ti tabler-books me-1"></i> Library
+                        </a>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -314,6 +326,116 @@
                     </div>
                     @endif
 
+                </div>
+                @endif
+
+                {{-- Today's Timetable & Library Books Summary Row --}}
+                @if(Helper::hasModule('timetable', 'library'))
+                @php
+                    $todayPeriods = $data['today_periods'] ?? collect();
+                    $hasTimetable = $data['has_timetable'] ?? false;
+                    $activeBooks = $data['active_books'] ?? collect();
+                    $overdueBooksCount = $data['overdue_books_count'] ?? 0;
+                @endphp
+                <div class="row g-3 mb-3">
+                    @if(Helper::hasModule('timetable'))
+                    <div class="{{ Helper::hasModule('library') ? 'col-lg-6' : 'col-12' }}">
+                        <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted fw-semibold small text-uppercase">
+                                        Today's Schedule / आज की कक्षाएं ({{ now()->format('D') }})
+                                    </span>
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle bg-label-warning">
+                                            <i class="icon-base ti tabler-clock-hour-4 fs-5"></i>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                @if($todayPeriods->isNotEmpty())
+                                    <div class="d-flex flex-wrap gap-1 mb-2">
+                                        @foreach($todayPeriods->take(4) as $periodRow)
+                                            <span class="badge bg-label-primary rounded-pill fw-normal">
+                                                {{ $periodRow['entry']->subject_name }}
+                                            </span>
+                                        @endforeach
+                                        @if($todayPeriods->count() > 4)
+                                            <span class="badge bg-label-secondary rounded-pill fw-normal">
+                                                +{{ $todayPeriods->count() - 4 }} more
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-muted small mb-0">
+                                        <strong>{{ $todayPeriods->count() }}</strong> {{ Str::plural('class', $todayPeriods->count()) }} scheduled today
+                                    </p>
+                                @elseif($hasTimetable)
+                                    <p class="text-muted small mb-0">
+                                        No classes scheduled for today ({{ now()->format('l') }}).
+                                    </p>
+                                @else
+                                    <p class="text-muted small mb-0">
+                                        Class timetable has not been published yet.
+                                    </p>
+                                @endif
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top">
+                                <a href="{{ route('tenant.parent-portal.timetable', $student->id) }}"
+                                   class="btn btn-sm btn-outline-warning w-100 rounded-pill">
+                                    <i class="icon-base ti tabler-calendar-time me-1"></i> View Weekly Timetable
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+
+                    @if(Helper::hasModule('library'))
+                    <div class="{{ Helper::hasModule('timetable') ? 'col-lg-6' : 'col-12' }}">
+                        <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="text-muted fw-semibold small text-uppercase">
+                                        Library Books / पुस्तकालय पुस्तकें
+                                    </span>
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle {{ $overdueBooksCount > 0 ? 'bg-label-danger' : 'bg-label-info' }}">
+                                            <i class="icon-base ti tabler-books fs-5"></i>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-baseline gap-2 mb-2">
+                                    <h4 class="fw-bold mb-0 text-heading">{{ $activeBooks->count() }}</h4>
+                                    <span class="text-muted small">{{ Str::plural('book', $activeBooks->count()) }} issued</span>
+                                    @if($overdueBooksCount > 0)
+                                        <span class="badge bg-label-danger rounded-pill small">
+                                            {{ $overdueBooksCount }} Overdue
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if($activeBooks->isNotEmpty())
+                                    <p class="text-muted small mb-0 text-truncate">
+                                        Next due: <strong class="text-heading">{{ $activeBooks->first()->book?->title }}</strong>
+                                        ({{ $activeBooks->first()->due_date?->format('d M Y') }})
+                                    </p>
+                                @else
+                                    <p class="text-muted small mb-0">
+                                        No library books currently checked out.
+                                    </p>
+                                @endif
+                            </div>
+
+                            <div class="mt-3 pt-2 border-top">
+                                <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
+                                   class="btn btn-sm btn-outline-secondary w-100 rounded-pill">
+                                    <i class="icon-base ti tabler-book-2 me-1"></i> View Issued Books & History
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
                 </div>
                 @endif
 

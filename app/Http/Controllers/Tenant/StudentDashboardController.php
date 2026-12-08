@@ -17,13 +17,22 @@ use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
 use App\Services\ResultService;
+use App\Services\TimetableService;
 use Illuminate\Http\Request;
 
 class StudentDashboardController extends Controller
 {
     use TenantAuthorization;
 
-    public function __construct(protected ResultService $resultService) {}
+    public function __construct(
+        protected ResultService $resultService,
+        protected ?TimetableService $timetableService = null
+    ) {}
+
+    private function timetableService(): TimetableService
+    {
+        return $this->timetableService ??= app(TimetableService::class);
+    }
 
     private function getStudentProfile(): ?StudentProfile
     {
@@ -259,42 +268,8 @@ class StudentDashboardController extends Controller
         }
 
         $activeYear = AcademicYear::active();
-        $entries = collect();
-
-        if ($student->class_id) {
-            $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
-                ->where('class_id', $student->class_id)
-                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
-                ->where('is_active', true)
-                ->orderBy('period_number')
-                ->get()
-                ->keyBy('period_number');
-
-            $rawEntries = TimetableEntry::where('class_id', $student->class_id)
-                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
-                ->where('academic_year_id', $activeYear?->id)
-                ->with('teacher')
-                ->get();
-
-            $dayMap = [
-                1 => 'monday',
-                2 => 'tuesday',
-                3 => 'wednesday',
-                4 => 'thursday',
-                5 => 'friday',
-                6 => 'saturday',
-            ];
-
-            foreach ($rawEntries as $entry) {
-                $entry->slot = $slots->get($entry->period_number);
-                $d = is_numeric($entry->day_of_week)
-                    ? ($dayMap[(int) $entry->day_of_week] ?? 'other')
-                    : strtolower($entry->day_of_week);
-                $entry->normalized_day = $d;
-            }
-
-            $entries = $rawEntries->groupBy('normalized_day');
-        }
+        $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+        $entries = $schedule['entries_by_slug'];
 
         return view('tenant.students.timetable', compact('student', 'entries', 'activeYear'));
     }

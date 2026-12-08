@@ -781,7 +781,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @php
               $__parentProfile = auth('tenant')->user()?->parentProfile;
               $__children = $__parentProfile?->students ?? collect();
-              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results');
+              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'library');
             @endphp
 
             <li class="menu-header small text-uppercase mt-2">
@@ -848,6 +848,24 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 </a>
               </li>
               @endif
+
+              @if(Helper::hasModule('timetable'))
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.timetable', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-clock-hour-4"></i>
+                  <div>Timetable / समय-सारणी</div>
+                </a>
+              </li>
+              @endif
+
+              @if(Helper::hasModule('library'))
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.library', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-books"></i>
+                  <div>Library Books / पुस्तकालय</div>
+                </a>
+              </li>
+              @endif
             @elseif($__parentChildModules && $__children->count() > 1)
               <li class="menu-header small text-uppercase mt-3">
                 <span class="menu-header-text">Children / बच्चे</span>
@@ -857,7 +875,9 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 @php
                   $isChildActive = (request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__child->id)
-                    || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id);
+                    || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id);
                 @endphp
                 <li class="menu-item {{ $isChildActive ? 'active open' : '' }}">
                   <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -883,6 +903,20 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     <li class="menu-item {{ request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
                       <a href="{{ route('tenant.parent-portal.results', $__child->id) }}" class="menu-link">
                         <div>Exam Results / परिणाम</div>
+                      </a>
+                    </li>
+                    @endif
+                    @if(Helper::hasModule('timetable'))
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.timetable', $__child->id) }}" class="menu-link">
+                        <div>Timetable / समय-सारणी</div>
+                      </a>
+                    </li>
+                    @endif
+                    @if(Helper::hasModule('library'))
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.library', $__child->id) }}" class="menu-link">
+                        <div>Library Books / पुस्तकालय</div>
                       </a>
                     </li>
                     @endif

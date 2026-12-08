@@ -4,27 +4,57 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\BookIssue;
 use App\Models\Exam;
 use App\Models\FeeCollection;
 use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\LibraryMember;
 use App\Models\Notice;
 use App\Models\ParentProfile;
 use App\Models\StudentAttendance;
+use App\Models\StudentProfile;
 use App\Services\ResultService;
+use App\Services\TimetableService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class ParentPortalController extends Controller
 {
-    public function __construct(protected ResultService $resultService) {}
+    public function __construct(
+        protected ResultService $resultService,
+        protected ?TimetableService $timetableService = null
+    ) {}
+
+    private function timetableService(): TimetableService
+    {
+        return $this->timetableService ??= app(TimetableService::class);
+    }
 
     private function getParentProfile(): ?ParentProfile
     {
         return ParentProfile::where('user_id', Auth::guard('tenant')->id())
             ->with(['students.class', 'students.section', 'students.familyDetail'])
             ->first();
+    }
+
+    /**
+     * Resolve and authorize a linked child belonging to the authenticated parent.
+     *
+     * @return array{0: ParentProfile, 1: StudentProfile}
+     */
+    private function resolveAuthorizedChild(int $studentId): array
+    {
+        $parent = $this->getParentProfile();
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $parent || ! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        return [$parent, $student];
     }
 
     public function dashboard()
@@ -38,8 +68,21 @@ class ParentPortalController extends Controller
         $activeYear = AcademicYear::active();
         $school = tenant();
 
+        $libraryIssuesByStudent = collect();
+        if ((! $school || $school->hasModule('library')) && $students->isNotEmpty()) {
+            $libraryIssuesByStudent = BookIssue::with(['book', 'member'])
+                ->whereHas('member', function ($q) use ($students) {
+                    $q->where('member_type', 'student')
+                        ->whereIn('profile_id', $students->pluck('id'));
+                })
+                ->whereIn('status', ['issued', 'overdue'])
+                ->orderBy('due_date')
+                ->get()
+                ->groupBy(fn (BookIssue $issue): ?int => $issue->member?->profile_id);
+        }
+
         // Per-student summary
-        $studentData = $students->map(function ($student) use ($activeYear, $school) {
+        $studentData = $students->map(function ($student) use ($activeYear, $school, $libraryIssuesByStudent) {
             // Attendance this month
             $attended = 0;
             $totalDays = 0;
@@ -92,6 +135,19 @@ class ParentPortalController extends Controller
                 }
             }
 
+            $todayPeriods = collect();
+            $hasTimetable = false;
+            if (! $school || $school->hasModule('timetable')) {
+                $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+                $hasTimetable = $schedule['has_timetable'];
+                $todayPeriods = $schedule['today_schedule']
+                    ->filter(fn (array $row): bool => ! $row['is_break'] && $row['entry'] !== null)
+                    ->values();
+            }
+
+            $activeBooks = $libraryIssuesByStudent->get($student->id, collect());
+            $overdueBooksCount = $activeBooks->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
+
             return [
                 'student' => $student,
                 'attended' => $attended,
@@ -102,6 +158,10 @@ class ParentPortalController extends Controller
                 'fee_paid' => (float) $feePaid,
                 'latest_exam' => $latestExam,
                 'latest_result' => $latestResult,
+                'today_periods' => $todayPeriods,
+                'has_timetable' => $hasTimetable,
+                'active_books' => $activeBooks,
+                'overdue_books_count' => $overdueBooksCount,
             ];
         });
 
@@ -271,6 +331,79 @@ class ParentPortalController extends Controller
 
         return view('tenant.results.report-cards.print', compact(
             'student', 'exam', 'result'
+        ));
+    }
+
+    /**
+     * Read-only weekly and daily class timetable for a linked child.
+     */
+    public function childTimetable(int $studentId): View
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+        $activeYear = AcademicYear::active();
+        $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+
+        return view('tenant.parent-portal.timetable', compact(
+            'parent', 'student', 'activeYear', 'schedule'
+        ));
+    }
+
+    /**
+     * Printable A4 landscape timetable for a linked child.
+     */
+    public function printChildTimetable(int $studentId): View
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+        $activeYear = AcademicYear::active();
+        $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+
+        $student->loadMissing(['class', 'section']);
+        $class = $student->class;
+        $section = $student->section;
+        $slots = $schedule['slots'];
+        $grid = $schedule['grid'];
+        $days = $schedule['days'];
+
+        return view('tenant.timetable.print', compact(
+            'student', 'class', 'section', 'slots', 'grid', 'days', 'activeYear'
+        ));
+    }
+
+    /**
+     * Read-only library membership, active issued books, and borrowing history for a linked child.
+     */
+    public function childLibrary(int $studentId): View
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+        $activeYear = AcademicYear::active();
+
+        $member = LibraryMember::where('member_type', 'student')
+            ->where('profile_id', $student->id)
+            ->first();
+
+        $allIssues = $member
+            ? BookIssue::with('book')
+                ->where('member_id', $member->id)
+                ->orderByDesc('issue_date')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $activeIssues = $allIssues
+            ->whereIn('status', ['issued', 'overdue'])
+            ->sortBy('due_date')
+            ->values();
+
+        $historyIssues = $allIssues
+            ->whereNotIn('status', ['issued', 'overdue'])
+            ->values();
+
+        $overdueCount = $activeIssues->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
+        $totalFineDue = (float) $activeIssues->sum(fn (BookIssue $issue): float => $issue->fineDue());
+
+        return view('tenant.parent-portal.library', compact(
+            'parent', 'student', 'activeYear', 'member',
+            'activeIssues', 'historyIssues', 'overdueCount', 'totalFineDue'
         ));
     }
 }
