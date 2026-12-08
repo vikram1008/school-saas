@@ -1,6 +1,7 @@
 @php
     $modalId = $modalId ?? 'loginCredentialsModal';
-    $loginUrl = route('tenant.login');
+    $portalKey = $portalKey ?? null;
+    $loginUrl = $portalKey ? route('tenant.login', ['portal' => $portalKey]) : route('tenant.login');
     $schoolName = $schoolName ?? (tenant('school_name') ?? config('app.name'));
     $loginMobile = $loginMobile ?? null;
     $defaultPasswordValue = $defaultPasswordValue ?? null;

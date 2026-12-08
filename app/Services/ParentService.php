@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\ParentProfile;
 use App\Models\ParentStudentLink;
+use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use Illuminate\Support\Facades\Hash;
@@ -32,11 +33,16 @@ class ParentService
 
         // Check if parent user already exists (same mobile = same family)
         $existingUser = TenantUser::where('email', $mobile.'@parent.local')->first();
+        $matchingStaffUserId = $this->resolveMatchingStaffUserId($mobile);
 
         if ($existingUser) {
             // Link existing parent to this student
             $parent = ParentProfile::where('user_id', $existingUser->id)->first();
             if ($parent) {
+                if ($parent->linked_staff_user_id === null && $matchingStaffUserId !== null) {
+                    $parent->update(['linked_staff_user_id' => $matchingStaffUserId]);
+                }
+
                 $this->linkStudentToParent($parent, $student, 'father');
 
                 return $parent;
@@ -56,6 +62,7 @@ class ParentService
         // Create parent profile
         $parent = ParentProfile::create([
             'user_id' => $user->id,
+            'linked_staff_user_id' => $matchingStaffUserId,
             'first_name' => $family->father_name
                 ? explode(' ', $family->father_name)[0]
                 : ($family->guardian_name ? explode(' ', $family->guardian_name)[0] : 'Parent'),
@@ -100,6 +107,62 @@ class ParentService
 
         // Update student's parent_profile_id
         $student->update(['parent_profile_id' => $parent->id]);
+    }
+
+    /**
+     * Resolve a unique active staff/admin user ID matching the given mobile number.
+     */
+    public function resolveMatchingStaffUserId(?string $mobile): ?int
+    {
+        $normalized = trim((string) $mobile);
+        if ($normalized === '') {
+            return null;
+        }
+
+        $matchingUserIds = StaffProfile::with('user')
+            ->where('status', 'active')
+            ->where(function ($query) use ($normalized): void {
+                $query->where('phone', $normalized)
+                    ->orWhere('whatsapp', $normalized);
+            })
+            ->get()
+            ->filter(static fn (StaffProfile $staff): bool => (bool) ($staff->user && $staff->user->is_active && $staff->user->isStaffOrAdmin()))
+            ->pluck('user_id')
+            ->unique()
+            ->values();
+
+        return $matchingUserIds->count() === 1 ? (int) $matchingUserIds->first() : null;
+    }
+
+    /**
+     * Link existing unlinked parent profiles that match a staff member's phone or WhatsApp.
+     */
+    public function syncMatchingParentLinksForStaff(StaffProfile $staff): void
+    {
+        $staff->loadMissing('user');
+
+        if ($staff->status !== 'active' || ! $staff->user || ! $staff->user->is_active || ! $staff->user->isStaffOrAdmin()) {
+            return;
+        }
+
+        $phones = collect([$staff->phone, $staff->whatsapp])
+            ->map(static fn (?string $value): string => trim((string) $value))
+            ->filter()
+            ->unique()
+            ->values();
+
+        foreach ($phones as $phone) {
+            if ($this->resolveMatchingStaffUserId($phone) !== $staff->user_id) {
+                continue;
+            }
+
+            ParentProfile::whereNull('linked_staff_user_id')
+                ->where(function ($query) use ($phone): void {
+                    $query->where('mobile', $phone)
+                        ->orWhere('phone', $phone);
+                })
+                ->update(['linked_staff_user_id' => $staff->user_id]);
+        }
     }
 
     /**

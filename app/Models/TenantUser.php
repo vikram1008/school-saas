@@ -20,6 +20,12 @@ class TenantUser extends Authenticatable
      */
     public const STAFF_ROLES = ['teacher', 'accountant', 'librarian', 'receptionist'];
 
+    public const PORTAL_STAFF = 'staff';
+
+    public const PORTAL_PARENT = 'parent';
+
+    public const PORTAL_STUDENT = 'student';
+
     // Points to tenant DB connection
     protected $connection = 'tenant';
 
@@ -64,6 +70,11 @@ class TenantUser extends Authenticatable
     public function parentProfile(): HasOne
     {
         return $this->hasOne(ParentProfile::class, 'user_id');
+    }
+
+    public function linkedParentProfile(): HasOne
+    {
+        return $this->hasOne(ParentProfile::class, 'linked_staff_user_id');
     }
 
     public function leaveApplications(): HasMany
@@ -114,6 +125,55 @@ class TenantUser extends Authenticatable
     public function isStaff(): bool
     {
         return in_array($this->role, self::STAFF_ROLES, true);
+    }
+
+    /**
+     * Returns true for school admins and all configurable staff roles.
+     */
+    public function isStaffOrAdmin(): bool
+    {
+        return $this->isSchoolAdmin() || $this->isStaff();
+    }
+
+    /**
+     * Return the login portal key that owns this user's role.
+     */
+    public function portalKey(): string
+    {
+        if ($this->isParent()) {
+            return self::PORTAL_PARENT;
+        }
+
+        if ($this->isStudent()) {
+            return self::PORTAL_STUDENT;
+        }
+
+        return self::PORTAL_STAFF;
+    }
+
+    /**
+     * Resolve an active linked ParentProfile + parent TenantUser when this staff/admin
+     * user is also a parent in the school and the parent portal module is enabled.
+     */
+    public function resolveSwitchableParentProfile(): ?ParentProfile
+    {
+        if (! $this->is_active || ! $this->isStaffOrAdmin()) {
+            return null;
+        }
+
+        $currentTenant = function_exists('tenant') ? tenant() : null;
+        if ($currentTenant && ! $currentTenant->hasModule('parent_portal')) {
+            return null;
+        }
+
+        return ParentProfile::with('user')
+            ->where('linked_staff_user_id', $this->id)
+            ->where('is_active', true)
+            ->whereHas('user', static function ($query): void {
+                $query->where('role', 'parent')
+                    ->where('is_active', true);
+            })
+            ->first();
     }
 
     public function getDashboardRoute(): string

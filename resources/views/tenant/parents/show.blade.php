@@ -73,6 +73,15 @@
                             <span class="fw-semibold me-2" style="min-width:110px">Occupation:</span>
                             <span class="text-muted">{{ $parent->occupation ?? '—' }}</span>
                         </li>
+                        @if($parent->linkedStaffUser)
+                        <li class="mb-3 d-flex align-items-center">
+                            <span class="fw-semibold me-2" style="min-width:110px">Staff Link:</span>
+                            <span class="badge bg-label-primary">
+                                {{ $parent->linkedStaffUser->name }}
+                                ({{ ucfirst(str_replace('_', ' ', $parent->linkedStaffUser->role)) }})
+                            </span>
+                        </li>
+                        @endif
                     </ul>
 
                     <hr>
@@ -171,8 +180,8 @@
                     <div class="row g-3">
                         <div class="col-sm-6">
                             <p class="text-muted small mb-1">Login URL</p>
-                            <p class="fw-semibold mb-0 small">
-                                http://{{ request()->getHost() }}/login
+                            <p class="fw-semibold mb-0 small text-break">
+                                {{ route('tenant.login', ['portal' => \App\Models\TenantUser::PORTAL_PARENT]) }}
                             </p>
                         </div>
                         <div class="col-sm-6">
@@ -283,6 +292,7 @@
 @include('tenant.partials.login-credentials-modal', [
     'user' => $parent->user,
     'portalLabel' => 'Parent Portal',
+    'portalKey' => \App\Models\TenantUser::PORTAL_PARENT,
     'personName' => $parent->full_name,
     'loginMobile' => $parent->mobile ?? $parent->phone,
     'defaultPasswordNote' => 'Student Admission No. (or on reset: ' . ($parent->mobile ?? $parent->phone ?? 'parent123') . ')',

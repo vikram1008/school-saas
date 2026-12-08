@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class StudentController extends Controller
@@ -92,11 +93,11 @@ class StudentController extends Controller
 
         $request->validate([
             // Office Use
-            'admission_number' => ['required', 'string', 'unique:student_profiles,admission_number'],
-            'sr_number' => ['nullable', 'string', 'unique:student_profiles,sr_number'],
+            'admission_number' => ['required', 'string', Rule::unique(StudentProfile::class, 'admission_number')],
+            'sr_number' => ['nullable', 'string', Rule::unique(StudentProfile::class, 'sr_number')],
             'admission_date' => ['nullable', 'date'],
-            'class_id' => ['nullable', 'exists:classes,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
+            'class_id' => ['nullable', Rule::exists(SchoolClass::class, 'id')],
+            'section_id' => ['nullable', Rule::exists(Section::class, 'id')],
 
             // Personal
             'first_name' => ['required', 'string', 'max:100'],
@@ -104,6 +105,7 @@ class StudentController extends Controller
             'gender' => ['required', 'in:male,female,other'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'aadhaar_number' => ['nullable', 'digits:12'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique(TenantUser::class, 'email')],
             'photo' => ['nullable', 'image', 'max:2048'],
 
             // Family
@@ -112,17 +114,28 @@ class StudentController extends Controller
 
             // Bank
             'ifsc_code' => ['nullable', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+        ], [
+            'email.unique' => 'This email is already in use by another school account. Leave the student email blank to auto-generate one.',
         ]);
 
         DB::beginTransaction();
 
         try {
+            $tenantSlug = (string) (tenant('id') ?? 'school');
+            $baseSlug = Str::slug($request->first_name.$request->last_name) ?: 'student';
+            $loginEmail = $request->filled('email')
+                ? trim((string) $request->email)
+                : $baseSlug.'@'.$tenantSlug.'.student';
+
+            if (! $request->filled('email') && TenantUser::where('email', $loginEmail)->exists()) {
+                $admSlug = Str::slug((string) $request->admission_number) ?: Str::random(4);
+                $loginEmail = $baseSlug.'-'.$admSlug.'@'.$tenantSlug.'.student';
+            }
+
             // Create login user account
             $user = TenantUser::create([
                 'name' => $request->first_name.' '.$request->last_name,
-                'email' => $request->email
-                              ?? Str::slug($request->first_name.$request->last_name)
-                              .'@'.tenant('id').'.student',
+                'email' => $loginEmail,
                 'password' => Hash::make($request->admission_number),
                 'role' => 'student',
                 'is_active' => true,
@@ -294,7 +307,7 @@ class StudentController extends Controller
 
             return redirect()
                 ->route('tenant.students.show', $student)
-                ->with('success', "Student \"{$student->full_name}\" admitted! Login URL: ".route('tenant.login')." | Username: {$user->email} | Default Password: {$request->admission_number}");
+                ->with('success', "Student \"{$student->full_name}\" admitted! Login URL: ".route('tenant.login', ['portal' => TenantUser::PORTAL_STUDENT])." | Username: {$user->email} | Default Password: {$request->admission_number}");
 
         } catch (\Exception $e) {
             DB::rollBack();

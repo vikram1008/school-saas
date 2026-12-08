@@ -135,6 +135,26 @@
                                        value="{{ old('pincode', $parent->pincode) }}" maxlength="6">
                             </div>
                             <div class="col-12">
+                                <label class="form-label fw-semibold" for="linked_staff_user_id">
+                                    Linked Staff / Admin Account <span class="text-muted fw-normal">(optional)</span>
+                                </label>
+                                <select id="linked_staff_user_id" name="linked_staff_user_id" class="form-select">
+                                    <option value="">Not a school staff member</option>
+                                    @foreach($staffUsers as $staffUser)
+                                        <option value="{{ $staffUser->id }}"
+                                            {{ (string) old('linked_staff_user_id', $parent->linked_staff_user_id) === (string) $staffUser->id ? 'selected' : '' }}>
+                                            {{ $staffUser->name }} — {{ ucfirst(str_replace('_', ' ', $staffUser->role)) }}
+                                            @if($staffUser->staffProfile?->employee_code)
+                                                ({{ $staffUser->staffProfile->employee_code }})
+                                            @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div class="form-text">
+                                    When linked, this staff member can switch directly between their Staff Dashboard and Parent Portal from the top bar.
+                                </div>
+                            </div>
+                            <div class="col-12">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input" type="checkbox"
                                            name="is_active" value="1"

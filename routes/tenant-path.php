@@ -31,6 +31,7 @@ use App\Http\Controllers\Tenant\NoticeController;
 use App\Http\Controllers\Tenant\NotificationController;
 use App\Http\Controllers\Tenant\ParentController;
 use App\Http\Controllers\Tenant\ParentPortalController;
+use App\Http\Controllers\Tenant\PortalSwitchController;
 use App\Http\Controllers\Tenant\ReportCardController;
 use App\Http\Controllers\Tenant\SchoolHomeController;
 use App\Http\Controllers\Tenant\SchoolSettingsController;
@@ -598,6 +599,12 @@ Route::prefix('/school/{tenant}')->middleware([
             Route::get('/{id}/read', [NotificationController::class, 'markRead'])->name('read');
             Route::post('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark-all-read');
         });
+
+        // ── In-App Portal Switching (Staff <-> Linked Parent)
+        Route::post('/portal-switch/parent', [PortalSwitchController::class, 'switchToParent'])
+            ->name('tenant.portal-switch.to-parent');
+        Route::post('/portal-switch/staff', [PortalSwitchController::class, 'switchToStaff'])
+            ->name('tenant.portal-switch.to-staff');
 
     });
 

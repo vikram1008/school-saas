@@ -7,8 +7,10 @@ use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\ParentProfile;
 use App\Models\ParentStudentLink;
 use App\Models\StudentProfile;
+use App\Models\TenantUser;
 use App\Services\ParentService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ParentController extends Controller
 {
@@ -46,7 +48,7 @@ class ParentController extends Controller
     {
         $this->tenantUser()->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
-        $parent->load(['user', 'students.class', 'students.section']);
+        $parent->load(['user', 'linkedStaffUser.staffProfile', 'students.class', 'students.section']);
 
         return view('tenant.parents.show', compact('parent'));
     }
@@ -55,11 +57,16 @@ class ParentController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_manage_parents');
 
-        $parent->load(['user', 'students']);
+        $parent->load(['user', 'linkedStaffUser', 'students']);
         $allStudents = StudentProfile::where('status', 'active')
             ->orderBy('first_name')->get();
+        $staffUsers = TenantUser::whereIn('role', array_merge(['school_admin'], TenantUser::STAFF_ROLES))
+            ->where('is_active', true)
+            ->with('staffProfile')
+            ->orderBy('name')
+            ->get();
 
-        return view('tenant.parents.edit', compact('parent', 'allStudents'));
+        return view('tenant.parents.edit', compact('parent', 'allStudents', 'staffUsers'));
     }
 
     public function update(Request $request, ParentProfile $parent)
@@ -70,16 +77,30 @@ class ParentController extends Controller
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'mobile' => ['required', 'string', 'max:15'],
+            'linked_staff_user_id' => [
+                'nullable',
+                Rule::exists(TenantUser::class, 'id')->where(static function ($query): void {
+                    $query->whereIn('role', array_merge(['school_admin'], TenantUser::STAFF_ROLES))
+                        ->where('is_active', true);
+                }),
+            ],
         ]);
 
-        $parent->update($request->only([
-            'first_name', 'first_name_hi',
-            'last_name', 'last_name_hi',
-            'relation', 'phone', 'mobile',
-            'alternate_phone', 'occupation', 'occupation_hi',
-            'address', 'city', 'state', 'pincode',
-            'is_active',
-        ]));
+        $parent->update(array_merge(
+            $request->only([
+                'first_name', 'first_name_hi',
+                'last_name', 'last_name_hi',
+                'relation', 'phone', 'mobile',
+                'alternate_phone', 'occupation', 'occupation_hi',
+                'address', 'city', 'state', 'pincode',
+                'is_active',
+            ]),
+            [
+                'linked_staff_user_id' => $request->filled('linked_staff_user_id')
+                    ? (int) $request->input('linked_staff_user_id')
+                    : null,
+            ]
+        ));
 
         // Update user name
         $parent->user?->update([

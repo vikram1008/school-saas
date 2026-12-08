@@ -1122,7 +1122,7 @@ textarea.form-control { resize: none; height: 100px; }
                     <li><a href="#benefits">Academics</a></li>
                     <li><a href="#events">Events</a></li>
                     <li><a href="#notices">Notices</a></li>
-                    <li><a href="{{ route('tenant.login') }}">Student portal</a></li>
+                    <li><a href="{{ route('tenant.login', ['portal' => 'student']) }}">Student portal</a></li>
                 </ul>
             </div>
             <div class="col-lg-2 col-md-3 col-6">

@@ -20,6 +20,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
+use App\Services\ParentService;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,6 +29,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
@@ -89,16 +91,26 @@ class StaffController extends Controller
             'photo' => ['nullable', 'image', 'max:2048'],
             'aadhaar_number' => ['nullable', 'digits:12'],
             'pan_number' => ['nullable', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique(TenantUser::class, 'email')],
             'salary' => ['nullable', 'numeric', 'min:0'],
+        ], [
+            'email.unique' => 'This email is already in use by another account.',
         ]);
 
         DB::beginTransaction();
 
         try {
             // Create login account
-            $email = $request->email
-                ?? Str::slug($request->first_name.$request->last_name)
-                .'@'.tenant('id').'.staff';
+            $tenantSlug = (string) (tenant('id') ?? 'school');
+            $baseSlug = Str::slug($request->first_name.$request->last_name) ?: 'staff';
+            $email = $request->filled('email')
+                ? trim((string) $request->email)
+                : $baseSlug.'@'.$tenantSlug.'.staff';
+
+            if (! $request->filled('email') && TenantUser::where('email', $email)->exists()) {
+                $empSlug = Str::slug((string) $request->employee_code) ?: Str::random(4);
+                $email = $baseSlug.'-'.$empSlug.'@'.$tenantSlug.'.staff';
+            }
 
             $user = TenantUser::create([
                 'name' => $request->first_name.' '.$request->last_name,
@@ -208,11 +220,13 @@ class StaffController extends Controller
 
             DB::commit();
 
+            app(ParentService::class)->syncMatchingParentLinksForStaff($staff);
+
             $mobileNote = $staff->phone ? " (or Mobile: {$staff->phone})" : '';
 
             return redirect()
                 ->route('tenant.staff.show', $staff)
-                ->with('success', "Staff \"{$staff->full_name}\" added! Login URL: ".route('tenant.login')." | Username: {$user->email}{$mobileNote} | Default Password: {$request->employee_code}");
+                ->with('success', "Staff \"{$staff->full_name}\" added! Login URL: ".route('tenant.login', ['portal' => TenantUser::PORTAL_STAFF])." | Username: {$user->email}{$mobileNote} | Default Password: {$request->employee_code}");
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -373,6 +387,8 @@ class StaffController extends Controller
             ]);
 
             DB::commit();
+
+            app(ParentService::class)->syncMatchingParentLinksForStaff($staff);
 
             return redirect()
                 ->route('tenant.staff.show', $staff)

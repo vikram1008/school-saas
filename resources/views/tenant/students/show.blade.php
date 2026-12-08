@@ -309,6 +309,7 @@
             @include('tenant.partials.login-credentials-modal', [
                 'user' => $student->user,
                 'portalLabel' => 'Student (Portal Access)',
+                'portalKey' => \App\Models\TenantUser::PORTAL_STUDENT,
                 'personName' => $student->full_name,
                 'loginMobile' => null,
                 'defaultPasswordNote' => 'Admission number:',

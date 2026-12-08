@@ -988,12 +988,46 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </div>
           @endif
 
+          @php
+            $__authTenantUser = auth('tenant')->user();
+            $__switchToParentProfile = $__authTenantUser?->resolveSwitchableParentProfile();
+            $__originStaffId = (int) session('portal_switch_staff_user_id', 0);
+            $__originParentId = (int) session('portal_switch_parent_user_id', 0);
+            $__canReturnToStaff = (bool) (
+                $__authTenantUser?->isParent()
+                && $__originStaffId > 0
+                && $__originParentId === $__authTenantUser->id
+                && $__authTenantUser->parentProfile?->linked_staff_user_id === $__originStaffId
+                && $__authTenantUser->parentProfile?->is_active
+                && \App\Models\TenantUser::where('id', $__originStaffId)->where('is_active', true)->exists()
+            );
+          @endphp
+
           @if(auth('tenant')->user()?->isParent())
-            <div class="d-none d-md-flex align-items-center">
+            <div class="d-none d-md-flex align-items-center gap-2">
               <span class="badge bg-label-primary rounded-pill px-3 py-2 fw-medium d-flex align-items-center gap-2">
                 <i class="icon-base ti tabler-heart-handshake fs-6 text-primary"></i>
                 <span class="text-heading fw-semibold">Parent Portal / अभिभावक पोर्टल</span>
               </span>
+              @if($__canReturnToStaff)
+                <form method="POST" action="{{ route('tenant.portal-switch.to-staff') }}" class="d-inline">
+                  @csrf
+                  <button type="submit" class="btn btn-sm btn-primary rounded-pill d-inline-flex align-items-center gap-1">
+                    <i class="icon-base ti tabler-chalkboard"></i>
+                    <span>Back to Staff Portal</span>
+                  </button>
+                </form>
+              @endif
+            </div>
+          @elseif($__switchToParentProfile)
+            <div class="d-none d-md-flex align-items-center">
+              <form method="POST" action="{{ route('tenant.portal-switch.to-parent') }}" class="d-inline">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                  <i class="icon-base ti tabler-heart-handshake"></i>
+                  <span>Switch to Parent Portal</span>
+                </button>
+              </form>
             </div>
           @endif
 
@@ -1091,6 +1125,27 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     </a>
                   </li>
                   <li><div class="dropdown-divider my-1"></div></li>
+                  @if($__switchToParentProfile)
+                    <li>
+                      <form method="POST" action="{{ route('tenant.portal-switch.to-parent') }}">
+                        @csrf
+                        <button type="submit" class="dropdown-item text-primary">
+                          <i class="icon-base ti tabler-heart-handshake me-1"></i> Switch to Parent Portal
+                        </button>
+                      </form>
+                    </li>
+                    <li><div class="dropdown-divider my-1"></div></li>
+                  @elseif($__canReturnToStaff)
+                    <li>
+                      <form method="POST" action="{{ route('tenant.portal-switch.to-staff') }}">
+                        @csrf
+                        <button type="submit" class="dropdown-item text-primary">
+                          <i class="icon-base ti tabler-chalkboard me-1"></i> Back to Staff Portal
+                        </button>
+                      </form>
+                    </li>
+                    <li><div class="dropdown-divider my-1"></div></li>
+                  @endif
                   <li>
                     <form method="POST" action="{{ route('tenant.logout') }}">
                       @csrf

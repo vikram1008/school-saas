@@ -15,6 +15,7 @@ class ParentProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'linked_staff_user_id',
         'first_name', 'first_name_hi',
         'last_name', 'last_name_hi',
         'relation',
@@ -34,6 +35,11 @@ class ParentProfile extends Model
     public function user()
     {
         return $this->belongsTo(TenantUser::class, 'user_id');
+    }
+
+    public function linkedStaffUser()
+    {
+        return $this->belongsTo(TenantUser::class, 'linked_staff_user_id');
     }
 
     public function studentLinks()
