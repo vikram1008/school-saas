@@ -502,7 +502,7 @@ class FeeCollectionController extends Controller
             new FeeCollectionsExport(
                 $request->from_date,
                 $request->to_date,
-                $request->payment_method,
+                $request->payment_mode ?? $request->payment_method,
                 $request->class_id
             ),
             $filename

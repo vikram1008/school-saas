@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\FeeCollection;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -19,7 +20,7 @@ class FeeCollectionsExport implements FromQuery, WithColumnWidths, WithHeadings,
     public function __construct(
         protected ?string $startDate = null,
         protected ?string $endDate = null,
-        protected ?string $paymentMethod = null,
+        protected ?string $paymentMode = null,
         protected ?string $classId = null,
     ) {}
 
@@ -28,10 +29,11 @@ class FeeCollectionsExport implements FromQuery, WithColumnWidths, WithHeadings,
         return 'Fee Collections';
     }
 
-    public function query()
+    public function query(): Builder
     {
-        $query = FeeCollection::with(['student.class', 'student.section', 'collector'])
-            ->latest('collection_date');
+        $query = FeeCollection::with(['student.class', 'student.section', 'collectedBy'])
+            ->latest('collection_date')
+            ->latest('id');
 
         if ($this->startDate) {
             $query->whereDate('collection_date', '>=', $this->startDate);
@@ -41,8 +43,8 @@ class FeeCollectionsExport implements FromQuery, WithColumnWidths, WithHeadings,
             $query->whereDate('collection_date', '<=', $this->endDate);
         }
 
-        if ($this->paymentMethod) {
-            $query->where('payment_method', $this->paymentMethod);
+        if ($this->paymentMode) {
+            $query->where('payment_mode', $this->paymentMode);
         }
 
         if ($this->classId) {
@@ -80,11 +82,11 @@ class FeeCollectionsExport implements FromQuery, WithColumnWidths, WithHeadings,
             $row->student?->full_name,
             $row->student?->class?->name,
             $row->student?->section?->name,
-            strtoupper(str_replace('_', ' ', $row->payment_method ?? '')),
-            $row->transaction_reference ?? '—',
+            strtoupper(str_replace('_', ' ', $row->payment_mode ?? '')),
+            filled($row->payment_reference) ? $row->payment_reference : '—',
             (float) $row->total_amount,
-            $row->collector?->name ?? 'System',
-            $row->remarks,
+            $row->collectedBy?->name ?? 'System',
+            filled($row->notes) ? $row->notes : '—',
         ];
     }
 
