@@ -25,7 +25,7 @@
                        class="btn btn-sm btn-icon btn-outline-secondary rounded-circle" title="Previous Month">
                         <i class="ti tabler-chevron-left"></i>
                     </a>
-                    <h5 class="mb-0 fw-bold text-dark">
+                    <h5 class="mb-0 fw-bold text-heading">
                         {{ $selectedDate->format('F Y') }}
                     </h5>
                     <a href="{{ route('tenant.student.attendance', ['month' => $nextMonthDate->month, 'year' => $nextMonthDate->year]) }}"
@@ -164,23 +164,42 @@
                 </div>
 
                 <div class="card-body p-3">
+                    <style>
+                        .stu-cal-grid {
+                            display: grid;
+                            grid-template-columns: repeat(7, minmax(0, 1fr));
+                            gap: 8px;
+                        }
+                        @media (max-width: 768px) {
+                            .stu-cal-grid {
+                                gap: 4px;
+                            }
+                            .stu-cal-cell {
+                                min-height: 58px !important;
+                                padding: 5px !important;
+                            }
+                            .stu-cal-badge-text {
+                                display: none;
+                            }
+                        }
+                    </style>
                     {{-- Day Header --}}
-                    <div class="row g-1 text-center fw-semibold small text-muted text-uppercase mb-2">
-                        <div class="col">Mon</div>
-                        <div class="col">Tue</div>
-                        <div class="col">Wed</div>
-                        <div class="col">Thu</div>
-                        <div class="col">Fri</div>
-                        <div class="col">Sat</div>
-                        <div class="col text-danger">Sun</div>
+                    <div class="stu-cal-grid text-center fw-semibold small text-muted text-uppercase mb-2">
+                        <div>Mon</div>
+                        <div>Tue</div>
+                        <div>Wed</div>
+                        <div>Thu</div>
+                        <div>Fri</div>
+                        <div>Sat</div>
+                        <div class="text-danger">Sun</div>
                     </div>
 
                     {{-- Calendar Grid --}}
-                    <div class="row g-2 text-center">
+                    <div class="stu-cal-grid text-center">
                         {{-- Empty slots before the first day --}}
                         @for($i = 1; $i < $firstDayOfWeek; $i++)
-                            <div class="col" style="min-width: 14.28%;">
-                                <div class="p-3 bg-light rounded-3 opacity-25" style="min-height: 70px;"></div>
+                            <div>
+                                <div class="p-3 rounded-3 opacity-25 stu-cal-cell" style="min-height: 72px; background: var(--bs-tertiary-bg);"></div>
                             </div>
                         @endfor
 
@@ -193,20 +212,23 @@
                                 $isToday = $currentDayDate->isToday();
 
                                 $statusStyle = match($record?->status) {
-                                    'present'  => 'background-color: rgba(40, 199, 111, 0.12); border: 1px solid #28c76f;',
-                                    'absent'   => 'background-color: rgba(234, 84, 85, 0.12); border: 1px solid #ea5455;',
-                                    'late'     => 'background-color: rgba(255, 159, 67, 0.12); border: 1px solid #ff9f43;',
-                                    'half_day' => 'background-color: rgba(0, 207, 232, 0.12); border: 1px solid #00cfe8;',
-                                    'leave'    => 'background-color: rgba(168, 170, 174, 0.12); border: 1px solid #a8aaae;',
-                                    default    => $isSunday ? 'background-color: #f8f8f8; border: 1px dashed #ddd;' : 'background-color: #fafafa; border: 1px solid #eee;',
+                                    'present'  => 'background-color: rgba(40, 199, 111, 0.12); border: 1px solid rgba(40, 199, 111, 0.45);',
+                                    'absent'   => 'background-color: rgba(234, 84, 85, 0.12); border: 1px solid rgba(234, 84, 85, 0.45);',
+                                    'late'     => 'background-color: rgba(255, 159, 67, 0.12); border: 1px solid rgba(255, 159, 67, 0.45);',
+                                    'half_day' => 'background-color: rgba(0, 207, 232, 0.12); border: 1px solid rgba(0, 207, 232, 0.45);',
+                                    'leave'    => 'background-color: rgba(168, 170, 174, 0.12); border: 1px solid rgba(168, 170, 174, 0.45);',
+                                    default    => $isSunday
+                                        ? 'background-color: var(--bs-tertiary-bg); border: 1px dashed var(--bs-border-color);'
+                                        : 'background-color: var(--bs-card-bg); border: 1px solid var(--bs-border-color);',
                                 };
                             @endphp
 
-                            <div class="col" style="min-width: 14.28%;">
-                                <div class="p-2 rounded-3 text-start position-relative d-flex flex-column justify-content-between"
-                                     style="min-height: 72px; {{ $statusStyle }} {{ $isToday ? 'box-shadow: 0 0 0 2px #5b50f7;' : '' }}">
+                            <div>
+                                <div class="p-2 rounded-3 text-start position-relative d-flex flex-column justify-content-between stu-cal-cell"
+                                     style="min-height: 72px; {{ $statusStyle }} {{ $isToday ? 'box-shadow: 0 0 0 2px #696cff;' : '' }}"
+                                     title="{{ $dateStr }}{{ $record ? ' — ' . ucwords(str_replace('_', ' ', $record->status)) . ($record->remarks ? ' (' . $record->remarks . ')' : '') : '' }}">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <span class="fw-bold {{ $isSunday ? 'text-danger' : ($isToday ? 'text-primary' : 'text-dark') }}" style="font-size: 0.9rem;">
+                                        <span class="fw-bold {{ $isSunday ? 'text-danger' : ($isToday ? 'text-primary' : 'text-heading') }}" style="font-size: 0.9rem;">
                                             {{ $day }}
                                         </span>
                                         @if($isToday)
@@ -222,26 +244,23 @@
                                                   @elseif($record->status === 'absent') background:#ea5455; color:#fff;
                                                   @elseif($record->status === 'late') background:#ff9f43; color:#fff;
                                                   @elseif($record->status === 'half_day') background:#00cfe8; color:#fff;
-                                                  @else background:#a8aaae; color:#fff; @endif">
-                                                {{ str_replace('_', ' ', $record->status) }}
+                                                  @else background:#82868e; color:#fff; @endif">
+                                                <span class="stu-cal-badge-text">{{ str_replace('_', ' ', $record->status) }}</span>
+                                                <span class="d-inline d-md-none">{{ strtoupper(substr($record->status, 0, 1)) }}</span>
                                             </span>
                                             @if($record->remarks)
-                                                <small class="d-block text-muted text-truncate mt-1" style="font-size: 0.65rem;" title="{{ $record->remarks }}">
+                                                <small class="d-none d-md-block text-muted text-truncate mt-1" style="font-size: 0.65rem;" title="{{ $record->remarks }}">
                                                     {{ $record->remarks }}
                                                 </small>
                                             @endif
                                         @elseif($isSunday)
-                                            <span class="text-muted small" style="font-size: 0.7rem; font-style: italic;">Weekend</span>
+                                            <span class="text-muted small stu-cal-badge-text" style="font-size: 0.7rem; font-style: italic;">Weekend</span>
                                         @else
                                             <span class="text-muted small opacity-50" style="font-size: 0.7rem;">—</span>
                                         @endif
                                     </div>
                                 </div>
                             </div>
-
-                            @if(($firstDayOfWeek - 1 + $day) % 7 === 0 && $day < $daysInMonth)
-                                </div><div class="row g-2 text-center mt-0">
-                            @endif
                         @endfor
 
                         {{-- Remaining slots to fill the final week row --}}
@@ -250,8 +269,8 @@
                             $trailingEmpty = (7 - ($totalCells % 7)) % 7;
                         @endphp
                         @for($j = 0; $j < $trailingEmpty; $j++)
-                            <div class="col" style="min-width: 14.28%;">
-                                <div class="p-3 bg-light rounded-3 opacity-25" style="min-height: 70px;"></div>
+                            <div>
+                                <div class="p-3 rounded-3 opacity-25 stu-cal-cell" style="min-height: 72px; background: var(--bs-tertiary-bg);"></div>
                             </div>
                         @endfor
                     </div>
@@ -288,7 +307,7 @@
                                     };
                                 @endphp
                                 <tr>
-                                    <td class="ps-4 fw-medium text-dark">{{ $att->date?->format('d M Y') }}</td>
+                                    <td class="ps-4 fw-medium text-heading">{{ $att->date?->format('d M Y') }}</td>
                                     <td class="text-muted">{{ $att->date?->format('l') }}</td>
                                     <td>
                                         <span class="badge bg-label-{{ $badgeClass }} rounded-pill text-capitalize">

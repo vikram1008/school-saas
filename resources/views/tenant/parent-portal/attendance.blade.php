@@ -198,53 +198,57 @@
                     padding: 8px 4px;
                     font-size: 13px;
                     font-weight: 600;
-                    color: #64748b;
-                    background: #f8fafc;
+                    color: var(--bs-secondary-color);
+                    background: var(--bs-tertiary-bg);
                     border-radius: 8px;
                 }
                 .calendar-header-cell.sunday-header {
-                    color: #ef4444;
-                    background: #fef2f2;
+                    color: #ea5455;
+                    background: rgba(234, 84, 85, 0.1);
                 }
                 .calendar-day-box {
                     min-height: 80px;
                     padding: 8px;
                     border-radius: 10px;
-                    border: 1px solid #e2e8f0;
-                    background: #ffffff;
+                    border: 1px solid var(--bs-border-color);
+                    background: var(--bs-card-bg);
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
                     transition: all 0.15s ease-in-out;
                 }
                 .calendar-day-box:hover {
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+                    box-shadow: 0 4px 12px rgba(67, 89, 113, 0.1);
                     transform: translateY(-2px);
                 }
                 .calendar-day-box.is-today {
-                    border: 2px solid #4f46e5 !important;
-                    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+                    border: 2px solid #696cff !important;
+                    box-shadow: 0 0 0 3px rgba(105, 108, 255, 0.18);
                 }
                 .calendar-day-box.status-present {
-                    background: #f0fdf4;
-                    border-color: #bbf7d0;
+                    background: rgba(40, 199, 111, 0.1);
+                    border-color: rgba(40, 199, 111, 0.35);
                 }
                 .calendar-day-box.status-absent {
-                    background: #fef2f2;
-                    border-color: #fecaca;
+                    background: rgba(234, 84, 85, 0.1);
+                    border-color: rgba(234, 84, 85, 0.35);
                 }
                 .calendar-day-box.status-late {
-                    background: #fffbeb;
-                    border-color: #fde68a;
+                    background: rgba(255, 159, 67, 0.12);
+                    border-color: rgba(255, 159, 67, 0.4);
                 }
                 .calendar-day-box.status-half_day {
-                    background: #f0f9ff;
-                    border-color: #bae6fd;
+                    background: rgba(0, 207, 232, 0.1);
+                    border-color: rgba(0, 207, 232, 0.35);
+                }
+                .calendar-day-box.status-leave {
+                    background: rgba(130, 134, 142, 0.12);
+                    border-color: rgba(130, 134, 142, 0.35);
                 }
                 .calendar-day-box.status-sunday {
-                    background: #f8fafc;
-                    border-color: #e2e8f0;
-                    opacity: 0.75;
+                    background: var(--bs-tertiary-bg);
+                    border-color: var(--bs-border-color);
+                    opacity: 0.78;
                 }
                 .calendar-day-box.is-empty {
                     background: transparent;
@@ -252,8 +256,11 @@
                     min-height: 0;
                 }
                 @media (max-width: 768px) {
+                    .parent-calendar-grid {
+                        gap: 4px;
+                    }
                     .calendar-day-box {
-                        min-height: 60px;
+                        min-height: 58px;
                         padding: 4px;
                     }
                     .calendar-day-box .status-text {
@@ -329,9 +336,13 @@
                                     <span class="badge bg-info rounded-pill w-100 py-1" style="font-size: 10px;">
                                         <i class="icon-base ti tabler-adjustments-horizontal"></i> <span class="status-text">Half Day</span>
                                     </span>
+                                @elseif($record->status === 'leave')
+                                    <span class="badge bg-secondary rounded-pill w-100 py-1" style="font-size: 10px;">
+                                        <i class="icon-base ti tabler-calendar-off"></i> <span class="status-text">Leave</span>
+                                    </span>
                                 @else
                                     <span class="badge bg-secondary rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        {{ ucfirst($record->status) }}
+                                        {{ ucwords(str_replace('_', ' ', $record->status)) }}
                                     </span>
                                 @endif
                             @elseif($isSunday)
@@ -366,6 +377,7 @@
                         @php
                             $lateCount = $records->where('status', 'late')->count();
                             $halfDayCount = $records->where('status', 'half_day')->count();
+                            $leaveCount = $records->where('status', 'leave')->count();
                         @endphp
                         @if($lateCount > 0)
                             <div class="d-flex align-items-center gap-1">
@@ -377,6 +389,12 @@
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge bg-info rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
                                 <span class="fw-semibold">Half Day: {{ $halfDayCount }}</span>
+                            </div>
+                        @endif
+                        @if($leaveCount > 0)
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="badge bg-secondary rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
+                                <span class="fw-semibold">Leave: {{ $leaveCount }}</span>
                             </div>
                         @endif
                         <div class="d-flex align-items-center gap-1 text-muted">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Exports\AttendanceReportExport;
+use App\Helpers\Helpers;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
@@ -31,14 +32,14 @@ class AttendanceReportController extends Controller
                 ->orderBy('order')->get()
             : collect();
 
-        $month = $request->month ?? now()->month;
-        $year = $request->year ?? now()->year;
+        $month = (int) ($request->month ?? now()->month);
+        $year = (int) ($request->year ?? now()->year);
         $classId = $request->class_id;
         $sectionId = $request->section_id;
-        $threshold = $request->threshold ?? 75; // defaulter threshold %
+        $threshold = (int) ($request->threshold ?? 75); // defaulter threshold %
 
         $sections = $classId
-            ? Section::where('class_id', $classId)->get()
+            ? Section::where('class_id', $classId)->orderBy('order')->get()
             : collect();
 
         $reportData = collect();
@@ -46,7 +47,6 @@ class AttendanceReportController extends Controller
         $workingDays = 0;
 
         if ($classId) {
-            // Get all dates in month that have attendance records
             $attendanceQuery = StudentAttendance::where('class_id', $classId)
                 ->whereMonth('date', $month)
                 ->whereYear('date', $year)
@@ -57,18 +57,25 @@ class AttendanceReportController extends Controller
                 ->distinct('date')
                 ->count('date');
 
-            $students = StudentProfile::where('class_id', $classId)
+            $students = StudentProfile::with('section')
+                ->where('class_id', $classId)
                 ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
                 ->where('status', 'active')
                 ->orderBy('first_name')
+                ->orderBy('last_name')
                 ->get();
 
-            foreach ($students as $student) {
-                $records = StudentAttendance::where('student_profile_id', $student->id)
+            $recordsByStudent = $students->isNotEmpty()
+                ? StudentAttendance::whereIn('student_profile_id', $students->pluck('id'))
                     ->whereMonth('date', $month)
                     ->whereYear('date', $year)
                     ->where('attendance_type', 'class_wise')
-                    ->get();
+                    ->get()
+                    ->groupBy('student_profile_id')
+                : collect();
+
+            foreach ($students as $student) {
+                $records = $recordsByStudent->get($student->id, collect());
 
                 $present = $records->whereIn('status', ['present', 'late', 'half_day'])->count();
                 $absent = $records->where('status', 'absent')->count();
@@ -92,12 +99,19 @@ class AttendanceReportController extends Controller
             }
         }
 
+        $reportSummary = [
+            'total_students' => $reportData->count(),
+            'average_percentage' => $reportData->count() > 0 ? round((float) $reportData->avg('percentage'), 1) : 0,
+            'defaulters' => $defaulters->count(),
+            'regular' => max(0, $reportData->count() - $defaulters->count()),
+        ];
+
         $months = collect(range(1, 12))->mapWithKeys(fn ($m) => [
             $m => Carbon::create()->month($m)->format('F'),
         ]);
 
         return view('tenant.attendance.reports.student-monthly', compact(
-            'classes', 'sections', 'reportData', 'defaulters',
+            'classes', 'sections', 'reportData', 'defaulters', 'reportSummary',
             'month', 'year', 'classId', 'sectionId',
             'workingDays', 'threshold', 'months', 'activeYear'
         ));
@@ -115,25 +129,48 @@ class AttendanceReportController extends Controller
             : collect();
 
         $date = $request->date ?? today()->toDateString();
+        $classIds = $classes->pluck('id');
 
-        // Per-class summary
-        $classSummaries = collect();
-        foreach ($classes as $class) {
-            $records = StudentAttendance::where('class_id', $class->id)
+        $studentCountsByClass = $classIds->isNotEmpty()
+            ? StudentProfile::whereIn('class_id', $classIds)
+                ->where('status', 'active')
+                ->selectRaw('class_id, count(*) as total')
+                ->groupBy('class_id')
+                ->pluck('total', 'class_id')
+            : collect();
+
+        $recordsByClass = $classIds->isNotEmpty()
+            ? StudentAttendance::whereIn('class_id', $classIds)
                 ->whereDate('date', $date)
                 ->where('attendance_type', 'class_wise')
-                ->get();
+                ->get()
+                ->groupBy('class_id')
+            : collect();
 
-            $total = StudentProfile::where('class_id', $class->id)
-                ->where('status', 'active')->count();
+        $classSummaries = collect();
+        foreach ($classes as $class) {
+            $records = $recordsByClass->get($class->id, collect());
+            $total = (int) ($studentCountsByClass[$class->id] ?? 0);
+            $present = $records->where('status', 'present')->count();
+            $absent = $records->where('status', 'absent')->count();
+            $late = $records->where('status', 'late')->count();
+            $halfDay = $records->where('status', 'half_day')->count();
+            $leave = $records->where('status', 'leave')->count();
+            $marked = $records->count();
+            $rate = $total > 0
+                ? (int) round((($present + $late + ($halfDay * 0.5)) / $total) * 100)
+                : 0;
 
             $classSummaries->push([
                 'class' => $class,
                 'total' => $total,
-                'present' => $records->where('status', 'present')->count(),
-                'absent' => $records->where('status', 'absent')->count(),
-                'late' => $records->where('status', 'late')->count(),
-                'marked' => $records->count(),
+                'present' => $present,
+                'absent' => $absent,
+                'late' => $late,
+                'half_day' => $halfDay,
+                'leave' => $leave,
+                'marked' => $marked,
+                'rate' => $rate,
             ]);
         }
 
@@ -143,11 +180,50 @@ class AttendanceReportController extends Controller
             'present' => $classSummaries->sum('present'),
             'absent' => $classSummaries->sum('absent'),
             'late' => $classSummaries->sum('late'),
+            'half_day' => $classSummaries->sum('half_day'),
+            'leave' => $classSummaries->sum('leave'),
             'marked' => $classSummaries->sum('marked'),
         ];
 
+        $schoolTotals['rate'] = $schoolTotals['total'] > 0
+            ? (int) round((($schoolTotals['present'] + $schoolTotals['late'] + ($schoolTotals['half_day'] * 0.5)) / $schoolTotals['total']) * 100)
+            : 0;
+
+        $classesWithStudents = $classSummaries->where('total', '>', 0);
+        $classCompletion = [
+            'total_classes' => $classesWithStudents->count(),
+            'completed' => $classesWithStudents->filter(fn (array $s) => $s['marked'] >= $s['total'])->count(),
+            'unmarked' => $classesWithStudents->where('marked', 0)->count(),
+            'partial' => $classesWithStudents->filter(fn (array $s) => $s['marked'] > 0 && $s['marked'] < $s['total'])->count(),
+        ];
+
+        $staffSummary = null;
+        if (Helpers::hasModule('staff_attendance')) {
+            $activeStaffCount = StaffProfile::where('status', 'active')->count();
+            $staffRecords = StaffAttendance::whereDate('date', $date)->get();
+            $staffPresent = $staffRecords->where('status', 'present')->count();
+            $staffLate = $staffRecords->where('status', 'late')->count();
+            $staffHalfDay = $staffRecords->where('status', 'half_day')->count();
+            $staffHoliday = $staffRecords->where('status', 'holiday')->count();
+            $staffWorking = max(0, $activeStaffCount - $staffHoliday);
+
+            $staffSummary = [
+                'total' => $activeStaffCount,
+                'marked' => $staffRecords->count(),
+                'present' => $staffPresent,
+                'absent' => $staffRecords->where('status', 'absent')->count(),
+                'late' => $staffLate,
+                'half_day' => $staffHalfDay,
+                'leave' => $staffRecords->where('status', 'leave')->count(),
+                'holiday' => $staffHoliday,
+                'rate' => $staffWorking > 0
+                    ? (int) round((($staffPresent + $staffLate + ($staffHalfDay * 0.5)) / $staffWorking) * 100)
+                    : 0,
+            ];
+        }
+
         return view('tenant.attendance.reports.daily-summary', compact(
-            'classSummaries', 'schoolTotals', 'date', 'activeYear'
+            'classSummaries', 'schoolTotals', 'classCompletion', 'staffSummary', 'date', 'activeYear'
         ));
     }
 
@@ -156,11 +232,14 @@ class AttendanceReportController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_view_attendance_reports');
 
-        $month = $request->month ?? now()->month;
-        $year = $request->year ?? now()->year;
+        $month = (int) ($request->month ?? now()->month);
+        $year = (int) ($request->year ?? now()->year);
+        $staffType = $request->staff_type ?? '';
 
         $staff = StaffProfile::where('status', 'active')
+            ->when($staffType, fn ($q) => $q->where('staff_type', $staffType))
             ->orderBy('first_name')
+            ->orderBy('last_name')
             ->get();
 
         $workingDays = StaffAttendance::whereMonth('date', $month)
@@ -168,16 +247,22 @@ class AttendanceReportController extends Controller
             ->distinct('date')
             ->count('date');
 
-        $reportData = collect();
-        foreach ($staff as $member) {
-            $records = StaffAttendance::where('staff_profile_id', $member->id)
+        $recordsByStaff = $staff->isNotEmpty()
+            ? StaffAttendance::whereIn('staff_profile_id', $staff->pluck('id'))
                 ->whereMonth('date', $month)
                 ->whereYear('date', $year)
-                ->get();
+                ->get()
+                ->groupBy('staff_profile_id')
+            : collect();
+
+        $reportData = collect();
+        foreach ($staff as $member) {
+            $records = $recordsByStaff->get($member->id, collect());
 
             $present = $records->whereIn('status', ['present', 'late', 'half_day'])->count();
             $absent = $records->where('status', 'absent')->count();
             $late = $records->where('status', 'late')->count();
+            $halfDay = $records->where('status', 'half_day')->count();
             $leave = $records->where('status', 'leave')->count();
             $percentage = $workingDays > 0
                 ? round(($present / $workingDays) * 100, 1)
@@ -188,17 +273,24 @@ class AttendanceReportController extends Controller
                 'present' => $present,
                 'absent' => $absent,
                 'late' => $late,
+                'halfDay' => $halfDay,
                 'leave' => $leave,
                 'percentage' => $percentage,
             ]);
         }
+
+        $reportSummary = [
+            'total_staff' => $reportData->count(),
+            'average_percentage' => $reportData->count() > 0 ? round((float) $reportData->avg('percentage'), 1) : 0,
+            'below_90' => $workingDays > 0 ? $reportData->where('percentage', '<', 90)->count() : 0,
+        ];
 
         $months = collect(range(1, 12))->mapWithKeys(fn ($m) => [
             $m => Carbon::create()->month($m)->format('F'),
         ]);
 
         return view('tenant.attendance.reports.staff-monthly', compact(
-            'reportData', 'month', 'year', 'workingDays', 'months'
+            'reportData', 'reportSummary', 'month', 'year', 'staffType', 'workingDays', 'months'
         ));
     }
 
