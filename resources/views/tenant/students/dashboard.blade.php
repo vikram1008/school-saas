@@ -495,7 +495,7 @@
                             @foreach($recentMarks as $mark)
                                 <li class="d-flex justify-content-between align-items-center mb-2 pb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
                                     <div>
-                                        <span class="fw-medium text-dark d-block small">{{ $mark->examSubject?->subject?->name ?? 'Subject' }}</span>
+                                        <span class="fw-medium text-dark d-block small">{{ $mark->examSubject?->subject_name ?? 'Subject' }}</span>
                                         <small class="text-muted">{{ $mark->examSubject?->exam?->name }}</small>
                                     </div>
                                     <div class="text-end">

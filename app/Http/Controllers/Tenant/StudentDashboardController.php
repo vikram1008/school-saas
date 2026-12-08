@@ -103,7 +103,7 @@ class StudentDashboardController extends Controller
                 ->whereHas('examSubject.exam', function ($q) {
                     $q->where('is_published', true);
                 })
-                ->with(['examSubject.exam', 'examSubject.subject'])
+                ->with(['examSubject.exam'])
                 ->latest()
                 ->limit(5)
                 ->get()

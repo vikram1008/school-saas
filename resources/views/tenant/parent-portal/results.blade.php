@@ -171,10 +171,10 @@
                                         <tr class="{{ $row['is_absent'] ? 'table-warning' : (!$row['passed'] ? 'table-danger bg-opacity-25' : '') }}">
                                             <td class="ps-4">
                                                 <div class="fw-semibold text-heading">
-                                                    {{ $row['subject']->subject->name ?? $row['subject']->subject_id }}
+                                                    {{ $row['subject']->subject_name }}
                                                 </div>
-                                                @if(isset($row['subject']->subject->name_hi) && $row['subject']->subject->name_hi)
-                                                    <small class="text-muted">{{ $row['subject']->subject->name_hi }}</small>
+                                                @if($row['subject']->subject_name_hi)
+                                                    <small class="text-muted">{{ $row['subject']->subject_name_hi }}</small>
                                                 @endif
                                             </td>
                                             <td class="text-center text-muted small">{{ $row['max'] }}</td>

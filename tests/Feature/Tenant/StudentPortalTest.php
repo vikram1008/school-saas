@@ -3,11 +3,14 @@
 use App\Http\Controllers\Tenant\StudentDashboardController;
 use App\Models\AcademicYear;
 use App\Models\BookIssue;
+use App\Models\Exam;
+use App\Models\ExamSubject;
 use App\Models\LibraryBook;
 use App\Models\LibraryMember;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentAttendance;
+use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
@@ -237,6 +240,109 @@ test('student can view results page', function () {
 
     $html = $response->render();
     expect($html)->toContain('Exam Results');
+});
+
+test('student results page displays subject names and hindi names for published exams', function () {
+    Auth::guard('tenant')->login($this->studentUser);
+
+    $exam = Exam::create([
+        'academic_year_id' => $this->academicYear->id,
+        'name' => 'Annual Examination',
+        'exam_type' => 'annual',
+        'start_date' => '2027-02-10',
+        'end_date' => '2027-02-20',
+        'is_published' => true,
+    ]);
+
+    $science = ExamSubject::create([
+        'exam_id' => $exam->id,
+        'class_id' => $this->class->id,
+        'section_id' => $this->section->id,
+        'subject_name' => 'Science',
+        'subject_name_hi' => 'विज्ञान',
+        'max_marks' => 100,
+        'pass_marks' => 33,
+        'sort_order' => 1,
+    ]);
+
+    $social = ExamSubject::create([
+        'exam_id' => $exam->id,
+        'class_id' => $this->class->id,
+        'section_id' => null,
+        'subject_name' => 'Social Studies',
+        'subject_name_hi' => null,
+        'max_marks' => 100,
+        'pass_marks' => 33,
+        'sort_order' => 2,
+    ]);
+
+    StudentMark::create([
+        'exam_id' => $exam->id,
+        'student_profile_id' => $this->studentProfile->id,
+        'exam_subject_id' => $science->id,
+        'marks_obtained' => 91,
+        'is_absent' => false,
+    ]);
+
+    StudentMark::create([
+        'exam_id' => $exam->id,
+        'student_profile_id' => $this->studentProfile->id,
+        'exam_subject_id' => $social->id,
+        'marks_obtained' => 84,
+        'is_absent' => false,
+    ]);
+
+    $controller = app(StudentDashboardController::class);
+    $response = $controller->results();
+    $html = $response->render();
+
+    expect($response->getName())->toBe('tenant.students.results')
+        ->and($html)->toContain('Annual Examination')
+        ->and($html)->toContain('Science')
+        ->and($html)->toContain('विज्ञान')
+        ->and($html)->toContain('Social Studies')
+        ->and($html)->toContain('91')
+        ->and($html)->toContain('84');
+});
+
+test('student dashboard displays recent marks with subject names for published exams', function () {
+    Auth::guard('tenant')->login($this->studentUser);
+
+    $exam = Exam::create([
+        'academic_year_id' => $this->academicYear->id,
+        'name' => 'Unit Test 1',
+        'exam_type' => 'unit_test',
+        'start_date' => '2026-07-10',
+        'end_date' => '2026-07-12',
+        'is_published' => true,
+    ]);
+
+    $science = ExamSubject::create([
+        'exam_id' => $exam->id,
+        'class_id' => $this->class->id,
+        'section_id' => $this->section->id,
+        'subject_name' => 'Science',
+        'max_marks' => 50,
+        'pass_marks' => 17,
+        'sort_order' => 1,
+    ]);
+
+    StudentMark::create([
+        'exam_id' => $exam->id,
+        'student_profile_id' => $this->studentProfile->id,
+        'exam_subject_id' => $science->id,
+        'marks_obtained' => 45,
+        'is_absent' => false,
+    ]);
+
+    $controller = app(StudentDashboardController::class);
+    $response = $controller->index();
+    $html = $response->render();
+
+    expect($response->getName())->toBe('tenant.students.dashboard')
+        ->and($html)->toContain('Science')
+        ->and($html)->toContain('Unit Test 1')
+        ->and($html)->toContain('45');
 });
 
 test('sidebar does not show duplicate dashboard items for students', function () {
