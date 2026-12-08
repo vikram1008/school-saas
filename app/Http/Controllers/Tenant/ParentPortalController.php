@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Exam;
 use App\Models\FeeCollection;
+use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
 use App\Models\Notice;
 use App\Models\ParentProfile;
@@ -62,15 +63,18 @@ class ParentPortalController extends Controller
             $feeTotalDue = 0;
             $feePaid = 0;
             if (! $school || $school->hasModule('fees')) {
+                $directPaidAll = FeeCollectionItem::directPaidForStudent($student->id);
                 $feeBalance = FeeDemand::where('student_profile_id', $student->id)
                     ->whereIn('status', ['pending', 'partial', 'overdue'])
                     ->sum('balance');
 
-                $feeTotalDue = FeeDemand::where('student_profile_id', $student->id)
-                    ->sum('amount_due');
+                $feeTotalDue = $directPaidAll > 0
+                    ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_due') + $directPaidAll
+                    : FeeDemand::where('student_profile_id', $student->id)->sum('amount_due');
 
-                $feePaid = FeeDemand::where('student_profile_id', $student->id)
-                    ->sum('amount_paid');
+                $feePaid = $directPaidAll > 0
+                    ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid') + $directPaidAll
+                    : FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid');
             }
 
             // Latest published exam
@@ -172,14 +176,16 @@ class ParentPortalController extends Controller
             ->orderBy('due_date')
             ->get();
 
-        $collections = FeeCollection::with('items.demand.feeHead')
+        $collections = FeeCollection::with(['items.demand.feeHead', 'items.feeHead'])
             ->where('student_profile_id', $student->id)
             ->latest()
             ->get();
 
+        $directPaid = FeeCollectionItem::directPaidForStudent($student->id, $activeYear);
+
         $summary = [
-            'total_due' => $demands->sum('amount_due'),
-            'total_paid' => $demands->sum('amount_paid'),
+            'total_due' => $directPaid > 0 ? $demands->sum('amount_due') + $directPaid : $demands->sum('amount_due'),
+            'total_paid' => $directPaid > 0 ? $demands->sum('amount_paid') + $directPaid : $demands->sum('amount_paid'),
             'total_balance' => $demands->sum('balance'),
         ];
 
@@ -202,6 +208,7 @@ class ParentPortalController extends Controller
             'student.section',
             'student.familyDetail',
             'items.demand.feeHead',
+            'items.feeHead',
             'collectedBy',
         ]);
 

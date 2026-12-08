@@ -270,7 +270,7 @@ searchInput.addEventListener('input', function() {
     if (q.length < 2) { searchResults.style.display = 'none'; return; }
 
     searchTimer = setTimeout(async () => {
-        const res  = await fetch(`/fees/students/search?q=${encodeURIComponent(q)}`);
+        const res  = await fetch(`{{ route('tenant.fees.students.search') }}?q=${encodeURIComponent(q)}`);
         const data = await res.json();
 
         resultsList.innerHTML = '';

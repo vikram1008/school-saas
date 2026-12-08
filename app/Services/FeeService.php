@@ -6,11 +6,13 @@ use App\Models\AcademicYear;
 use App\Models\FeeCollection;
 use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\FeeHead;
 use App\Models\FeeStructure;
 use App\Models\StudentFeeOverride;
 use App\Models\StudentProfile;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FeeService
 {
@@ -97,7 +99,11 @@ class FeeService
     }
 
     /**
-     * Collect fee payment against selected demands.
+     * Collect fee payment against selected demands and/or direct fee items.
+     *
+     * @param  array<int, int|string>  $demandIds
+     * @param  array<int|string, float|int|string>  $amounts
+     * @param  array<int, array<string, mixed>>  $extraItems
      */
     public function collectPayment(
         StudentProfile $student,
@@ -107,13 +113,100 @@ class FeeService
         string $collectionDate,
         int $collectedBy,
         ?string $reference = null,
-        ?string $notes = null
+        ?string $notes = null,
+        array $extraItems = []
     ): FeeCollection {
+        return DB::transaction(function () use (
+            $student,
+            $demandIds,
+            $amounts,
+            $paymentMode,
+            $collectionDate,
+            $collectedBy,
+            $reference,
+            $notes,
+            $extraItems
+        ): FeeCollection {
+            $preparedItems = [];
 
-        DB::beginTransaction();
+            foreach (array_values($demandIds) as $index => $demandId) {
+                $demand = FeeDemand::with('feeHead')
+                    ->where('student_profile_id', $student->id)
+                    ->findOrFail($demandId);
 
-        try {
-            $totalAmount = array_sum($amounts);
+                $rawAmount = $amounts[$demandId] ?? $amounts[(string) $demandId] ?? $amounts[$index] ?? 0;
+                $amountPaid = round((float) $rawAmount, 2);
+                $balance = round((float) $demand->balance, 2);
+
+                if ($amountPaid <= 0 || $balance <= 0) {
+                    continue;
+                }
+
+                $appliedAmount = min($amountPaid, $balance);
+
+                $preparedItems[] = [
+                    'type' => 'demand',
+                    'demand' => $demand,
+                    'fee_head_id' => $demand->fee_head_id,
+                    'item_name' => $demand->feeHead?->name,
+                    'item_name_hi' => $demand->feeHead?->name_hi,
+                    'period_label' => $demand->period_label,
+                    'amount' => $appliedAmount,
+                ];
+            }
+
+            $extraHeadIds = collect($extraItems)
+                ->pluck('fee_head_id')
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values();
+
+            $feeHeads = $extraHeadIds->isNotEmpty()
+                ? FeeHead::whereIn('id', $extraHeadIds)->get()->keyBy('id')
+                : collect();
+
+            foreach ($extraItems as $extra) {
+                $amount = round((float) ($extra['amount'] ?? 0), 2);
+                if ($amount <= 0) {
+                    continue;
+                }
+
+                $feeHeadId = ! empty($extra['fee_head_id']) ? (int) $extra['fee_head_id'] : null;
+                $feeHead = $feeHeadId ? $feeHeads->get($feeHeadId) : null;
+
+                $customName = trim((string) ($extra['item_name'] ?? ''));
+                $itemName = $customName !== '' ? $customName : ($feeHead?->name ?? '');
+
+                if ($itemName === '') {
+                    continue;
+                }
+
+                $customNameHi = trim((string) ($extra['item_name_hi'] ?? ''));
+                $itemNameHi = $customNameHi !== ''
+                    ? $customNameHi
+                    : ($feeHead && ($customName === '' || $customName === $feeHead->name) ? $feeHead->name_hi : null);
+
+                $periodLabel = trim((string) ($extra['period_label'] ?? ''));
+
+                $preparedItems[] = [
+                    'type' => 'direct',
+                    'demand' => null,
+                    'fee_head_id' => $feeHead?->id,
+                    'item_name' => $itemName,
+                    'item_name_hi' => $itemNameHi ?: null,
+                    'period_label' => $periodLabel !== '' ? $periodLabel : null,
+                    'amount' => $amount,
+                ];
+            }
+
+            if ($preparedItems === []) {
+                throw ValidationException::withMessages([
+                    'items' => 'Please select at least one pending demand or add a fee item to collect.',
+                ]);
+            }
+
+            $totalAmount = round(array_sum(array_column($preparedItems, 'amount')), 2);
 
             $collection = FeeCollection::create([
                 'receipt_number' => FeeCollection::generateReceiptNumber(),
@@ -126,40 +219,35 @@ class FeeService
                 'notes' => $notes,
             ]);
 
-            foreach ($demandIds as $index => $demandId) {
-                $demand = FeeDemand::findOrFail($demandId);
-                $amountPaid = $amounts[$index] ?? 0;
-
-                if ($amountPaid <= 0) {
-                    continue;
-                }
+            foreach ($preparedItems as $item) {
+                /** @var ?FeeDemand $demand */
+                $demand = $item['demand'];
 
                 FeeCollectionItem::create([
                     'fee_collection_id' => $collection->id,
-                    'fee_demand_id' => $demandId,
-                    'amount_paid' => $amountPaid,
+                    'fee_demand_id' => $demand?->id,
+                    'fee_head_id' => $item['fee_head_id'],
+                    'item_name' => $item['item_name'],
+                    'item_name_hi' => $item['item_name_hi'],
+                    'period_label' => $item['period_label'],
+                    'amount_paid' => $item['amount'],
                 ]);
 
-                // Update demand
-                $newPaid = $demand->amount_paid + $amountPaid;
-                $newBalance = max(0, $demand->amount_due - $newPaid);
-                $newStatus = $newBalance <= 0 ? 'paid' : 'partial';
+                if ($demand) {
+                    $newPaid = round((float) $demand->amount_paid + $item['amount'], 2);
+                    $newBalance = max(0, round((float) $demand->amount_due - $newPaid, 2));
+                    $newStatus = $newBalance <= 0 ? 'paid' : 'partial';
 
-                $demand->update([
-                    'amount_paid' => $newPaid,
-                    'balance' => $newBalance,
-                    'status' => $newStatus,
-                ]);
+                    $demand->update([
+                        'amount_paid' => $newPaid,
+                        'balance' => $newBalance,
+                        'status' => $newStatus,
+                    ]);
+                }
             }
 
-            DB::commit();
-
-            return $collection;
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+            return $collection->load(['items.demand.feeHead', 'items.feeHead']);
+        });
     }
 
     /**
@@ -184,11 +272,14 @@ class FeeService
             ->where('academic_year_id', $academicYearId)
             ->get();
 
+        $academicYear = AcademicYear::find($academicYearId);
+        $directPaid = FeeCollectionItem::directPaidForStudent($student->id, $academicYear);
+
         return [
-            'total_due' => $demands->sum('amount_due'),
-            'total_paid' => $demands->sum('amount_paid'),
-            'total_balance' => $demands->sum('balance'),
-            'total_fine' => $demands->sum('fine_amount'),
+            'total_due' => (float) $demands->sum('amount_due') + $directPaid,
+            'total_paid' => (float) $demands->sum('amount_paid') + $directPaid,
+            'total_balance' => (float) $demands->sum('balance'),
+            'total_fine' => (float) $demands->sum('fine_amount'),
             'paid_count' => $demands->where('status', 'paid')->count(),
             'pending_count' => $demands->whereIn('status', ['pending', 'partial', 'overdue'])->count(),
             'demands' => $demands,

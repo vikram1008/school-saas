@@ -8,7 +8,10 @@ use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\FeeCollection;
 use App\Models\FeeDemand;
+use App\Models\FeeHead;
+use App\Models\FeeStructure;
 use App\Models\SchoolClass;
+use App\Models\StudentFeeOverride;
 use App\Models\StudentProfile;
 use App\Notifications\FeePaymentReceived;
 use App\Services\ActivityLogger;
@@ -42,7 +45,7 @@ class FeeCollectionController extends Controller
             : collect();
 
         // Recent collections
-        $recentCollections = FeeCollection::with(['student', 'items.demand.feeHead'])
+        $recentCollections = FeeCollection::with(['student', 'items.demand.feeHead', 'items.feeHead'])
             ->latest()
             ->take(10)
             ->get();
@@ -80,7 +83,7 @@ class FeeCollectionController extends Controller
         $student = StudentProfile::with(['class', 'section'])->findOrFail($request->student_id);
         $activeYear = AcademicYear::active();
         $summary = $this->feeService->getStudentFeeSummary($student, $activeYear?->id);
-        $collections = FeeCollection::with(['items.demand.feeHead'])
+        $collections = FeeCollection::with(['items.demand.feeHead', 'items.feeHead'])
             ->where('student_profile_id', $student->id)
             ->latest()
             ->get();
@@ -98,17 +101,48 @@ class FeeCollectionController extends Controller
         $student = null;
         $demands = collect();
         $activeYear = AcademicYear::active();
+        $feeHeads = FeeHead::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $headDefaultAmounts = [];
+        $headDefaultPeriods = [];
+
+        foreach ($feeHeads as $head) {
+            $headDefaultPeriods[$head->id] = $head->frequency === 'one_time'
+                ? 'One Time'
+                : $this->feeService->getPeriodLabel($head->frequency, now());
+        }
 
         if ($request->filled('student_id')) {
-            $student = StudentProfile::with(['class', 'section'])
+            $student = StudentProfile::with(['class', 'section', 'familyDetail'])
                 ->findOrFail($request->student_id);
 
             $demands = FeeDemand::with('feeHead')
                 ->where('student_profile_id', $student->id)
-                ->where('academic_year_id', $activeYear?->id)
+                ->when($activeYear, fn ($q) => $q->where('academic_year_id', $activeYear->id))
                 ->whereIn('status', ['pending', 'partial', 'overdue'])
                 ->orderBy('due_date')
                 ->get();
+
+            if ($activeYear && $student->class_id) {
+                $structures = FeeStructure::where('academic_year_id', $activeYear->id)
+                    ->where('class_id', $student->class_id)
+                    ->where('is_active', true)
+                    ->pluck('amount', 'fee_head_id');
+
+                $overrides = StudentFeeOverride::where('student_profile_id', $student->id)
+                    ->where('academic_year_id', $activeYear->id)
+                    ->pluck('amount', 'fee_head_id');
+
+                foreach ($feeHeads as $head) {
+                    if ($overrides->has($head->id)) {
+                        $headDefaultAmounts[$head->id] = (float) $overrides->get($head->id);
+                    } elseif ($structures->has($head->id)) {
+                        $headDefaultAmounts[$head->id] = (float) $structures->get($head->id);
+                    }
+                }
+            }
         }
 
         $classes = $activeYear
@@ -117,7 +151,13 @@ class FeeCollectionController extends Controller
             : collect();
 
         return view('tenant.fees.collections.create', compact(
-            'student', 'demands', 'classes', 'activeYear'
+            'student',
+            'demands',
+            'classes',
+            'activeYear',
+            'feeHeads',
+            'headDefaultAmounts',
+            'headDefaultPeriods'
         ));
     }
 
@@ -126,27 +166,69 @@ class FeeCollectionController extends Controller
     {
         $this->tenantUser()->authorizePermission('can_collect_fees');
 
-        $request->validate([
+        $validated = $request->validate([
             'student_id' => ['required', Rule::exists(StudentProfile::class, 'id')],
             'payment_mode' => ['required', 'in:cash,upi,bank_transfer,cheque,dd,online'],
             'collection_date' => ['required', 'date'],
-            'demand_ids' => ['required', 'array', 'min:1'],
+            'demand_ids' => ['nullable', 'array'],
             'demand_ids.*' => [Rule::exists(FeeDemand::class, 'id')],
-            'amounts' => ['required', 'array'],
-            'amounts.*' => ['numeric', 'min:0.01'],
+            'amounts' => ['nullable', 'array'],
+            'amounts.*' => ['nullable', 'numeric', 'min:0.01'],
+            'extra_items' => ['nullable', 'array'],
+            'extra_items.*.fee_head_id' => ['nullable', Rule::exists(FeeHead::class, 'id')],
+            'extra_items.*.item_name' => ['nullable', 'string', 'max:120'],
+            'extra_items.*.period_label' => ['nullable', 'string', 'max:80'],
+            'extra_items.*.amount' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
-        $student = StudentProfile::findOrFail($request->student_id);
+        $demandIds = array_values(array_filter($validated['demand_ids'] ?? []));
+        $amounts = $validated['amounts'] ?? [];
+        $extraItems = $validated['extra_items'] ?? [];
+
+        $hasPositiveDemand = false;
+        foreach ($demandIds as $index => $demandId) {
+            $amt = (float) ($amounts[$demandId] ?? $amounts[(string) $demandId] ?? $amounts[$index] ?? 0);
+            if ($amt > 0) {
+                $hasPositiveDemand = true;
+                break;
+            }
+        }
+
+        $hasPositiveExtra = false;
+        foreach ($extraItems as $rowIndex => $row) {
+            $amt = (float) ($row['amount'] ?? 0);
+            $hasHead = ! empty($row['fee_head_id']);
+            $hasName = trim((string) ($row['item_name'] ?? '')) !== '';
+
+            if ($amt > 0 && ! $hasHead && ! $hasName) {
+                return back()
+                    ->withInput()
+                    ->withErrors(["extra_items.{$rowIndex}.item_name" => 'Please select a fee head or enter a fee name for every item with an amount.']);
+            }
+
+            if ($amt > 0 && ($hasHead || $hasName)) {
+                $hasPositiveExtra = true;
+            }
+        }
+
+        if (! $hasPositiveDemand && ! $hasPositiveExtra) {
+            return back()
+                ->withInput()
+                ->withErrors(['items' => 'Please select at least one pending demand or add at least one fee item.']);
+        }
+
+        $student = StudentProfile::findOrFail($validated['student_id']);
 
         $collection = $this->feeService->collectPayment(
             student: $student,
-            demandIds: $request->demand_ids,
-            amounts: $request->amounts,
-            paymentMode: $request->payment_mode,
-            collectionDate: $request->collection_date,
+            demandIds: $demandIds,
+            amounts: $amounts,
+            paymentMode: $validated['payment_mode'],
+            collectionDate: $validated['collection_date'],
             collectedBy: Auth::guard('tenant')->id(),
             reference: $request->payment_reference,
             notes: $request->notes,
+            extraItems: $extraItems,
         );
 
         ActivityLogger::log(
@@ -195,6 +277,7 @@ class FeeCollectionController extends Controller
             'student.section',
             'student.familyDetail',
             'items.demand.feeHead',
+            'items.feeHead',
             'collectedBy',
         ]);
 

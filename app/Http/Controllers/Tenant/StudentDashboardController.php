@@ -8,6 +8,7 @@ use App\Models\AcademicYear;
 use App\Models\BookIssue;
 use App\Models\Exam;
 use App\Models\FeeCollection;
+use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
 use App\Models\Notice;
 use App\Models\StudentAttendance;
@@ -81,8 +82,9 @@ class StudentDashboardController extends Controller
                 ->orderBy('due_date')
                 ->get();
 
+            $directPaid = FeeCollectionItem::directPaidForStudent($student->id);
             $feeBalance = $feeDemands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
-            $totalPaid = $feeDemands->sum('amount_paid');
+            $totalPaid = $directPaid > 0 ? $feeDemands->sum('amount_paid') + $directPaid : $feeDemands->sum('amount_paid');
         }
 
         // ── Library ─────────────────────────────────────────────────
@@ -213,12 +215,14 @@ class StudentDashboardController extends Controller
             ->get();
 
         $collections = FeeCollection::where('student_profile_id', $student->id)
-            ->with('items.feeHead')
+            ->with(['items.demand.feeHead', 'items.feeHead'])
             ->orderByDesc('collection_date')
             ->get();
 
-        $totalDue = $demands->sum('amount_due');
-        $totalPaid = $demands->sum('amount_paid');
+        $directPaid = FeeCollectionItem::directPaidForStudent($student->id);
+
+        $totalDue = $directPaid > 0 ? $demands->sum('amount_due') + $directPaid : $demands->sum('amount_due');
+        $totalPaid = $directPaid > 0 ? $demands->sum('amount_paid') + $directPaid : $demands->sum('amount_paid');
         $totalBalance = $demands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
 
         return view('tenant.students.fees', compact(
