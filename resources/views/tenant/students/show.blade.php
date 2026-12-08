@@ -1,6 +1,25 @@
 @php
     use Illuminate\Support\Facades\Storage;
     use Illuminate\Support\Facades\Auth;
+
+    $canCollectFees = $canCollectFees ?? false;
+    $canViewFees = $canViewFees ?? false;
+    $canMarkAttendance = $canMarkAttendance ?? false;
+    $canViewAttendanceReports = $canViewAttendanceReports ?? false;
+    $canViewAttendance = $canViewAttendance ?? false;
+    $canViewResults = $canViewResults ?? false;
+    $canViewTimetable = $canViewTimetable ?? false;
+    $canManageLibrary = $canManageLibrary ?? false;
+    $canManageTc = $canManageTc ?? false;
+    $canViewParents = $canViewParents ?? false;
+    $canViewLeaves = $canViewLeaves ?? false;
+    $pendingDemands = $pendingDemands ?? collect();
+    $recentFeeCollections = $recentFeeCollections ?? collect();
+    $recentAttendance = $recentAttendance ?? collect();
+    $examResults = $examResults ?? collect();
+    $studentTcs = $studentTcs ?? collect();
+    $libraryIssues = $libraryIssues ?? collect();
+    $studentLeaves = $studentLeaves ?? collect();
 @endphp
 @extends('layouts.tenant')
 
@@ -101,7 +120,17 @@
                 <i class="ti tabler-key me-1"></i> Login Credentials
             </button>
             @endif
-            @if(auth('tenant')->user()?->hasPermission('can_manage_transfer_certificates') && Helper::hasModule('transfer_certificates'))
+            @if($canCollectFees)
+                <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-success">
+                    <i class="ti tabler-cash me-1"></i> Collect Fee
+                </a>
+            @endif
+            @if($canViewFees)
+                <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-success">
+                    <i class="ti tabler-receipt-2 me-1"></i> Fee Ledger
+                </a>
+            @endif
+            @if($canManageTc)
                 <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-primary">
                     <i class="ti tabler-certificate me-1"></i> Issue TC
                 </a>
@@ -183,26 +212,46 @@
                         </div>
                     </div>
 
-                    {{-- Quick Counter Badges --}}
+                    {{-- Quick Counter Badges (clickable tab shortcuts) --}}
                     <div class="row g-2 text-center py-2 px-1 mb-3 bg-light rounded-3">
                         <div class="col-4 border-end">
-                            <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
-                            <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
-                            <small class="text-muted d-block" style="font-size: 0.65rem;">days</small>
+                            @if($canViewAttendance)
+                                <a href="#pane-attendance" class="text-decoration-none d-block" onclick="activateStudentTab('tab-attendance'); return false;" title="View Attendance Summary">
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
+                                    <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
+                                    <small class="text-primary d-block" style="font-size: 0.65rem;">days &rarr;</small>
+                                </a>
+                            @else
+                                <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
+                                <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
+                                <small class="text-muted d-block" style="font-size: 0.65rem;">days</small>
+                            @endif
                         </div>
                         <div class="col-4 border-end">
-                            <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
-                            <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
-                                ₹{{ number_format($feeBalance ?? 0) }}
-                            </span>
-                            <small class="text-muted d-block" style="font-size: 0.65rem;">balance</small>
+                            @if($canViewFees)
+                                <a href="#pane-fees" class="text-decoration-none d-block" onclick="activateStudentTab('tab-fees'); return false;" title="View Fees & Receipts">
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
+                                    <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
+                                        ₹{{ number_format($feeBalance ?? 0) }}
+                                    </span>
+                                    <small class="text-primary d-block" style="font-size: 0.65rem;">ledger &rarr;</small>
+                                </a>
+                            @else
+                                <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
+                                <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
+                                    ₹{{ number_format($feeBalance ?? 0) }}
+                                </span>
+                                <small class="text-muted d-block" style="font-size: 0.65rem;">balance</small>
+                            @endif
                         </div>
                         <div class="col-4">
-                            <small class="text-muted d-block" style="font-size: 0.7rem;">DOCS</small>
-                            <span class="fw-bold text-primary fs-6">
-                                {{ $student->documents->where('is_verified', true)->count() }}/{{ $student->documents->count() }}
-                            </span>
-                            <small class="text-muted d-block" style="font-size: 0.65rem;">verified</small>
+                            <a href="#pane-documents" class="text-decoration-none d-block" onclick="activateStudentTab('tab-documents'); return false;" title="View Documents">
+                                <small class="text-muted d-block" style="font-size: 0.7rem;">DOCS</small>
+                                <span class="fw-bold text-primary fs-6">
+                                    {{ $student->documents->where('is_verified', true)->count() }}/{{ $student->documents->count() }}
+                                </span>
+                                <small class="text-primary d-block" style="font-size: 0.65rem;">verified &rarr;</small>
+                            </a>
                         </div>
                     </div>
 
@@ -319,6 +368,125 @@
                 'resetDefaultInput' => $student->admission_number,
             ])
 
+            {{-- Module Quick Links Card --}}
+            @if($canCollectFees || $canViewFees || $canMarkAttendance || $canViewAttendanceReports || $canViewResults || ($canViewTimetable && $student->class_id) || $canManageLibrary || $canManageTc || $canViewLeaves)
+                <div class="card mb-4 border-0 shadow-xs">
+                    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
+                                <i class="ti tabler-layout-grid"></i>
+                            </span>
+                            <h6 class="card-title mb-0 fw-semibold text-dark">Module Links / त्वरित लिंक</h6>
+                        </div>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @if($canCollectFees)
+                            <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-cash text-success me-2"></i>Collect Fee
+                                </span>
+                                <span class="badge bg-label-success rounded-pill" style="font-size: 0.7rem;">
+                                    Due ₹{{ number_format($feeBalance ?? 0) }}
+                                </span>
+                            </a>
+                        @endif
+                        @if($canViewFees)
+                            <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-receipt-2 text-primary me-2"></i>Fee Ledger &amp; Receipts
+                                </span>
+                                <i class="ti tabler-chevron-right text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canViewAttendanceReports)
+                            <a href="{{ route('tenant.attendance.reports.students.monthly', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-calendar-stats text-info me-2"></i>Monthly Attendance Report
+                                </span>
+                                <i class="ti tabler-chevron-right text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canMarkAttendance)
+                            <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-calendar-check text-primary me-2"></i>Mark Class Attendance
+                                </span>
+                                <i class="ti tabler-chevron-right text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canViewResults)
+                            <a href="{{ route('tenant.results.report-cards.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-report text-warning me-2"></i>Class Results &amp; Report Cards
+                                </span>
+                                <i class="ti tabler-chevron-right text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canViewTimetable && $student->class_id)
+                            <a href="{{ route('tenant.timetable.print', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
+                               target="_blank"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-clock text-secondary me-2"></i>Class Timetable
+                                </span>
+                                <i class="ti tabler-external-link text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canManageLibrary)
+                            <a href="{{ route('tenant.library.issues', ['search' => $student->full_name]) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-book text-info me-2"></i>Library Book Issues
+                                </span>
+                                @if($libraryIssues->whereIn('status', ['issued', 'overdue'])->count() > 0)
+                                    <span class="badge bg-label-warning rounded-pill" style="font-size: 0.7rem;">
+                                        {{ $libraryIssues->whereIn('status', ['issued', 'overdue'])->count() }} active
+                                    </span>
+                                @else
+                                    <i class="ti tabler-chevron-right text-muted small"></i>
+                                @endif
+                            </a>
+                        @endif
+                        @if($canViewLeaves)
+                            <a href="{{ route('tenant.leave.index', ['applicant_type' => 'student']) }}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                <span class="small fw-medium text-dark">
+                                    <i class="ti tabler-calendar-off text-danger me-2"></i>Leave Applications
+                                </span>
+                                <i class="ti tabler-chevron-right text-muted small"></i>
+                            </a>
+                        @endif
+                        @if($canManageTc)
+                            @if($studentTcs->isNotEmpty())
+                                @php $latestTc = $studentTcs->first(); @endphp
+                                <a href="{{ route('tenant.students.tc.show', $latestTc) }}"
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                    <span class="small fw-medium text-dark">
+                                        <i class="ti tabler-certificate text-primary me-2"></i>TC: {{ $latestTc->tc_number }}
+                                    </span>
+                                    <span class="badge bg-label-{{ $latestTc->status === 'issued' ? 'success' : 'secondary' }} rounded-pill" style="font-size: 0.7rem;">
+                                        {{ ucfirst($latestTc->status) }}
+                                    </span>
+                                </a>
+                            @else
+                                <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}"
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
+                                    <span class="small fw-medium text-dark">
+                                        <i class="ti tabler-certificate text-primary me-2"></i>Issue Transfer Certificate
+                                    </span>
+                                    <i class="ti tabler-chevron-right text-muted small"></i>
+                                </a>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             {{-- Linked Parent Portal Accounts --}}
             @if($student->parents && $student->parents->count() > 0)
                 <div class="card mb-4 border-0 shadow-xs">
@@ -337,7 +505,14 @@
                                 <li class="pb-2 mb-2 {{ !$loop->last ? 'border-bottom' : '' }}">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div>
-                                            <strong class="d-block text-dark small">{{ $parent->first_name }} {{ $parent->last_name }}</strong>
+                                            @if($canViewParents)
+                                                <a href="{{ route('tenant.parents.show', $parent) }}" class="fw-semibold text-primary text-decoration-none d-block small">
+                                                    {{ $parent->first_name }} {{ $parent->last_name }}
+                                                    <i class="ti tabler-arrow-up-right ms-1" style="font-size: 0.75rem;"></i>
+                                                </a>
+                                            @else
+                                                <strong class="d-block text-dark small">{{ $parent->first_name }} {{ $parent->last_name }}</strong>
+                                            @endif
                                             <small class="text-muted text-capitalize">{{ $parent->pivot?->relationship ?? 'Parent' }}</small>
                                             @if($parent->user)
                                                 <code class="d-block small text-primary mt-1">{{ $parent->user->email }}</code>
@@ -411,6 +586,42 @@
                             <i class="ti tabler-key me-1"></i> Login & Access
                         </button>
                     </li>
+                    @if($canViewFees)
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-fees" data-bs-toggle="pill" data-bs-target="#pane-fees" type="button" role="tab">
+                                <i class="ti tabler-receipt-2 me-1"></i> Fees &amp; Receipts
+                                @if(($feeBalance ?? 0) > 0)
+                                    <span class="badge bg-label-danger rounded-pill ms-1">
+                                        ₹{{ number_format($feeBalance) }}
+                                    </span>
+                                @endif
+                            </button>
+                        </li>
+                    @endif
+                    @if($canViewAttendance)
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-attendance" data-bs-toggle="pill" data-bs-target="#pane-attendance" type="button" role="tab">
+                                <i class="ti tabler-calendar-check me-1"></i> Attendance
+                                @if($attendanceStats)
+                                    <span class="badge bg-label-{{ $attendanceStats['percentage'] >= 75 ? 'success' : 'warning' }} rounded-pill ms-1">
+                                        {{ $attendanceStats['percentage'] }}%
+                                    </span>
+                                @endif
+                            </button>
+                        </li>
+                    @endif
+                    @if($canViewResults)
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-results" data-bs-toggle="pill" data-bs-target="#pane-results" type="button" role="tab">
+                                <i class="ti tabler-report me-1"></i> Results
+                                @if($examResults->isNotEmpty())
+                                    <span class="badge bg-label-primary rounded-pill ms-1">
+                                        {{ $examResults->count() }}
+                                    </span>
+                                @endif
+                            </button>
+                        </li>
+                    @endif
                 </ul>
             </div>
 
@@ -1059,6 +1270,341 @@
                     </div>
                 </div>
 
+                {{-- 9. TAB: Fees & Receipts Overview --}}
+                @if($canViewFees)
+                    <div class="tab-pane fade" id="pane-fees" role="tabpanel">
+                        <div class="card border-0 shadow-xs mb-4">
+                            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar avatar-xs bg-label-success rounded-circle p-1">
+                                        <i class="ti tabler-receipt-2"></i>
+                                    </span>
+                                    <h6 class="card-title mb-0 fw-semibold">Fee Overview &amp; Payment Receipts</h6>
+                                </div>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    @if($canCollectFees)
+                                        <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}" class="btn btn-xs btn-success">
+                                            <i class="ti tabler-cash me-1"></i> Collect Fee
+                                        </a>
+                                    @endif
+                                    <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-xs btn-outline-primary">
+                                        <i class="ti tabler-file-text me-1"></i> Full Fee Ledger
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3 mb-4">
+                                    <div class="col-4">
+                                        <div class="border rounded-3 p-3 text-center bg-light">
+                                            <small class="text-muted d-block">Total Due</small>
+                                            <h5 class="fw-bold mb-0 text-dark">₹{{ number_format($feeSummary['total_due'] ?? 0, 2) }}</h5>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="border rounded-3 p-3 text-center bg-light">
+                                            <small class="text-muted d-block">Total Paid</small>
+                                            <h5 class="fw-bold mb-0 text-success">₹{{ number_format($feeSummary['total_paid'] ?? 0, 2) }}</h5>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="border rounded-3 p-3 text-center bg-light">
+                                            <small class="text-muted d-block">Balance</small>
+                                            <h5 class="fw-bold mb-0 {{ ($feeSummary['total_balance'] ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
+                                                ₹{{ number_format($feeSummary['total_balance'] ?? 0, 2) }}
+                                            </h5>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Pending Demands</h6>
+                                @if($pendingDemands->isNotEmpty())
+                                    <div class="table-responsive border rounded mb-4">
+                                        <table class="table table-sm mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Fee Head</th>
+                                                    <th>Period</th>
+                                                    <th class="text-end">Due</th>
+                                                    <th class="text-end">Balance</th>
+                                                    <th class="text-center">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($pendingDemands as $demand)
+                                                    <tr>
+                                                        <td class="fw-medium">{{ $demand->feeHead?->name ?? 'Fee' }}</td>
+                                                        <td class="small text-muted">{{ $demand->period_label }}</td>
+                                                        <td class="text-end small">₹{{ number_format($demand->amount_due, 2) }}</td>
+                                                        <td class="text-end fw-semibold text-danger">₹{{ number_format($demand->balance, 2) }}</td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-label-{{ $demand->status === 'overdue' ? 'danger' : 'warning' }} small">
+                                                                {{ ucfirst($demand->status) }}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @else
+                                    <p class="text-muted small mb-4">No pending fee demands.</p>
+                                @endif
+
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Recent Receipts</h6>
+                                @if($recentFeeCollections->isNotEmpty())
+                                    <div class="table-responsive border rounded">
+                                        <table class="table table-sm mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Receipt No</th>
+                                                    <th>Date</th>
+                                                    <th>Particulars</th>
+                                                    <th class="text-end">Amount</th>
+                                                    <th class="text-center">Receipt</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($recentFeeCollections as $col)
+                                                    <tr>
+                                                        <td class="font-monospace small fw-semibold">{{ $col->receipt_number }}</td>
+                                                        <td class="small text-muted">{{ $col->collection_date?->format('d M Y') }}</td>
+                                                        <td class="small">
+                                                            {{ $col->items->map(fn ($item) => $item->display_name)->filter()->implode(', ') ?: 'Fee Payment' }}
+                                                        </td>
+                                                        <td class="text-end fw-semibold text-success">₹{{ number_format($col->total_amount, 2) }}</td>
+                                                        <td class="text-center">
+                                                            <a href="{{ route('tenant.fees.receipt', $col) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="Print Receipt">
+                                                                <i class="ti tabler-printer"></i>
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @else
+                                    <p class="text-muted small mb-0">No fee payments recorded yet.</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- 10. TAB: Attendance Overview --}}
+                @if($canViewAttendance)
+                    <div class="tab-pane fade" id="pane-attendance" role="tabpanel">
+                        <div class="card border-0 shadow-xs mb-4">
+                            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
+                                        <i class="ti tabler-calendar-check"></i>
+                                    </span>
+                                    <h6 class="card-title mb-0 fw-semibold">Attendance Summary</h6>
+                                </div>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    @if($canMarkAttendance)
+                                        <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-primary">
+                                            <i class="ti tabler-check me-1"></i> Mark Attendance
+                                        </a>
+                                    @endif
+                                    @if($canViewAttendanceReports)
+                                        <a href="{{ route('tenant.attendance.reports.students.monthly', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-outline-info">
+                                            <i class="ti tabler-chart-pie me-1"></i> Monthly Report
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="card-body p-4">
+                                @if($attendanceStats)
+                                    <div class="row g-3 mb-4">
+                                        <div class="col-6 col-sm-3">
+                                            <div class="border rounded-3 p-3 text-center bg-light">
+                                                <small class="text-muted d-block">Attendance %</small>
+                                                <h5 class="fw-bold mb-0 {{ $attendanceStats['percentage'] >= 75 ? 'text-success' : 'text-danger' }}">
+                                                    {{ $attendanceStats['percentage'] }}%
+                                                </h5>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <div class="border rounded-3 p-3 text-center bg-light">
+                                                <small class="text-muted d-block">Present</small>
+                                                <h5 class="fw-bold mb-0 text-success">{{ $attendanceStats['present'] }}</h5>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <div class="border rounded-3 p-3 text-center bg-light">
+                                                <small class="text-muted d-block">Absent</small>
+                                                <h5 class="fw-bold mb-0 text-danger">{{ $attendanceStats['absent'] }}</h5>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <div class="border rounded-3 p-3 text-center bg-light">
+                                                <small class="text-muted d-block">Late / Leave</small>
+                                                <h5 class="fw-bold mb-0 text-warning">{{ $attendanceStats['late'] + $attendanceStats['half_day'] + $attendanceStats['leave'] }}</h5>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Recent Attendance Records</h6>
+                                @if($recentAttendance->isNotEmpty())
+                                    <div class="table-responsive border rounded mb-3">
+                                        <table class="table table-sm mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th>Remarks</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($recentAttendance as $att)
+                                                    @php
+                                                        $attBadge = match ($att->status) {
+                                                            'present' => 'success',
+                                                            'absent' => 'danger',
+                                                            'late', 'half_day' => 'warning',
+                                                            'leave' => 'info',
+                                                            default => 'secondary',
+                                                        };
+                                                    @endphp
+                                                    <tr>
+                                                        <td class="small fw-medium">{{ $att->date?->format('d M Y') }}</td>
+                                                        <td>
+                                                            <span class="badge bg-label-{{ $attBadge }} small text-capitalize">
+                                                                {{ str_replace('_', ' ', $att->status) }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="small text-muted">{{ $att->remarks ?: '—' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @else
+                                    <p class="text-muted small mb-0">No attendance records marked yet.</p>
+                                @endif
+
+                                @if($canViewLeaves && $studentLeaves->isNotEmpty())
+                                    <h6 class="fw-semibold text-dark mb-2 mt-4 small text-uppercase">Recent Leave Requests</h6>
+                                    <div class="table-responsive border rounded">
+                                        <table class="table table-sm mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Type</th>
+                                                    <th>Dates</th>
+                                                    <th>Days</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($studentLeaves as $leave)
+                                                    <tr>
+                                                        <td class="small fw-medium">{{ $leave->leaveType?->name ?? 'Leave' }}</td>
+                                                        <td class="small text-muted">
+                                                            {{ $leave->from_date?->format('d M') }} — {{ $leave->to_date?->format('d M Y') }}
+                                                        </td>
+                                                        <td class="small">{{ $leave->total_days }}</td>
+                                                        <td>
+                                                            <span class="badge bg-label-{{ $leave->status === 'approved' ? 'success' : ($leave->status === 'rejected' ? 'danger' : 'warning') }} small">
+                                                                {{ ucfirst($leave->status) }}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- 11. TAB: Exam Results & Report Cards --}}
+                @if($canViewResults)
+                    <div class="tab-pane fade" id="pane-results" role="tabpanel">
+                        <div class="card border-0 shadow-xs mb-4">
+                            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar avatar-xs bg-label-warning rounded-circle p-1">
+                                        <i class="ti tabler-report"></i>
+                                    </span>
+                                    <h6 class="card-title mb-0 fw-semibold">Exams &amp; Report Cards</h6>
+                                </div>
+                                <a href="{{ route('tenant.results.report-cards.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-outline-primary">
+                                    <i class="ti tabler-list me-1"></i> Class Results
+                                </a>
+                            </div>
+                            <div class="card-body p-4">
+                                @if($examResults->isNotEmpty())
+                                    <div class="table-responsive border rounded">
+                                        <table class="table table-sm mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Exam</th>
+                                                    <th class="text-center">Marks</th>
+                                                    <th class="text-center">%</th>
+                                                    <th class="text-center">Grade</th>
+                                                    <th class="text-center">Result</th>
+                                                    <th class="text-center">Report Card</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($examResults as $entry)
+                                                    @php
+                                                        $exam = $entry['exam'];
+                                                        $res = $entry['result'];
+                                                    @endphp
+                                                    <tr>
+                                                        <td>
+                                                            <div class="fw-semibold small text-dark">{{ $exam->name }}</div>
+                                                            @if($exam->start_date)
+                                                                <small class="text-muted">{{ $exam->start_date->format('d M Y') }}</small>
+                                                            @endif
+                                                        </td>
+                                                        <td class="text-center small fw-semibold">
+                                                            {{ $res['total_marks'] }} / {{ $res['total_max'] }}
+                                                        </td>
+                                                        <td class="text-center small fw-semibold">
+                                                            {{ $res['overall_pct'] }}%
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-label-{{ $res['overall_grade']->color ?? 'secondary' }} small">
+                                                                {{ $res['overall_grade']?->grade ?? '—' }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <span class="badge bg-label-{{ $res['overall_passed'] ? 'success' : 'danger' }} small">
+                                                                {{ $res['overall_passed'] ? 'PASS' : 'FAIL' }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <a href="{{ route('tenant.results.report-cards.print', $student) }}?exam_id={{ $exam->id }}"
+                                                               target="_blank"
+                                                               class="btn btn-xs btn-outline-primary">
+                                                                <i class="ti tabler-printer me-1"></i> Print
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @else
+                                    <x-empty-state
+                                        icon="report-off"
+                                        color="secondary"
+                                        compact
+                                        title="No Exam Results Found"
+                                        description="No exam subjects or marks have been recorded for this student yet."
+                                    />
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
             </div>
         </div>
 
@@ -1135,4 +1681,25 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+function activateStudentTab(tabId) {
+    const tabBtn = document.getElementById(tabId);
+    if (!tabBtn || typeof bootstrap === 'undefined' || !bootstrap.Tab) {
+        return;
+    }
+    bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+    document.getElementById('studentDetailTabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    const requestedTab = params.get('tab');
+    if (requestedTab) {
+        activateStudentTab('tab-' + requestedTab);
+    }
+});
+</script>
+@endpush
 @endsection

@@ -313,9 +313,23 @@
                                 <div class="d-flex justify-content-center gap-1">
                                     <a href="{{ route('tenant.students.show', $student) }}"
                                        class="btn btn-sm btn-icon btn-outline-primary"
-                                       title="View">
+                                       title="View Profile">
                                         <i class="icon-base ti tabler-eye"></i>
                                     </a>
+                                    @if(\App\Helpers\Helpers::hasModule('fees') && auth('tenant')->user()?->hasPermission('can_collect_fees'))
+                                        <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
+                                           class="btn btn-sm btn-icon btn-outline-success"
+                                           title="Collect Fee">
+                                            <i class="icon-base ti tabler-cash"></i>
+                                        </a>
+                                    @endif
+                                    @if(\App\Helpers\Helpers::hasModule('fees') && (auth('tenant')->user()?->hasPermission('can_view_fee_reports') || auth('tenant')->user()?->hasPermission('can_collect_fees')))
+                                        <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}"
+                                           class="btn btn-sm btn-icon btn-outline-info"
+                                           title="Fee Ledger">
+                                            <i class="icon-base ti tabler-receipt-2"></i>
+                                        </a>
+                                    @endif
                                     @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                                     <a href="{{ route('tenant.students.edit', $student) }}"
                                        class="btn btn-sm btn-icon btn-outline-warning"

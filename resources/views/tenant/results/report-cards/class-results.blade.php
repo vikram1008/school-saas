@@ -141,7 +141,14 @@
                                     </div>
                                 </td>
                                 <td>
-                                    <p class="fw-semibold mb-0 small">{{ $student->full_name }}</p>
+                                    @if(auth('tenant')->user()?->hasPermission('can_view_students') || auth('tenant')->user()?->hasPermission('can_manage_students'))
+                                        <a href="{{ route('tenant.students.show', ['student' => $student, 'tab' => 'results']) }}"
+                                           class="fw-semibold mb-0 small text-primary text-decoration-none d-block">
+                                            {{ $student->full_name }}
+                                        </a>
+                                    @else
+                                        <p class="fw-semibold mb-0 small">{{ $student->full_name }}</p>
+                                    @endif
                                     @if($student->first_name_hi)
                                         <p class="text-muted mb-0" style="font-size:11px">
                                             {{ $student->full_name_hi }}

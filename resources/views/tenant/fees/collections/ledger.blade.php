@@ -35,11 +35,22 @@
                         <p class="mb-0 small" style="color:rgba(255,255,255,.8);">Complete history of fee demands, payments, concessions, and dues.</p>
                     </div>
                 </div>
-                <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
-                   class="btn fw-semibold px-4 flex-shrink-0"
-                   style="background: #fff; color: #065f46; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.15);">
-                    <i class="icon-base ti tabler-cash me-1"></i> Collect Fee
-                </a>
+                <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+                    @if(auth('tenant')->user()?->hasPermission('can_view_students') || auth('tenant')->user()?->hasPermission('can_manage_students'))
+                        <a href="{{ route('tenant.students.show', $student) }}"
+                           class="btn fw-semibold px-3"
+                           style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                            <i class="icon-base ti tabler-user me-1"></i> Student Profile
+                        </a>
+                    @endif
+                    @if(auth('tenant')->user()?->hasPermission('can_collect_fees'))
+                        <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
+                           class="btn fw-semibold px-4"
+                           style="background: #fff; color: #065f46; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.15);">
+                            <i class="icon-base ti tabler-cash me-1"></i> Collect Fee
+                        </a>
+                    @endif
+                </div>
             </div>
         </div>
     </div>

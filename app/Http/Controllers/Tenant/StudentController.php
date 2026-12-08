@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Exports\StudentImportTemplateExport;
 use App\Exports\StudentsExport;
+use App\Helpers\Helpers;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Imports\StudentsImport;
 use App\Models\AcademicYear;
+use App\Models\BookIssue;
+use App\Models\Exam;
+use App\Models\FeeCollection;
+use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\LeaveApplication;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentAcademicHistory;
@@ -20,7 +26,10 @@ use App\Models\StudentFamilyDetail;
 use App\Models\StudentProfile;
 use App\Models\StudentSubject;
 use App\Models\TenantUser;
+use App\Models\TransferCertificate;
+use App\Services\FeeService;
 use App\Services\ParentService;
+use App\Services\ResultService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -320,7 +329,8 @@ class StudentController extends Controller
 
     public function show(StudentProfile $student)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
         $student->load([
             'class', 'section', 'academicYear',
@@ -328,6 +338,8 @@ class StudentController extends Controller
             'bankDetail', 'subjects', 'documents',
             'user', 'parents.user',
         ]);
+
+        $activeYear = AcademicYear::active();
 
         $feeBalance = FeeDemand::where('student_profile_id', $student->id)
             ->whereIn('status', ['pending', 'partial', 'overdue'])
@@ -337,7 +349,145 @@ class StudentController extends Controller
             ->where('attendance_type', 'class_wise')
             ->count();
 
-        return view('tenant.students.show', compact('student', 'feeBalance', 'attendanceCount'));
+        $canCollectFees = Helpers::hasModule('fees') && $user->hasPermission('can_collect_fees');
+        $canViewFees = Helpers::hasModule('fees') && ($user->hasPermission('can_view_fee_reports') || $canCollectFees);
+        $canMarkAttendance = Helpers::hasModule('student_attendance') && $user->hasPermission('can_mark_student_attendance');
+        $canViewAttendanceReports = Helpers::hasModule('student_attendance') && $user->hasPermission('can_view_attendance_reports');
+        $canViewAttendance = $canViewAttendanceReports || $canMarkAttendance;
+        $canViewResults = Helpers::hasModule('exams_results') && $user->hasPermission('can_view_report_cards');
+        $canViewTimetable = Helpers::hasModule('timetable') && ($user->hasPermission('can_view_timetable') || $user->hasPermission('can_manage_timetable'));
+        $canManageLibrary = Helpers::hasModule('library') && $user->hasPermission('can_manage_library');
+        $canManageTc = Helpers::hasModule('transfer_certificates') && $user->hasPermission('can_manage_transfer_certificates');
+        $canViewParents = $user->hasPermission('can_view_parents') || $user->hasPermission('can_manage_parents');
+        $canViewLeaves = Helpers::hasModule('leave') && ($user->isSchoolAdmin() || $user->hasPermission('can_approve_student_leave'));
+
+        $feeSummary = null;
+        $pendingDemands = collect();
+        $recentFeeCollections = collect();
+        if ($canViewFees) {
+            $yearId = $activeYear?->id ?? $student->academic_year_id;
+            if ($yearId) {
+                $feeSummary = app(FeeService::class)->getStudentFeeSummary($student, $yearId);
+            } else {
+                $allDemands = FeeDemand::with('feeHead')
+                    ->where('student_profile_id', $student->id)
+                    ->get();
+                $directPaid = FeeCollectionItem::directPaidForStudent($student->id);
+                $feeSummary = [
+                    'total_due' => (float) $allDemands->sum('amount_due') + $directPaid,
+                    'total_paid' => (float) $allDemands->sum('amount_paid') + $directPaid,
+                    'total_balance' => (float) $allDemands->sum('balance'),
+                    'demands' => $allDemands,
+                ];
+            }
+
+            $pendingDemands = $feeSummary['demands']
+                ->whereIn('status', ['pending', 'partial', 'overdue'])
+                ->sortBy('due_date')
+                ->take(8)
+                ->values();
+
+            $recentFeeCollections = FeeCollection::with(['items.demand.feeHead', 'items.feeHead'])
+                ->where('student_profile_id', $student->id)
+                ->latest('collection_date')
+                ->latest('id')
+                ->take(8)
+                ->get();
+        }
+
+        $attendanceStats = null;
+        $recentAttendance = collect();
+        if ($canViewAttendance) {
+            $attendanceRecords = StudentAttendance::where('student_profile_id', $student->id)
+                ->where('attendance_type', 'class_wise')
+                ->orderByDesc('date')
+                ->get();
+
+            $totalRecords = $attendanceRecords->count();
+            $presentCount = $attendanceRecords->whereIn('status', ['present', 'late', 'half_day'])->count();
+
+            $attendanceStats = [
+                'total' => $totalRecords,
+                'present' => $attendanceRecords->where('status', 'present')->count(),
+                'absent' => $attendanceRecords->where('status', 'absent')->count(),
+                'late' => $attendanceRecords->where('status', 'late')->count(),
+                'half_day' => $attendanceRecords->where('status', 'half_day')->count(),
+                'leave' => $attendanceRecords->where('status', 'leave')->count(),
+                'percentage' => $totalRecords > 0 ? round(($presentCount / $totalRecords) * 100, 1) : 0,
+            ];
+
+            $recentAttendance = $attendanceRecords->take(10);
+        }
+
+        $examResults = collect();
+        if ($canViewResults && $student->class_id) {
+            $resultService = app(ResultService::class);
+            $examsQuery = Exam::query()->orderByDesc('start_date')->orderByDesc('id');
+            $yearId = $activeYear?->id ?? $student->academic_year_id;
+            if ($yearId) {
+                $examsQuery->where('academic_year_id', $yearId);
+            }
+
+            foreach ($examsQuery->take(6)->get() as $exam) {
+                $result = $resultService->getStudentResult($student, $exam);
+                if (count($result['subjects']) > 0) {
+                    $examResults->push([
+                        'exam' => $exam,
+                        'result' => $result,
+                    ]);
+                }
+            }
+        }
+
+        $studentTcs = $canManageTc
+            ? TransferCertificate::where('student_profile_id', $student->id)
+                ->latest('issue_date')
+                ->get()
+            : collect();
+
+        $libraryIssues = $canManageLibrary
+            ? BookIssue::with('book')
+                ->whereHas('member', fn ($q) => $q->where('member_type', 'student')->where('profile_id', $student->id))
+                ->latest('issue_date')
+                ->take(5)
+                ->get()
+            : collect();
+
+        $studentLeaves = $canViewLeaves
+            ? LeaveApplication::with('leaveType')
+                ->where('applicant_type', 'student')
+                ->where('applicant_id', $student->id)
+                ->latest('from_date')
+                ->take(5)
+                ->get()
+            : collect();
+
+        return view('tenant.students.show', compact(
+            'student',
+            'activeYear',
+            'feeBalance',
+            'attendanceCount',
+            'canCollectFees',
+            'canViewFees',
+            'canMarkAttendance',
+            'canViewAttendanceReports',
+            'canViewAttendance',
+            'canViewResults',
+            'canViewTimetable',
+            'canManageLibrary',
+            'canManageTc',
+            'canViewParents',
+            'canViewLeaves',
+            'feeSummary',
+            'pendingDemands',
+            'recentFeeCollections',
+            'attendanceStats',
+            'recentAttendance',
+            'examResults',
+            'studentTcs',
+            'libraryIssues',
+            'studentLeaves'
+        ));
     }
 
     public function edit(StudentProfile $student)

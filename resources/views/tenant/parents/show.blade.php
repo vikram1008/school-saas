@@ -133,7 +133,14 @@
                                 <div class="col-sm-6">
                                     <div class="border rounded p-3 d-flex justify-content-between align-items-start">
                                         <div>
-                                            <p class="fw-semibold mb-0">{{ $student->full_name }}</p>
+                                            @if(auth('tenant')->user()?->hasPermission('can_view_students') || auth('tenant')->user()?->hasPermission('can_manage_students'))
+                                                <a href="{{ route('tenant.students.show', $student) }}" class="fw-semibold text-primary text-decoration-none d-inline-block">
+                                                    {{ $student->full_name }}
+                                                    <i class="icon-base ti tabler-arrow-up-right ms-1" style="font-size: 0.78rem;"></i>
+                                                </a>
+                                            @else
+                                                <p class="fw-semibold mb-0">{{ $student->full_name }}</p>
+                                            @endif
                                             @if($student->first_name_hi)
                                                 <p class="text-muted small mb-0">{{ $student->full_name_hi }}</p>
                                             @endif
@@ -146,6 +153,13 @@
                                             <span class="badge bg-label-secondary small">
                                                 {{ ucfirst($student->pivot->relationship ?? '') }}
                                             </span>
+                                            @if(\App\Helpers\Helpers::hasModule('fees') && (auth('tenant')->user()?->hasPermission('can_view_fee_reports') || auth('tenant')->user()?->hasPermission('can_collect_fees')))
+                                                <div class="mt-2">
+                                                    <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-xs btn-outline-success">
+                                                        <i class="icon-base ti tabler-receipt-2 me-1"></i> Fee Ledger
+                                                    </a>
+                                                </div>
+                                            @endif
                                         </div>
                                         @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                                         <form action="{{ route('tenant.parents.unlink-student', [$parent, $student]) }}"
