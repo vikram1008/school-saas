@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\FeeCollection;
+use App\Models\TenantUser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -28,11 +29,27 @@ class FeePaymentReceived extends Notification
             'type' => 'fee_payment',
             'title' => 'Fee Payment Received',
             'message' => "Payment of ₹{$amount} received for {$studentName} (Receipt: {$this->collection->receipt_number}).",
-            'url' => route('tenant.fees.receipt', $this->collection->id),
+            'url' => $this->resolveUrl($notifiable),
             'icon' => 'tabler-receipt',
             'color' => 'success',
             'collection_id' => $this->collection->id,
             'receipt_number' => $this->collection->receipt_number,
         ];
+    }
+
+    protected function resolveUrl(object $notifiable): string
+    {
+        if ($notifiable instanceof TenantUser && $notifiable->isParent()) {
+            return route('tenant.parent-portal.fee-receipt', [
+                $this->collection->student_profile_id,
+                $this->collection->id,
+            ]);
+        }
+
+        if ($notifiable instanceof TenantUser && $notifiable->isStudent()) {
+            return route('tenant.student.fee-receipt', $this->collection->id);
+        }
+
+        return route('tenant.fees.receipt', $this->collection->id);
     }
 }

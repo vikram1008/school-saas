@@ -199,7 +199,7 @@
                                         {{ $col->transaction_ref ?? '—' }}
                                     </td>
                                     <td class="pe-4 text-end">
-                                        <a href="{{ route('tenant.fees.receipt', $col->id) }}" target="_blank"
+                                        <a href="{{ route('tenant.student.fee-receipt', $col->id) }}" target="_blank"
                                            class="btn btn-sm btn-outline-primary rounded-pill">
                                             <i class="ti tabler-printer me-1"></i> View Receipt
                                         </a>

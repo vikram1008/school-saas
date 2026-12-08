@@ -231,6 +231,26 @@ class StudentDashboardController extends Controller
         ));
     }
 
+    public function feeReceipt(FeeCollection $feeCollection)
+    {
+        $student = $this->getStudentProfile();
+
+        if (! $student || $feeCollection->student_profile_id !== $student->id) {
+            abort(403, 'Access denied.');
+        }
+
+        $feeCollection->load([
+            'student.class',
+            'student.section',
+            'student.familyDetail',
+            'items.demand.feeHead',
+            'items.feeHead',
+            'collectedBy',
+        ]);
+
+        return view('tenant.fees.collections.receipt', compact('feeCollection'));
+    }
+
     public function timetable()
     {
         $student = $this->getStudentProfile();

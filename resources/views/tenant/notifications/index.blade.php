@@ -26,34 +26,47 @@
     </div>
 @endif
 
-<div class="card border-0 shadow-sm">
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
     <div class="list-group list-group-flush">
         @forelse($notifications as $notification)
-            @php $d = $notification->data; @endphp
+            @php
+                $d = $notification->data;
+                $isUnread = is_null($notification->read_at);
+            @endphp
             <a href="{{ route('tenant.notifications.read', $notification->id) }}"
-               class="list-group-item list-group-item-action py-3 px-4 d-flex gap-3 align-items-start {{ $notification->read_at ? '' : 'bg-light' }}">
+               class="list-group-item list-group-item-action py-3 px-4 d-flex gap-3 align-items-start notification-item {{ $isUnread ? 'notification-item-unread' : '' }}">
                 <div class="avatar avatar-sm flex-shrink-0 mt-1">
                     <span class="avatar-initial rounded-circle bg-label-{{ $d['color'] ?? 'primary' }}">
                         <i class="icon-base ti {{ $d['icon'] ?? 'tabler-bell' }}"></i>
                     </span>
                 </div>
-                <div class="flex-grow-1">
-                    <div class="d-flex justify-content-between align-items-center gap-2">
-                        <span class="fw-semibold">{{ $d['title'] ?? 'Notification' }}</span>
-                        <span class="small text-muted">{{ $notification->created_at->diffForHumans() }}</span>
+                <div class="flex-grow-1" style="min-width: 0;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="{{ $isUnread ? 'fw-bold' : 'fw-medium' }} text-heading">{{ $d['title'] ?? 'Notification' }}</span>
+                            @if($isUnread)
+                                <span class="badge bg-label-primary rounded-pill" style="font-size: 11px;">New</span>
+                            @endif
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="small text-muted">{{ $notification->created_at->diffForHumans() }}</span>
+                            @if($isUnread)
+                                <span class="d-inline-block rounded-circle bg-primary" style="width: 8px; height: 8px;" aria-label="Unread"></span>
+                            @endif
+                        </div>
                     </div>
                     @if(!empty($d['message']))
-                        <p class="text-muted small mb-0 mt-1">{{ $d['message'] }}</p>
+                        <p class="{{ $isUnread ? 'text-body' : 'text-muted' }} small mb-0 mt-1">{{ $d['message'] }}</p>
                     @endif
                 </div>
-                @if(!$notification->read_at)
-                    <span class="badge bg-primary rounded-pill align-self-center">New</span>
-                @endif
             </a>
         @empty
-            <div class="p-5 text-center text-muted">
-                No notifications yet.
-            </div>
+            <x-empty-state
+                icon="bell-off"
+                color="secondary"
+                title="No notifications yet"
+                description="Fee receipts, notices, and leave updates will appear here."
+            />
         @endforelse
     </div>
     @if($notifications->hasPages())
@@ -62,4 +75,18 @@
         </div>
     @endif
 </div>
+
+<style>
+.notification-item {
+    transition: background-color 0.15s ease;
+}
+.notification-item-unread {
+    background-color: rgba(var(--bs-primary-rgb), 0.06);
+    box-shadow: inset 3px 0 0 var(--bs-primary);
+}
+.notification-item-unread:hover,
+.notification-item-unread:focus {
+    background-color: rgba(var(--bs-primary-rgb), 0.1);
+}
+</style>
 @endsection

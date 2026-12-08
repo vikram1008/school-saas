@@ -582,6 +582,9 @@ Route::prefix('/school/{tenant}')->middleware([
             Route::get('/fees', [StudentDashboardController::class, 'fees'])
                 ->middleware('module:fees')
                 ->name('fees');
+            Route::get('/fees/receipt/{feeCollection}', [StudentDashboardController::class, 'feeReceipt'])
+                ->middleware('module:fees')
+                ->name('fee-receipt');
             Route::get('/timetable', [StudentDashboardController::class, 'timetable'])
                 ->middleware('module:timetable')
                 ->name('timetable');

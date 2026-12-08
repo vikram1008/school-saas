@@ -3,9 +3,11 @@
 use App\Http\Controllers\Tenant\NoticeController;
 use App\Models\ActivityLog;
 use App\Models\Notice;
+use App\Models\ParentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Notifications\NoticePublished;
+use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Notification;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config(['tenancy.bootstrappers' => []]);
+
     $this->artisan('migrate', [
         '--path' => 'database/migrations/tenant',
         '--database' => 'tenant',
@@ -107,4 +111,66 @@ test('publishing a notice creates activity log and dispatches in-app notificatio
     $controller->destroy($notice);
     $deleteLog = ActivityLog::where('action', 'notice_deleted')->first();
     expect($deleteLog)->not->toBeNull();
+});
+
+test('parent clicking notice notification redirects to parent-portal notices without 403', function () {
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'notice-notif-'.uniqid(),
+        'school_name' => 'DPA Test School',
+        'email' => 'dpa-notice@school.test',
+        'per_student_rate' => 150.00,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]));
+    $domain = 'notice-notif-'.uniqid().'.school-saas.test';
+    $tenant->domains()->create(['domain' => $domain]);
+    app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin-notice@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $parentUser = TenantUser::create([
+        'name' => 'Parent User',
+        'email' => 'parent-notice@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+
+    ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Parent',
+        'last_name' => 'User',
+        'relation' => 'father',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->post("http://{$domain}/notices", [
+            'title' => 'Holiday Notice',
+            'content' => 'School remains closed tomorrow.',
+            'visible_to' => 'parents',
+            'is_published' => '1',
+        ])
+        ->assertRedirect();
+
+    $notice = Notice::where('title', 'Holiday Notice')->firstOrFail();
+    $notification = $parentUser->notifications()->latest()->firstOrFail();
+
+    $readResponse = $this->actingAs($parentUser, 'tenant')
+        ->get("http://{$domain}/notifications/{$notification->id}/read");
+
+    $readResponse->assertRedirect("http://{$domain}/parent-portal/notices#notice-{$notice->id}");
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("http://{$domain}/parent-portal/notices")
+        ->assertSuccessful()
+        ->assertSee('Holiday Notice');
 });

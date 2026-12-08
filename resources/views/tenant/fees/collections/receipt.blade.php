@@ -334,6 +334,22 @@
                 Close
             </button>
         </div>
+    @elseif(auth('tenant')->user()?->isStudent())
+        <div class="print-toolbar-end">
+            <a href="{{ route('tenant.student.fees') }}"
+               class="print-btn print-btn-outline">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Fees</span>
+            </a>
+            <button type="button"
+                    onclick="closePrintView(@js(route('tenant.student.fees')))"
+                    class="print-btn print-btn-light">
+                Close
+            </button>
+        </div>
     @else
         <div class="print-toolbar-group">
             <a href="{{ route('tenant.fees.collections.create', ['student_id' => $feeCollection->student_profile_id]) }}"
