@@ -193,9 +193,12 @@ test('cashier can collect multiple fee heads and custom deductions in a single p
     ]);
 
     $response = $controller->store($request);
-    expect($response->isRedirect())->toBeTrue();
-
     $collection = FeeCollection::with(['items.feeHead', 'items.demand.feeHead'])->firstOrFail();
+
+    expect($response->isRedirect())->toBeTrue()
+        ->and($response->getTargetUrl())->toBe(route('tenant.fees.collections.ledger', ['student_id' => $student->id]))
+        ->and($response->getSession()->get('recent_receipt_id'))->toBe($collection->id)
+        ->and($response->getSession()->get('recent_receipt_number'))->toBe($collection->receipt_number);
 
     expect((float) $collection->total_amount)->toBe(3500.0)
         ->and($collection->items)->toHaveCount(4)
@@ -491,8 +494,11 @@ test('only school admin can access and update collected fee payments and non-adm
     expect($editView->getName())->toBe('tenant.fees.collections.edit');
     expect($editView->render())
         ->toContain('School Admin Only')
+        ->toContain('Receipt Items')
+        ->toContain('Linked Demand')
         ->toContain($collection->receipt_number)
-        ->toContain('Caution Money');
+        ->toContain('Caution Money')
+        ->not->toContain('Student Fee Demands');
 
     $updateRequest = Request::create("/fees/collections/{$collection->id}", 'PUT', [
         'payment_mode' => 'bank_transfer',

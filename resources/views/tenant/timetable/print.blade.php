@@ -52,7 +52,12 @@
                 <span>Back to Timetable</span>
             </a>
         @endif
-        <button type="button" onclick="window.close()" class="print-btn print-btn-light">
+        @php
+            $ttFallbackUrl = auth('tenant')->user()?->hasPermission('can_manage_timetable')
+                ? route('tenant.timetable.index', array_filter(['class_id' => $class?->id, 'section_id' => $section?->id]))
+                : route('tenant.dashboard');
+        @endphp
+        <button type="button" onclick="closePrintView(@js($ttFallbackUrl))" class="print-btn print-btn-light">
             Close
         </button>
     </div>

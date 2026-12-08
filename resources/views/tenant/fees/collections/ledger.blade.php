@@ -55,6 +55,33 @@
         </div>
     </div>
 
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+                <i class="icon-base ti tabler-circle-check me-1"></i>
+                {{ session('success') }}
+            </div>
+            <div class="d-flex align-items-center gap-2 me-4">
+                @if(session('recent_receipt_id'))
+                    <a href="{{ route('tenant.fees.receipt', session('recent_receipt_id')) }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-sm btn-success">
+                        <i class="icon-base ti tabler-printer me-1"></i>
+                        Print Receipt{{ session('recent_receipt_number') ? ' (' . session('recent_receipt_number') . ')' : '' }}
+                    </a>
+                @endif
+                @if(auth('tenant')->user()?->hasPermission('can_collect_fees'))
+                    <a href="{{ route('tenant.fees.collections.create') }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="icon-base ti tabler-plus me-1"></i> Collect Another
+                    </a>
+                @endif
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     {{-- Summary Cards --}}
     <div class="row g-3 mb-4">
         <div class="col-sm-3">
@@ -98,14 +125,6 @@
             </div>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible mb-4">
-            <i class="icon-base ti tabler-circle-check me-1"></i>
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
 
     <div class="row g-4">
 

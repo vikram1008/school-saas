@@ -650,7 +650,19 @@
             img.addEventListener('error', fitPrintSheet);
         });
     })();
+
+    function closePrintView(fallbackUrl) {
+        window.close();
+        setTimeout(function () {
+            if (window.history.length > 1 && document.referrer) {
+                window.history.back();
+            } else if (fallbackUrl) {
+                window.location.href = fallbackUrl;
+            }
+        }, 150);
+    }
 </script>
+@stack('scripts')
 
 </body>
 </html>

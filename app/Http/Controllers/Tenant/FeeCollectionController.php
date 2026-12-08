@@ -188,8 +188,10 @@ class FeeCollectionController extends Controller
         }
 
         return redirect()
-            ->route('tenant.fees.receipt', $collection)
-            ->with('success', "Payment collected. Receipt: {$collection->receipt_number}");
+            ->route('tenant.fees.collections.ledger', ['student_id' => $student->id])
+            ->with('success', "Payment collected. Receipt: {$collection->receipt_number}")
+            ->with('recent_receipt_id', $collection->id)
+            ->with('recent_receipt_number', $collection->receipt_number);
     }
 
     /**
@@ -298,7 +300,9 @@ class FeeCollectionController extends Controller
 
         return redirect()
             ->route('tenant.fees.collections.ledger', ['student_id' => $updated->student_profile_id])
-            ->with('success', "Receipt {$updated->receipt_number} updated successfully.");
+            ->with('success', "Receipt {$updated->receipt_number} updated successfully.")
+            ->with('recent_receipt_id', $updated->id)
+            ->with('recent_receipt_number', $updated->receipt_number);
     }
 
     /**

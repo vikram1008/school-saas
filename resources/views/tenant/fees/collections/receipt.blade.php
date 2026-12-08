@@ -328,7 +328,9 @@
                 </svg>
                 <span>Back to Fees</span>
             </a>
-            <button type="button" onclick="window.close()" class="print-btn print-btn-light">
+            <button type="button"
+                    onclick="closePrintView(@js(route('tenant.parent-portal.fees', $feeCollection->student_profile_id)))"
+                    class="print-btn print-btn-light">
                 Close
             </button>
         </div>
@@ -364,13 +366,18 @@
             @endif
         </div>
         <div class="print-toolbar-end">
-            <a href="{{ route('tenant.dashboard') }}" class="print-btn print-btn-outline">
+            <a href="{{ route('tenant.fees.collections.index') }}" class="print-btn print-btn-outline">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
                 </svg>
-                <span>Dashboard</span>
+                <span>Fee Collections</span>
             </a>
+            <button type="button"
+                    onclick="closePrintView(@js(route('tenant.fees.collections.ledger', ['student_id' => $feeCollection->student_profile_id])))"
+                    class="print-btn print-btn-light">
+                Close
+            </button>
         </div>
     @endif
 @endsection

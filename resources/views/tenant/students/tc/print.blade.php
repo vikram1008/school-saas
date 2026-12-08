@@ -190,7 +190,7 @@
         <span>Print Transfer Certificate / प्रिंट करें</span>
     </button>
     <div class="print-toolbar-end">
-        <button type="button" onclick="window.close()" class="print-btn print-btn-outline">
+        <button type="button" onclick="closePrintView(@js(route('tenant.students.tc.show', $tc)))" class="print-btn print-btn-outline">
             Close Window
         </button>
     </div>

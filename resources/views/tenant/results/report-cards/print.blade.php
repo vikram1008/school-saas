@@ -107,7 +107,12 @@
                 <span>Class Results</span>
             </a>
         @endif
-        <button type="button" onclick="window.close()" class="print-btn print-btn-light">
+        @php
+            $rcFallbackUrl = auth('tenant')->user()?->isParent()
+                ? route('tenant.parent-portal.results', $student->id)
+                : route('tenant.results.report-cards.index', array_filter(['exam_id' => $exam->id, 'class_id' => $student->class_id, 'section_id' => $student->section_id]));
+        @endphp
+        <button type="button" onclick="closePrintView(@js($rcFallbackUrl))" class="print-btn print-btn-light">
             Close
         </button>
     </div>
