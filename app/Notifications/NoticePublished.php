@@ -41,7 +41,7 @@ class NoticePublished extends Notification
         }
 
         if ($notifiable instanceof TenantUser && $notifiable->isStudent()) {
-            return route('tenant.student.dashboard');
+            return route('tenant.student.notices').'#notice-'.$this->notice->id;
         }
 
         return route('tenant.notices.index');

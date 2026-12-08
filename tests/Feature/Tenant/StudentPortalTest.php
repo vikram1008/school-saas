@@ -1,14 +1,22 @@
 <?php
 
+use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\StudentDashboardController;
 use App\Models\AcademicYear;
 use App\Models\BookIssue;
 use App\Models\Exam;
 use App\Models\ExamSubject;
+use App\Models\FeeCollection;
+use App\Models\FeeCollectionItem;
+use App\Models\FeeDemand;
+use App\Models\FeeHead;
+use App\Models\LeaveType;
 use App\Models\LibraryBook;
 use App\Models\LibraryMember;
+use App\Models\Notice;
 use App\Models\SchoolClass;
 use App\Models\Section;
+use App\Models\StaffProfile;
 use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
@@ -16,10 +24,12 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
+use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\ViewErrorBag;
 
 uses(RefreshDatabase::class);
 
@@ -375,4 +385,392 @@ test('sidebar shows admin dashboard link for school admin', function () {
     expect($view)->toContain('href="'.route('tenant.dashboard').'"')
         ->and($view)->not->toContain('Student Portal')
         ->and($view)->not->toContain('Parent Portal');
+});
+
+test('student dashboard resolves section timetable breaks and notice detail modals', function () {
+    Auth::guard('tenant')->login($this->studentUser);
+
+    $todayDayNum = now()->dayOfWeekIso;
+    if ($todayDayNum <= 6) {
+        TimetableSlot::create([
+            'academic_year_id' => $this->academicYear->id,
+            'class_id' => $this->class->id,
+            'section_id' => null,
+            'period_number' => 1,
+            'period_name' => 'Period 1',
+            'start_time' => '08:30',
+            'end_time' => '09:15',
+            'is_break' => false,
+            'is_active' => true,
+        ]);
+
+        TimetableSlot::create([
+            'academic_year_id' => $this->academicYear->id,
+            'class_id' => $this->class->id,
+            'section_id' => null,
+            'period_number' => 2,
+            'period_name' => 'Lunch Break',
+            'start_time' => '09:15',
+            'end_time' => '09:45',
+            'is_break' => true,
+            'is_active' => true,
+        ]);
+
+        TimetableEntry::create([
+            'academic_year_id' => $this->academicYear->id,
+            'class_id' => $this->class->id,
+            'section_id' => null,
+            'day_of_week' => $todayDayNum,
+            'period_number' => 1,
+            'subject_name' => 'General Science',
+        ]);
+
+        TimetableEntry::create([
+            'academic_year_id' => $this->academicYear->id,
+            'class_id' => $this->class->id,
+            'section_id' => $this->section->id,
+            'day_of_week' => $todayDayNum,
+            'period_number' => 1,
+            'subject_name' => 'Physics Honors',
+            'subject_name_hi' => 'भौतिक विज्ञान',
+            'room_number' => 'Lab 2',
+        ]);
+    }
+
+    $notice = Notice::create([
+        'title' => 'Science Fair Registration',
+        'title_hi' => 'विज्ञान मेला पंजीकरण',
+        'content' => 'Submit your project proposal before Friday.',
+        'content_hi' => 'शुक्रवार से पहले अपना प्रोजेक्ट जमा करें।',
+        'visible_to' => 'students',
+        'published_by' => $this->studentUser->id,
+        'published_at' => now(),
+        'is_published' => true,
+    ]);
+
+    $expiredNotice = Notice::create([
+        'title' => 'Expired Circular',
+        'content' => 'This should not appear.',
+        'visible_to' => 'all',
+        'published_by' => $this->studentUser->id,
+        'published_at' => now()->subDays(10),
+        'expires_at' => now()->subDay(),
+        'is_published' => true,
+    ]);
+
+    $html = app(StudentDashboardController::class)->index()->render();
+
+    expect($html)
+        ->toContain('Science Fair Registration')
+        ->toContain('id="studentNoticeModal'.$notice->id.'"')
+        ->toContain('Submit your project proposal before Friday.')
+        ->toContain('शुक्रवार से पहले अपना प्रोजेक्ट जमा करें।')
+        ->toContain(route('tenant.student.notices'))
+        ->not->toContain('Expired Circular');
+
+    if ($todayDayNum <= 6) {
+        expect($html)
+            ->toContain('Physics Honors')
+            ->toContain('Lunch Break')
+            ->toContain('30 min break')
+            ->not->toContain('General Science');
+    }
+});
+
+test('student timetable renders daily view, weekly grid, breaks, and printable route', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $teacherUser = TenantUser::create([
+        'name' => 'Priya Nair',
+        'email' => 'priya@teacher.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+
+    $teacher = StaffProfile::create([
+        'user_id' => $teacherUser->id,
+        'employee_code' => 'EMP-ST-01',
+        'first_name' => 'Priya',
+        'last_name' => 'Nair',
+        'designation' => 'Senior Teacher',
+        'status' => 'active',
+    ]);
+
+    TimetableSlot::create([
+        'academic_year_id' => $this->academicYear->id,
+        'class_id' => $this->class->id,
+        'section_id' => null,
+        'period_number' => 1,
+        'period_name' => 'Period 1',
+        'start_time' => '09:00',
+        'end_time' => '09:45',
+        'is_break' => false,
+        'is_active' => true,
+    ]);
+
+    TimetableSlot::create([
+        'academic_year_id' => $this->academicYear->id,
+        'class_id' => $this->class->id,
+        'section_id' => null,
+        'period_number' => 2,
+        'period_name' => 'Lunch Break',
+        'start_time' => '09:45',
+        'end_time' => '10:15',
+        'is_break' => true,
+        'is_active' => true,
+    ]);
+
+    TimetableEntry::create([
+        'academic_year_id' => $this->academicYear->id,
+        'class_id' => $this->class->id,
+        'section_id' => $this->section->id,
+        'day_of_week' => 1,
+        'period_number' => 1,
+        'subject_name' => 'Mathematics',
+        'subject_name_hi' => 'गणित',
+        'teacher_id' => $teacher->id,
+        'room_number' => 'Room 204',
+    ]);
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/timetable")
+        ->assertSuccessful()
+        ->assertSee('Class Timetable & Schedule', false)
+        ->assertSee('Daily View')
+        ->assertSee('Full Week Grid')
+        ->assertSee('Mathematics')
+        ->assertSee('गणित')
+        ->assertSee('Priya Nair')
+        ->assertSee('Room 204')
+        ->assertSee('45 min')
+        ->assertSee('Lunch Break')
+        ->assertSee('30 min break')
+        ->assertSee('Print Timetable');
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("/school/{$this->tenant->id}/student-portal/timetable/print")
+        ->assertSuccessful()
+        ->assertSee('TIME TABLE')
+        ->assertSee('Mathematics')
+        ->assertSee('Priya Nair')
+        ->assertSee('Back to Timetable');
+});
+
+test('student fees page displays payment reference and itemized fee heads', function () {
+    Auth::guard('tenant')->login($this->studentUser);
+
+    $feeHead = FeeHead::create([
+        'name' => 'Tuition Fee',
+        'name_hi' => 'शिक्षण शुल्क',
+        'fee_type' => 'tuition',
+        'frequency' => 'monthly',
+        'is_active' => true,
+    ]);
+
+    $demand = FeeDemand::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'fee_head_id' => $feeHead->id,
+        'academic_year_id' => $this->academicYear->id,
+        'period_label' => 'May 2026',
+        'period_start' => '2026-05-01',
+        'period_end' => '2026-05-31',
+        'due_date' => '2026-05-10',
+        'amount_due' => 2500.00,
+        'amount_paid' => 2500.00,
+        'balance' => 0.00,
+        'status' => 'paid',
+    ]);
+
+    $collection = FeeCollection::create([
+        'receipt_number' => 'RCP-STU-001',
+        'student_profile_id' => $this->studentProfile->id,
+        'collected_by' => $this->studentUser->id,
+        'payment_mode' => 'upi',
+        'payment_reference' => 'UPI-REF-778899',
+        'total_amount' => 2500.00,
+        'collection_date' => '2026-05-05',
+    ]);
+
+    FeeCollectionItem::create([
+        'fee_collection_id' => $collection->id,
+        'fee_demand_id' => $demand->id,
+        'amount_paid' => 2500.00,
+    ]);
+
+    $html = app(StudentDashboardController::class)->fees()->render();
+
+    expect($html)
+        ->toContain('Tuition Fee')
+        ->toContain('शिक्षण शुल्क')
+        ->toContain('RCP-STU-001')
+        ->toContain('UPI-REF-778899')
+        ->toContain('View Receipt');
+});
+
+test('student can view library books and notices pages across domain and path routes', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $member = LibraryMember::create([
+        'member_type' => 'student',
+        'profile_id' => $this->studentProfile->id,
+        'user_id' => $this->studentUser->id,
+        'member_number' => 'LIB-STU-101',
+        'membership_start' => now()->subMonth()->toDateString(),
+        'max_books_allowed' => 3,
+        'is_active' => true,
+    ]);
+
+    $book = LibraryBook::create([
+        'accession_number' => 'ACC-999',
+        'title' => 'Brief History of Time',
+        'author' => 'Stephen Hawking',
+        'total_copies' => 2,
+        'available_copies' => 1,
+        'is_active' => true,
+    ]);
+
+    BookIssue::create([
+        'issue_number' => 'ISS-STU-001',
+        'book_id' => $book->id,
+        'member_id' => $member->id,
+        'issued_by' => $this->studentUser->id,
+        'issue_date' => now()->subDays(12)->toDateString(),
+        'due_date' => now()->subDays(2)->toDateString(),
+        'status' => 'issued',
+        'fine_per_day' => 5,
+        'fine_paid' => 0,
+    ]);
+
+    $studentNotice = Notice::create([
+        'title' => 'Annual Exam Schedule',
+        'content' => 'Datesheet is now released.',
+        'visible_to' => 'students',
+        'published_by' => $this->studentUser->id,
+        'published_at' => now(),
+        'is_published' => true,
+    ]);
+
+    $parentOnlyNotice = Notice::create([
+        'title' => 'PTA Closed Door Meeting',
+        'content' => 'Parents only circular.',
+        'visible_to' => 'parents',
+        'published_by' => $this->studentUser->id,
+        'published_at' => now(),
+        'is_published' => true,
+    ]);
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/library")
+        ->assertSuccessful()
+        ->assertSee('LIB-STU-101')
+        ->assertSee('Brief History of Time')
+        ->assertSee('Stephen Hawking')
+        ->assertSee('Overdue (2d)');
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("/school/{$this->tenant->id}/student-portal/notices")
+        ->assertSuccessful()
+        ->assertSee('Annual Exam Schedule')
+        ->assertSee("notice-{$studentNotice->id}")
+        ->assertDontSee($parentOnlyNotice->title);
+});
+
+test('student results print route renders report card for published exams and blocks unpublished exams', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $publishedExam = Exam::create([
+        'academic_year_id' => $this->academicYear->id,
+        'name' => 'Half Yearly Exam',
+        'exam_type' => 'half_yearly',
+        'start_date' => '2026-09-10',
+        'end_date' => '2026-09-20',
+        'is_published' => true,
+    ]);
+
+    $subject = ExamSubject::create([
+        'exam_id' => $publishedExam->id,
+        'class_id' => $this->class->id,
+        'section_id' => $this->section->id,
+        'subject_name' => 'English',
+        'max_marks' => 100,
+        'pass_marks' => 33,
+        'sort_order' => 1,
+    ]);
+
+    StudentMark::create([
+        'exam_id' => $publishedExam->id,
+        'student_profile_id' => $this->studentProfile->id,
+        'exam_subject_id' => $subject->id,
+        'marks_obtained' => 86,
+        'is_absent' => false,
+    ]);
+
+    $draftExam = Exam::create([
+        'academic_year_id' => $this->academicYear->id,
+        'name' => 'Unpublished Draft',
+        'exam_type' => 'unit_test',
+        'is_published' => false,
+    ]);
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/results/print?exam_id={$publishedExam->id}")
+        ->assertSuccessful()
+        ->assertSee('REPORT CARD')
+        ->assertSee('Half Yearly Exam')
+        ->assertSee('English')
+        ->assertSee('Back to Results');
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/results/print?exam_id={$draftExam->id}")
+        ->assertNotFound();
+});
+
+test('student leave portal pages render shared student portal header', function () {
+    view()->share('errors', new ViewErrorBag);
+    Auth::guard('tenant')->login($this->studentUser);
+
+    LeaveType::create([
+        'name' => 'Sick Leave',
+        'max_days_per_year' => 10,
+        'applicable_to_students' => true,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $controller = app(LeaveController::class);
+    $indexHtml = $controller->index(Request::create('/leave', 'GET'))->render();
+    $createHtml = $controller->create()->render();
+
+    expect($indexHtml)
+        ->toContain('Aarav Gupta')
+        ->toContain('Leave Portal')
+        ->toContain('My Leave Applications')
+        ->and($createHtml)
+        ->toContain('Aarav Gupta')
+        ->toContain('Apply for Leave');
 });

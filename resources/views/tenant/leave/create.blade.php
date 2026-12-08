@@ -11,32 +11,53 @@
 @endsection
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
+@php
+    $isStudentPortal = auth('tenant')->user()?->isStudent() && isset($studentProfile) && $studentProfile;
+@endphp
+<div class="{{ $isStudentPortal ? 'stu-portal' : '' }}">
 
-    {{-- Hero Banner --}}
-    <div class="card mb-4" style="background: linear-gradient(135deg, #e14f82 0%, #f06292 55%, #f48fb1 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
-        <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
-        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
-        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
-            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <a href="{{ route('tenant.leave.index') }}"
-                       class="btn btn-icon rounded-circle flex-shrink-0"
-                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff;">
-                        <i class="icon-base ti tabler-arrow-left fs-5"></i>
-                    </a>
-                    <div>
-                        <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.5rem;">
-                            <i class="ti tabler-calendar-plus" style="font-size:.85rem;"></i>
-                            Leave Application
-                        </span>
-                        <h4 class="mb-1" style="color:#fff; font-weight:700;">Apply for Leave / अवकाश आवेदन</h4>
-                        <p class="mb-0" style="color:rgba(255,255,255,.85);">Submit a new leave application with dates, category, and supporting documents.</p>
+    @if($isStudentPortal)
+        @include('tenant.students.partials.portal-header', ['student' => $studentProfile, 'activeYear' => $activeYear ?? null])
+
+        <div class="card stu-card mb-4">
+            <div class="card-body py-3 px-4 d-flex align-items-center gap-3">
+                <a href="{{ route('tenant.leave.index') }}"
+                   class="btn btn-icon btn-label-secondary rounded-circle flex-shrink-0"
+                   title="Back to Leave Portal">
+                    <i class="icon-base ti tabler-arrow-left fs-5"></i>
+                </a>
+                <div>
+                    <h5 class="mb-0 fw-bold text-heading">Apply for Leave / अवकाश आवेदन</h5>
+                    <p class="mb-0 text-muted small">Submit a new leave application with dates, category, and supporting documents.</p>
+                </div>
+            </div>
+        </div>
+    @else
+        {{-- Hero Banner --}}
+        <div class="card mb-4" style="background: linear-gradient(135deg, #e14f82 0%, #f06292 55%, #f48fb1 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+            <span style="position: absolute; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.08); top: -50px; right: -40px; pointer-events: none;"></span>
+            <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.05); bottom: -30px; left: 30px; pointer-events: none;"></span>
+            <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="{{ route('tenant.leave.index') }}"
+                           class="btn btn-icon rounded-circle flex-shrink-0"
+                           style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff;">
+                            <i class="icon-base ti tabler-arrow-left fs-5"></i>
+                        </a>
+                        <div>
+                            <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.5rem;">
+                                <i class="ti tabler-calendar-plus" style="font-size:.85rem;"></i>
+                                Leave Application
+                            </span>
+                            <h4 class="mb-1" style="color:#fff; font-weight:700;">Apply for Leave / अवकाश आवेदन</h4>
+                            <p class="mb-0" style="color:rgba(255,255,255,.85);">Submit a new leave application with dates, category, and supporting documents.</p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    @endif
 
     @if($errors->any())
         <div class="alert alert-danger alert-dismissible mb-4">
@@ -256,10 +277,10 @@
                     <div class="card-body">
                         <div class="document-dropzone border rounded-3 p-4 text-center position-relative"
                             id="dropZone"
-                            style="border: 2px dashed #c9c9c9; cursor:pointer; transition: all 0.25s ease; background: transparent;">
+                            style="border: 2px dashed var(--bs-border-color); cursor:pointer; transition: all 0.25s ease; background: transparent;">
                             <div id="dropZoneContent">
-                                <i class="icon-base ti tabler-cloud-upload mb-2" style="font-size:2.5rem; color:#aaa; display:block"></i>
-                                <p class="fw-semibold mb-1" style="color:#555">Drop file here or <span class="text-primary">browse</span></p>
+                                <i class="icon-base ti tabler-cloud-upload mb-2 text-muted" style="font-size:2.5rem; display:block"></i>
+                                <p class="fw-semibold mb-1 text-heading">Drop file here or <span class="text-primary">browse</span></p>
                                 <p class="text-muted small mb-0">Accepted: PDF, JPG, PNG — Max 2MB</p>
                                 <p class="text-muted" style="font-size:11px">(e.g. medical certificate, doctor's note)</p>
                             </div>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Tenant\NoticeController;
 use App\Models\ActivityLog;
 use App\Models\Notice;
 use App\Models\ParentProfile;
+use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Notifications\NoticePublished;
@@ -173,4 +174,66 @@ test('parent clicking notice notification redirects to parent-portal notices wit
         ->get("http://{$domain}/parent-portal/notices")
         ->assertSuccessful()
         ->assertSee('Holiday Notice');
+});
+
+test('student clicking notice notification redirects to student-portal notices without 403', function () {
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'stu-notice-notif-'.uniqid(),
+        'school_name' => 'DPA Test School',
+        'email' => 'dpa-stu-notice@school.test',
+        'per_student_rate' => 150.00,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]));
+    $domain = 'stu-notice-notif-'.uniqid().'.school-saas.test';
+    $tenant->domains()->create(['domain' => $domain]);
+    app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin-stu-notice@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $studentUser = TenantUser::create([
+        'name' => 'Student User',
+        'email' => 'student-notice@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-NOTIF-01',
+        'first_name' => 'Student',
+        'last_name' => 'User',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->post("http://{$domain}/notices", [
+            'title' => 'Winter Assembly Notice',
+            'content' => 'Assembly timing is updated.',
+            'visible_to' => 'students',
+            'is_published' => '1',
+        ])
+        ->assertRedirect();
+
+    $notice = Notice::where('title', 'Winter Assembly Notice')->firstOrFail();
+    $notification = $studentUser->notifications()->latest()->firstOrFail();
+
+    $readResponse = $this->actingAs($studentUser, 'tenant')
+        ->get("http://{$domain}/notifications/{$notification->id}/read");
+
+    $readResponse->assertRedirect("http://{$domain}/student-portal/notices#notice-{$notice->id}");
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/notices")
+        ->assertSuccessful()
+        ->assertSee('Winter Assembly Notice');
 });

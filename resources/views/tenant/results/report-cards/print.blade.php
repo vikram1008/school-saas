@@ -97,6 +97,14 @@
                 </svg>
                 <span>Back to Results</span>
             </a>
+        @elseif(auth('tenant')->user()?->isStudent())
+            <a href="{{ route('tenant.student.results') }}" class="print-btn print-btn-outline">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Results</span>
+            </a>
         @else
             <a href="{{ route('tenant.results.report-cards.index', array_filter(['exam_id' => $exam->id, 'class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
                class="print-btn print-btn-outline">
@@ -110,7 +118,9 @@
         @php
             $rcFallbackUrl = auth('tenant')->user()?->isParent()
                 ? route('tenant.parent-portal.results', $student->id)
-                : route('tenant.results.report-cards.index', array_filter(['exam_id' => $exam->id, 'class_id' => $student->class_id, 'section_id' => $student->section_id]));
+                : (auth('tenant')->user()?->isStudent()
+                    ? route('tenant.student.results')
+                    : route('tenant.results.report-cards.index', array_filter(['exam_id' => $exam->id, 'class_id' => $student->class_id, 'section_id' => $student->section_id])));
         @endphp
         <button type="button" onclick="closePrintView(@js($rcFallbackUrl))" class="print-btn print-btn-light">
             Close

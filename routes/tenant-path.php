@@ -594,12 +594,24 @@ Route::prefix('/school/{tenant}')->middleware([
             Route::get('/fees/receipt/{feeCollection}', [StudentDashboardController::class, 'feeReceipt'])
                 ->middleware('module:fees')
                 ->name('fee-receipt');
-            Route::get('/timetable', [StudentDashboardController::class, 'timetable'])
-                ->middleware('module:timetable')
-                ->name('timetable');
-            Route::get('/results', [StudentDashboardController::class, 'results'])
-                ->middleware('module:exams_results')
-                ->name('results');
+            Route::middleware('module:timetable')->group(function () {
+                Route::get('/timetable', [StudentDashboardController::class, 'timetable'])
+                    ->name('timetable');
+                Route::get('/timetable/print', [StudentDashboardController::class, 'printTimetable'])
+                    ->name('print-timetable');
+            });
+            Route::middleware('module:exams_results')->group(function () {
+                Route::get('/results', [StudentDashboardController::class, 'results'])
+                    ->name('results');
+                Route::get('/results/print', [StudentDashboardController::class, 'printReportCard'])
+                    ->name('print-report-card');
+            });
+            Route::get('/library', [StudentDashboardController::class, 'library'])
+                ->middleware('module:library')
+                ->name('library');
+            Route::get('/notices', [StudentDashboardController::class, 'notices'])
+                ->middleware('module:notices')
+                ->name('notices');
         });
 
         // ── Leave Management

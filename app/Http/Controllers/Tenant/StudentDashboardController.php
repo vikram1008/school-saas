@@ -10,15 +10,16 @@ use App\Models\Exam;
 use App\Models\FeeCollection;
 use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\LibraryMember;
 use App\Models\Notice;
 use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
-use App\Models\TimetableSlot;
 use App\Services\ResultService;
 use App\Services\TimetableService;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class StudentDashboardController extends Controller
 {
@@ -41,7 +42,7 @@ class StudentDashboardController extends Controller
             ->first();
     }
 
-    public function index()
+    public function index(): View
     {
         $student = $this->getStudentProfile();
         if (! $student) {
@@ -84,6 +85,7 @@ class StudentDashboardController extends Controller
         $feeDemands = collect();
         $feeBalance = 0;
         $totalPaid = 0;
+        $totalDue = 0;
 
         if (! $school || $school->hasModule('fees')) {
             $feeDemands = FeeDemand::where('student_profile_id', $student->id)
@@ -93,6 +95,7 @@ class StudentDashboardController extends Controller
 
             $directPaid = FeeCollectionItem::directPaidForStudent($student->id);
             $feeBalance = $feeDemands->whereIn('status', ['pending', 'partial', 'overdue'])->sum('balance');
+            $totalDue = $directPaid > 0 ? $feeDemands->sum('amount_due') + $directPaid : $feeDemands->sum('amount_due');
             $totalPaid = $directPaid > 0 ? $feeDemands->sum('amount_paid') + $directPaid : $feeDemands->sum('amount_paid');
         }
 
@@ -108,56 +111,59 @@ class StudentDashboardController extends Controller
                 ->get()
             : collect();
 
-        // ── Recent Marks / Results ──────────────────────────────────
-        $recentMarks = (! $school || $school->hasModule('exams_results'))
-            ? StudentMark::where('student_profile_id', $student->id)
+        $overdueBooksCount = $activeBooks->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
+        $libraryFineDue = (float) $activeBooks->sum(fn (BookIssue $issue): float => $issue->fineDue());
+
+        // ── Recent Marks / Latest Result ────────────────────────────
+        $recentMarks = collect();
+        $latestExam = null;
+        $latestResult = null;
+
+        if (! $school || $school->hasModule('exams_results')) {
+            $recentMarks = StudentMark::where('student_profile_id', $student->id)
                 ->whereHas('examSubject.exam', function ($q) {
                     $q->where('is_published', true);
                 })
                 ->with(['examSubject.exam'])
                 ->latest()
                 ->limit(5)
-                ->get()
-            : collect();
+                ->get();
+
+            $latestExam = Exam::where('academic_year_id', $activeYear?->id)
+                ->where('is_published', true)
+                ->latest('start_date')
+                ->first();
+
+            if ($latestExam) {
+                $latestResult = $this->resultService->getStudentResult($student, $latestExam);
+            }
+        }
 
         // ── Notices ─────────────────────────────────────────────────
         $notices = (! $school || $school->hasModule('notices'))
             ? Notice::where('is_published', true)
                 ->whereIn('visible_to', ['all', 'students'])
                 ->whereNull('deleted_at')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                 ->orderByDesc('published_at')
                 ->limit(5)
                 ->get()
             : collect();
 
         // ── Today's Schedule ─────────────────────────────────────────
-        $todayDayOfWeek = now()->dayOfWeekIso;
         $todayName = strtolower(now()->format('l'));
         $todaySchedule = collect();
+        $todayRows = collect();
+        $hasTimetable = false;
+
         if ($student->class_id && (! $school || $school->hasModule('timetable'))) {
-            $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
-                ->where('class_id', $student->class_id)
-                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
-                ->where('is_active', true)
-                ->orderBy('period_number')
-                ->get()
-                ->keyBy('period_number');
-
-            $todaySchedule = TimetableEntry::where('class_id', $student->class_id)
-                ->when($student->section_id, fn ($q) => $q->where(fn ($sq) => $sq->where('section_id', $student->section_id)->orWhereNull('section_id')))
-                ->where('academic_year_id', $activeYear?->id)
-                ->where(function ($q) use ($todayDayOfWeek, $todayName) {
-                    $q->where('day_of_week', (string) $todayDayOfWeek)
-                        ->orWhere('day_of_week', $todayName);
-                })
-                ->with('teacher')
-                ->get();
-
-            foreach ($todaySchedule as $entry) {
-                $entry->slot = $slots->get($entry->period_number);
-            }
-
-            $todaySchedule = $todaySchedule->sortBy(fn ($e) => $e->slot?->start_time ?? $e->period_number);
+            $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+            $hasTimetable = $schedule['has_timetable'];
+            $todayRows = $schedule['today_schedule'];
+            $todaySchedule = $todayRows
+                ->filter(fn (array $row): bool => ! $row['is_break'] && $row['entry'] !== null)
+                ->map(fn (array $row): TimetableEntry => $row['entry'])
+                ->values();
         }
 
         return view('tenant.students.dashboard', compact(
@@ -169,16 +175,23 @@ class StudentDashboardController extends Controller
             'recentAttendance',
             'feeDemands',
             'feeBalance',
+            'totalDue',
             'totalPaid',
             'activeBooks',
+            'overdueBooksCount',
+            'libraryFineDue',
             'recentMarks',
+            'latestExam',
+            'latestResult',
             'notices',
             'todaySchedule',
+            'todayRows',
+            'hasTimetable',
             'todayName'
         ));
     }
 
-    public function attendance(Request $request)
+    public function attendance(Request $request): View
     {
         $student = $this->getStudentProfile();
         if (! $student) {
@@ -186,8 +199,10 @@ class StudentDashboardController extends Controller
         }
 
         $activeYear = AcademicYear::active();
-        $month = (int) ($request->month ?? now()->month);
-        $year = (int) ($request->year ?? now()->year);
+        $requestedMonth = (int) ($request->month ?? now()->month);
+        $requestedYear = (int) ($request->year ?? now()->year);
+        $month = ($requestedMonth >= 1 && $requestedMonth <= 12) ? $requestedMonth : now()->month;
+        $year = ($requestedYear >= 2000 && $requestedYear <= 2100) ? $requestedYear : now()->year;
 
         $attendance = StudentAttendance::where('student_profile_id', $student->id)
             ->where('attendance_type', 'class_wise')
@@ -201,15 +216,18 @@ class StudentDashboardController extends Controller
         $presentDays = $attendance->whereIn('status', ['present', 'late', 'half_day'])->count();
         $absentDays = $attendance->where('status', 'absent')->count();
         $leaveDays = $attendance->where('status', 'leave')->count();
+        $lateDays = $attendance->where('status', 'late')->count();
+        $halfDayDays = $attendance->where('status', 'half_day')->count();
         $attendancePct = $totalDays > 0 ? round(($presentDays / $totalDays) * 100) : 0;
 
         return view('tenant.students.attendance', compact(
             'student', 'attendance', 'month', 'year', 'activeYear',
-            'totalDays', 'presentDays', 'absentDays', 'leaveDays', 'attendancePct'
+            'totalDays', 'presentDays', 'absentDays', 'leaveDays',
+            'lateDays', 'halfDayDays', 'attendancePct'
         ));
     }
 
-    public function fees()
+    public function fees(): View
     {
         $student = $this->getStudentProfile();
         if (! $student) {
@@ -224,7 +242,7 @@ class StudentDashboardController extends Controller
             ->get();
 
         $collections = FeeCollection::where('student_profile_id', $student->id)
-            ->with(['items.demand.feeHead', 'items.feeHead'])
+            ->with(['items.demand.feeHead', 'items.feeHead', 'collectedBy'])
             ->orderByDesc('collection_date')
             ->get();
 
@@ -240,7 +258,7 @@ class StudentDashboardController extends Controller
         ));
     }
 
-    public function feeReceipt(FeeCollection $feeCollection)
+    public function feeReceipt(FeeCollection $feeCollection): View
     {
         $student = $this->getStudentProfile();
 
@@ -260,7 +278,7 @@ class StudentDashboardController extends Controller
         return view('tenant.fees.collections.receipt', compact('feeCollection'));
     }
 
-    public function timetable()
+    public function timetable(): View
     {
         $student = $this->getStudentProfile();
         if (! $student) {
@@ -271,10 +289,34 @@ class StudentDashboardController extends Controller
         $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
         $entries = $schedule['entries_by_slug'];
 
-        return view('tenant.students.timetable', compact('student', 'entries', 'activeYear'));
+        return view('tenant.students.timetable', compact('student', 'entries', 'activeYear', 'schedule'));
     }
 
-    public function results()
+    /**
+     * Printable A4 landscape timetable for the authenticated student.
+     */
+    public function printTimetable(): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+        $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+
+        $class = $student->class;
+        $section = $student->section;
+        $slots = $schedule['slots'];
+        $grid = $schedule['grid'];
+        $days = $schedule['days'];
+
+        return view('tenant.timetable.print', compact(
+            'student', 'class', 'section', 'slots', 'grid', 'days', 'activeYear'
+        ));
+    }
+
+    public function results(): View
     {
         $student = $this->getStudentProfile();
         if (! $student) {
@@ -297,5 +339,88 @@ class StudentDashboardController extends Controller
         return view('tenant.students.results', compact(
             'student', 'exams', 'results', 'activeYear'
         ));
+    }
+
+    /**
+     * Printable official A4 portrait report card for a published exam.
+     */
+    public function printReportCard(Request $request): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $exam = Exam::where('is_published', true)->findOrFail($request->exam_id);
+        $result = $this->resultService->getStudentResult($student, $exam);
+        $student->load(['class', 'section', 'familyDetail']);
+
+        return view('tenant.results.report-cards.print', compact(
+            'student', 'exam', 'result'
+        ));
+    }
+
+    /**
+     * Read-only library membership, active issued books, and borrowing history for the student.
+     */
+    public function library(): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+
+        $member = LibraryMember::where('member_type', 'student')
+            ->where('profile_id', $student->id)
+            ->first();
+
+        $allIssues = $member
+            ? BookIssue::with('book')
+                ->where('member_id', $member->id)
+                ->orderByDesc('issue_date')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $activeIssues = $allIssues
+            ->whereIn('status', ['issued', 'overdue'])
+            ->sortBy('due_date')
+            ->values();
+
+        $historyIssues = $allIssues
+            ->whereNotIn('status', ['issued', 'overdue'])
+            ->values();
+
+        $overdueCount = $activeIssues->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
+        $totalFineDue = (float) $activeIssues->sum(fn (BookIssue $issue): float => $issue->fineDue());
+
+        return view('tenant.students.library', compact(
+            'student', 'activeYear', 'member',
+            'activeIssues', 'historyIssues', 'overdueCount', 'totalFineDue'
+        ));
+    }
+
+    /**
+     * Active school notices and circulars targeted to students.
+     */
+    public function notices(): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+
+        $notices = Notice::where('is_published', true)
+            ->whereIn('visible_to', ['all', 'students'])
+            ->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->orderByDesc('published_at')
+            ->paginate(10);
+
+        return view('tenant.students.notices', compact('student', 'activeYear', 'notices'));
     }
 }

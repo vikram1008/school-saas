@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
+use App\Models\AcademicYear;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\ParentProfile;
@@ -157,7 +158,10 @@ class LeaveController extends Controller
 
     private function studentIndex(Request $request, TenantUser $user): View
     {
-        $studentProfile = StudentProfile::where('user_id', $user->id)->with('class', 'section')->first();
+        $studentProfile = StudentProfile::where('user_id', $user->id)
+            ->with(['class', 'section', 'academicYear'])
+            ->first();
+        $activeYear = AcademicYear::active();
 
         $leaves = LeaveApplication::with(['leaveType', 'reviewer'])
             ->where('user_id', $user->id)
@@ -173,7 +177,7 @@ class LeaveController extends Controller
             'rejected' => $leaves->where('status', 'rejected')->count(),
         ];
 
-        return view('tenant.leave.index', compact('leaves', 'leaveTypes', 'studentProfile', 'stats'))->with('role', 'student');
+        return view('tenant.leave.index', compact('leaves', 'leaveTypes', 'studentProfile', 'activeYear', 'stats'))->with('role', 'student');
     }
 
     /**
@@ -186,6 +190,8 @@ class LeaveController extends Controller
         $leaveTypes = LeaveType::active()->get();
         $students = collect();
         $staffList = collect();
+        $studentProfile = null;
+        $activeYear = null;
 
         if ($user->isSchoolAdmin()) {
             // Admin can apply for any student or staff
@@ -197,9 +203,13 @@ class LeaveController extends Controller
             $leaveTypes = LeaveType::active()->forStudents()->get();
         } elseif ($user->isStudent()) {
             $leaveTypes = LeaveType::active()->forStudents()->get();
+            $studentProfile = StudentProfile::where('user_id', $user->id)
+                ->with(['class', 'section', 'academicYear'])
+                ->first();
+            $activeYear = AcademicYear::active();
         }
 
-        return view('tenant.leave.create', compact('leaveTypes', 'students', 'staffList'));
+        return view('tenant.leave.create', compact('leaveTypes', 'students', 'staffList', 'studentProfile', 'activeYear'));
     }
 
     /**
@@ -292,7 +302,12 @@ class LeaveController extends Controller
 
         $leave->load(['leaveType', 'user', 'reviewer', 'studentProfile.class', 'studentProfile.section', 'staffProfile']);
 
-        return view('tenant.leave.show', compact('leave'));
+        $studentProfile = $user->isStudent()
+            ? StudentProfile::where('user_id', $user->id)->with(['class', 'section', 'academicYear'])->first()
+            : null;
+        $activeYear = $user->isStudent() ? AcademicYear::active() : null;
+
+        return view('tenant.leave.show', compact('leave', 'studentProfile', 'activeYear'));
     }
 
     /**

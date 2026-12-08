@@ -4,88 +4,105 @@
   Requires: $student, $activeYear (nullable)
 --}}
 @php
+  use Illuminate\Support\Facades\Storage;
+
   $currentYear = $activeYear ?? $student->academicYear;
+  $fullName = $student->full_name ?? trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? ''));
+  $initials = strtoupper(
+      mb_substr($student->first_name ?? 'S', 0, 1) .
+      mb_substr($student->last_name ?? '', 0, 1)
+  );
+
   $navItems = array_values(array_filter([
-    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],  'label' => 'Overview',     'icon' => 'tabler-layout-dashboard', 'module' => null],
-    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'], 'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
-    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],       'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
-    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable'],  'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
-    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results'],    'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
-    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],            'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
+    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],                                     'label' => 'Overview',     'icon' => 'tabler-layout-dashboard', 'module' => null],
+    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'],                                    'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
+    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],                                         'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
+    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable', 'tenant.student.print-timetable'],   'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
+    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results', 'tenant.student.print-report-card'],   'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
+    ['route' => 'tenant.student.library',    'patterns' => ['tenant.student.library'],                                       'label' => 'Library',      'icon' => 'tabler-books',             'module' => 'library'],
+    ['route' => 'tenant.student.notices',    'patterns' => ['tenant.student.notices'],                                       'label' => 'Notices',      'icon' => 'tabler-speakerphone',      'module' => 'notices'],
+    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],                                               'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
   ], fn (array $item): bool => $item['module'] === null || Helper::hasModule($item['module'])));
 @endphp
 
-{{-- Student Identity Banner --}}
-<div class="card mb-4 border-0 shadow-sm" style="background: linear-gradient(135deg, #5b50f7 0%, #7d44ec 50%, #9e58f7 100%); border-radius: 1.15rem; overflow: hidden; position: relative;">
-  <span style="position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%); top: -100px; right: -60px; pointer-events: none;"></span>
-  <span style="position: absolute; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 70%); bottom: -60px; left: 60px; pointer-events: none;"></span>
-  
-  <div class="card-body py-3 px-4" style="position: relative; z-index: 1;">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-      
+@include('tenant.students.partials.portal-styles')
+
+{{-- Student Identity Hero Banner --}}
+<div class="card mb-3 stu-hero-banner">
+  <span class="stu-hero-circle-1"></span>
+  <span class="stu-hero-circle-2"></span>
+  <div class="stu-hero-watermark d-none d-lg-block">
+    <i class="icon-base ti tabler-school"></i>
+  </div>
+
+  <div class="card-body py-3 px-4 position-relative" style="z-index: 1;">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+
       {{-- Student Profile Info --}}
-      <div class="d-flex align-items-center gap-3">
-        <div class="avatar avatar-xl flex-shrink-0" style="width: 58px; height: 58px;">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="stu-avatar-ring">
           @if($student->photo)
-            <img src="{{ asset('storage/' . $student->photo) }}" alt="{{ $student->full_name }}" class="rounded-circle object-fit-cover shadow-sm border border-2 border-white" style="width:58px; height:58px;">
+            <img src="{{ Storage::url($student->photo) }}"
+                 alt="{{ $fullName }}"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <span class="fw-bold fs-4 text-white align-items-center justify-content-center w-100 h-100" style="display: none;">
+              {{ $initials }}
+            </span>
           @else
-            <span class="avatar-initial rounded-circle fw-bold fs-3 text-white shadow-sm border border-2 border-white border-opacity-25"
-                  style="background: rgba(255,255,255,0.22); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; width: 58px; height: 58px;">
-              {{ strtoupper(substr($student->first_name, 0, 1)) }}{{ strtoupper(substr($student->last_name ?? '', 0, 1)) }}
+            <span class="fw-bold fs-4 text-white">
+              {{ $initials }}
             </span>
           @endif
         </div>
 
-        <div>
+        <div class="min-w-0">
           <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-            <h5 class="text-white fw-bold mb-0 lh-1 fs-5">
-              {{ $student->full_name ?? ($student->first_name . ' ' . $student->last_name) }}
-            </h5>
-            @if($student->gender)
-              <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); color: #fff; font-size: 0.7rem; font-weight: 500;">
-                {{ ucfirst($student->gender) }}
+            <h4 class="text-white fw-bold mb-0 lh-sm text-truncate">
+              {{ $fullName }}
+            </h4>
+            @if($student->first_name_hi ?? false)
+              <span class="text-white opacity-75 small">({{ $student->full_name_hi }})</span>
+            @endif
+            @if($student->status)
+              <span class="badge rounded-pill {{ $student->status === 'active' ? 'bg-success' : 'bg-warning text-dark' }}" style="font-size: 0.68rem;">
+                {{ ucfirst($student->status) }}
               </span>
             @endif
           </div>
 
-          @if($student->first_name_hi ?? false)
-            <div class="text-white opacity-75 small mb-1" style="font-size: 0.82rem;">
-              {{ $student->first_name_hi }} {{ $student->last_name_hi ?? '' }}
-            </div>
-          @endif
-
-          <div class="d-flex align-items-center flex-wrap gap-2 text-white small opacity-90" style="font-size: 0.8rem;">
-            <span class="d-inline-flex align-items-center">
-              <i class="ti tabler-school me-1"></i>
-              Class {{ $student->class?->name ?? '—' }}
-              @if($student->section?->name) ({{ $student->section->name }}) @endif
+          <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="stu-hero-chip">
+              <i class="icon-base ti tabler-school"></i>
+              <span>{{ $student->class_section }}</span>
             </span>
-            <span>&bull;</span>
-            <span class="d-inline-flex align-items-center">
-              <i class="ti tabler-id me-1"></i> Adm: <strong>{{ $student->admission_number }}</strong>
+            <span class="stu-hero-chip">
+              <i class="icon-base ti tabler-id"></i>
+              <span>Adm: <strong>{{ $student->admission_number }}</strong></span>
             </span>
             @if($student->sr_number)
-              <span>&bull;</span>
-              <span>SR: <strong>{{ $student->sr_number }}</strong></span>
+              <span class="stu-hero-chip">
+                <span>SR: <strong>{{ $student->sr_number }}</strong></span>
+              </span>
+            @endif
+            @if($student->gender)
+              <span class="stu-hero-chip d-none d-sm-inline-flex">
+                <span>{{ ucfirst($student->gender) }}</span>
+              </span>
             @endif
           </div>
         </div>
       </div>
 
-      {{-- Right Badges --}}
-      <div class="d-flex align-items-center gap-2">
-        <div class="text-end">
-          <span class="badge bg-white text-primary fw-semibold px-3 py-2 shadow-sm" style="font-size: 0.82rem; border-radius: 0.6rem;">
-            <i class="ti tabler-calendar-event me-1"></i>
-            {{ $currentYear?->name ?? 'Academic Year' }}
-          </span>
-          @if($student->status)
-            <div class="mt-1">
-              <span class="badge rounded-pill {{ $student->status === 'active' ? 'bg-success' : 'bg-warning' }} text-white" style="font-size: 0.68rem; padding: 0.2rem 0.6rem;">
-                {{ ucfirst($student->status) }}
-              </span>
-            </div>
-          @endif
+      {{-- Right Context: Session & Today --}}
+      <div class="d-flex align-items-center gap-2 flex-wrap flex-shrink-0">
+        <div class="stu-hero-session-box text-start text-md-end">
+          <div class="text-white opacity-75" style="font-size: 0.7rem; line-height: 1.1;">
+            {{ now()->format('D, d M Y') }}
+          </div>
+          <div class="fw-bold small d-flex align-items-center gap-1 mt-1">
+            <i class="icon-base ti tabler-calendar-event"></i>
+            <span>{{ $currentYear?->name ?? 'Current Session' }}</span>
+          </div>
         </div>
       </div>
 
@@ -93,9 +110,9 @@
   </div>
 </div>
 
-{{-- Sub Navigation Tabs --}}
-<div class="card mb-4 border-0 shadow-none bg-transparent">
-  <div class="d-flex flex-nowrap overflow-auto gap-2 pb-1 student-portal-nav">
+{{-- Sub Navigation Pill Bar --}}
+<div class="stu-subnav-card mb-4">
+  <nav class="stu-subnav" aria-label="Student Portal Navigation">
     @foreach($navItems as $item)
       @php
         $isActive = false;
@@ -107,26 +124,11 @@
         }
       @endphp
       <a href="{{ route($item['route']) }}"
-         class="btn btn-sm flex-shrink-0 d-inline-flex align-items-center gap-2 fw-medium transition-all {{ $isActive ? 'btn-primary shadow' : 'btn-white bg-white text-body border shadow-xs hover-elevate' }}"
-         style="border-radius: 0.75rem; padding: 0.5rem 1.05rem; font-size: 0.84rem; {{ $isActive ? 'font-weight: 600;' : '' }}">
-        <i class="ti {{ $item['icon'] }}" style="font-size: 1.05rem;"></i>
+         class="stu-subnav-link {{ $isActive ? 'active' : '' }}"
+         @if($isActive) aria-current="page" @endif>
+        <i class="icon-base ti {{ $item['icon'] }} fs-5"></i>
         <span>{{ $item['label'] }}</span>
-        @if($isActive)
-          <span class="badge rounded-circle bg-white text-primary p-0" style="width:6px; height:6px;"></span>
-        @endif
       </a>
     @endforeach
-  </div>
+  </nav>
 </div>
-
-<style>
-.student-portal-nav {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(105,108,255,0.2) transparent;
-}
-.student-portal-nav::-webkit-scrollbar { height: 4px; }
-.student-portal-nav::-webkit-scrollbar-track { background: transparent; }
-.student-portal-nav::-webkit-scrollbar-thumb { background: rgba(105,108,255,0.25); border-radius: 99px; }
-.hover-elevate { transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.hover-elevate:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.06) !important; }
-</style>

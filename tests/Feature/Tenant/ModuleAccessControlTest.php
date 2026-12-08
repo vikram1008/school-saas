@@ -254,6 +254,18 @@ test('disabling timetable or library module blocks parent portal timetable/libra
     $this->actingAs($parentUser, 'tenant')
         ->get("/school/{$tenant->id}/parent-portal/library/{$student->id}")
         ->assertForbidden();
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("/school/{$tenant->id}/student-portal/timetable")
+        ->assertForbidden();
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("/school/{$tenant->id}/student-portal/timetable/print")
+        ->assertForbidden();
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("/school/{$tenant->id}/student-portal/library")
+        ->assertForbidden();
 });
 
 test('disabled modules are hidden from school admin, student, and parent dashboards and sidebars', function () {

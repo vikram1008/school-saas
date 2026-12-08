@@ -3,42 +3,64 @@
 @section('title', 'Leave Management')
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
+@php
+    $isStudentPortal = auth('tenant')->user()?->isStudent() && isset($studentProfile) && $studentProfile;
+@endphp
+<div class="{{ $isStudentPortal ? 'stu-portal' : '' }}">
 
-    {{-- Hero Banner --}}
-    <div class="card mb-4" style="background: linear-gradient(135deg, #e14f82 0%, #f06292 55%, #f48fb1 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
-        <span style="position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.1); top: -60px; right: -50px; pointer-events: none;"></span>
-        <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.07); bottom: -35px; left: 40px; pointer-events: none;"></span>
-        <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
-            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+    @if($isStudentPortal)
+        @include('tenant.students.partials.portal-header', ['student' => $studentProfile, 'activeYear' => $activeYear ?? null])
+
+        <div class="card stu-card mb-4">
+            <div class="card-body py-3 px-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
                 <div>
-                    <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
-                        <i class="ti tabler-calendar-off" style="font-size:.85rem;"></i>
-                        Leave
-                    </span>
-                    <h4 class="mb-1" style="color:#fff; font-weight:700;">
-                        @if($role === 'admin') Leave Management / अवकाश प्रबंधन
-                        @elseif($role === 'staff') My Leave / मेरा अवकाश
-                        @elseif($role === 'parent') Child Leave Applications
-                        @else My Leave Applications
-                        @endif
-                    </h4>
-                    <p class="mb-0" style="color:rgba(255,255,255,.85);">
-                        @if($role === 'admin') Manage and approve all leave applications across the school.
-                        @elseif($role === 'staff') Apply for leave and view your leave history.
-                        @elseif($role === 'parent') Apply and track leave for your children.
-                        @else Apply for leave and track your application status.
-                        @endif
-                    </p>
+                    <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
+                        <i class="icon-base ti tabler-calendar-off text-primary fs-4"></i>
+                        <span>My Leave Applications / अवकाश आवेदन</span>
+                    </h5>
+                    <p class="mb-0 text-muted small">Apply for leave and track your application status.</p>
                 </div>
-                <a href="{{ route('tenant.leave.create') }}"
-                   class="btn fw-bold px-4 flex-shrink-0"
-                   style="background: #fff; color: #e14f82; border-radius: .75rem; border: none;">
-                    <i class="ti tabler-plus me-1"></i> Apply for Leave
+                <a href="{{ route('tenant.leave.create') }}" class="btn btn-primary rounded-pill px-4 flex-shrink-0 shadow-sm">
+                    <i class="icon-base ti tabler-plus me-1"></i> Apply for Leave
                 </a>
             </div>
         </div>
-    </div>
+    @else
+        {{-- Hero Banner --}}
+        <div class="card mb-4" style="background: linear-gradient(135deg, #e14f82 0%, #f06292 55%, #f48fb1 100%); border: none; border-radius: 1rem; overflow: hidden; position: relative;">
+            <span style="position: absolute; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.1); top: -60px; right: -50px; pointer-events: none;"></span>
+            <span style="position: absolute; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.07); bottom: -35px; left: 40px; pointer-events: none;"></span>
+            <div class="card-body py-4 px-4" style="position: relative; z-index: 1;">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+                    <div>
+                        <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
+                            <i class="ti tabler-calendar-off" style="font-size:.85rem;"></i>
+                            Leave
+                        </span>
+                        <h4 class="mb-1" style="color:#fff; font-weight:700;">
+                            @if($role === 'admin') Leave Management / अवकाश प्रबंधन
+                            @elseif($role === 'staff') My Leave / मेरा अवकाश
+                            @elseif($role === 'parent') Child Leave Applications
+                            @else My Leave Applications
+                            @endif
+                        </h4>
+                        <p class="mb-0" style="color:rgba(255,255,255,.85);">
+                            @if($role === 'admin') Manage and approve all leave applications across the school.
+                            @elseif($role === 'staff') Apply for leave and view your leave history.
+                            @elseif($role === 'parent') Apply and track leave for your children.
+                            @else Apply for leave and track your application status.
+                            @endif
+                        </p>
+                    </div>
+                    <a href="{{ route('tenant.leave.create') }}"
+                       class="btn fw-bold px-4 flex-shrink-0"
+                       style="background: #fff; color: #e14f82; border-radius: .75rem; border: none;">
+                        <i class="ti tabler-plus me-1"></i> Apply for Leave
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Alerts --}}
     @if(session('success'))
@@ -55,9 +77,9 @@
     @endif
 
     {{-- Stats Cards --}}
-    <div class="row g-4 mb-4">
+    <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 {{ $isStudentPortal ? 'stu-kpi-card' : 'border-0 shadow-sm' }}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div class="avatar">
@@ -73,7 +95,7 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 {{ $isStudentPortal ? 'stu-kpi-card' : 'border-0 shadow-sm' }}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div class="avatar">
@@ -89,7 +111,7 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 {{ $isStudentPortal ? 'stu-kpi-card' : 'border-0 shadow-sm' }}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div class="avatar">
@@ -105,7 +127,7 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 {{ $isStudentPortal ? 'stu-kpi-card' : 'border-0 shadow-sm' }}">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div class="avatar">
@@ -435,9 +457,9 @@
     {{-- PARENT / STUDENT VIEW --}}
     {{-- ══════════════════════════════════════════════════════════════ --}}
     @if($role === 'parent' || $role === 'student')
-        <div class="card border-0 shadow-sm">
-            <div class="card-header border-0 bg-transparent">
-                <h5 class="mb-0">
+        <div class="card {{ $isStudentPortal ? 'stu-card overflow-hidden' : 'border-0 shadow-sm' }}">
+            <div class="card-header border-bottom bg-transparent py-3 px-4">
+                <h5 class="mb-0 fw-bold text-heading">
                     <i class="icon-base ti tabler-history me-2 text-primary"></i>
                     {{ $role === 'parent' ? 'Leave Applications' : 'My Leave History' }}
                 </h5>

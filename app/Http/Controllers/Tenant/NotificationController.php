@@ -123,7 +123,9 @@ class NotificationController extends Controller
         }
 
         if ($user->isStudent()) {
-            return route('tenant.student.dashboard');
+            $anchor = ! empty($data['notice_id']) ? '#notice-'.$data['notice_id'] : '';
+
+            return route('tenant.student.notices').$anchor;
         }
 
         return $storedUrl ?: route('tenant.notices.index');

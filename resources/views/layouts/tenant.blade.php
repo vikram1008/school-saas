@@ -954,16 +954,16 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             @if(Helper::hasModule('fees'))
-            <li class="menu-item {{ request()->routeIs('tenant.student.fees') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.student.fees*') ? 'active' : '' }}">
               <a href="{{ route('tenant.student.fees') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-receipt-2"></i>
-                <div>Fee & Receipts</div>
+                <div>Fee &amp; Receipts</div>
               </a>
             </li>
             @endif
 
             @if(Helper::hasModule('timetable'))
-            <li class="menu-item {{ request()->routeIs('tenant.student.timetable') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.student.timetable', 'tenant.student.print-timetable') ? 'active' : '' }}">
               <a href="{{ route('tenant.student.timetable') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-clock-hour-4"></i>
                 <div>Timetable</div>
@@ -972,10 +972,28 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             @if(Helper::hasModule('exams_results'))
-            <li class="menu-item {{ request()->routeIs('tenant.student.results') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.student.results', 'tenant.student.print-report-card') ? 'active' : '' }}">
               <a href="{{ route('tenant.student.results') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-certificate"></i>
                 <div>My Results</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('library'))
+            <li class="menu-item {{ request()->routeIs('tenant.student.library') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.library') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-books"></i>
+                <div>Library Books</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('notices'))
+            <li class="menu-item {{ request()->routeIs('tenant.student.notices') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.notices') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-speakerphone"></i>
+                <div>Notices</div>
               </a>
             </li>
             @endif
@@ -1052,6 +1070,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                   </button>
                 </form>
               @endif
+            </div>
+          @elseif(auth('tenant')->user()?->isStudent() && Helper::hasModule('student_portal'))
+            <div class="d-none d-md-flex align-items-center gap-2">
+              <span class="badge bg-label-primary rounded-pill px-3 py-2 fw-medium d-flex align-items-center gap-2">
+                <i class="icon-base ti tabler-school fs-6 text-primary"></i>
+                <span class="text-heading fw-semibold">Student Portal / छात्र पोर्टल</span>
+              </span>
             </div>
           @elseif($__switchToParentProfile)
             <div class="d-none d-md-flex align-items-center">
