@@ -1,115 +1,171 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Timetable — {{ $class?->name }}</title>
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+@php
+    use App\Models\SchoolSettings;
+
+    $sch = $schoolSettings ?? SchoolSettings::current();
+    $classLabel = $class?->name ?: 'All Classes';
+    $sectionLabel = $section ? 'Section ' . $section->name : 'All Sections';
+@endphp
+@extends('layouts.print', ['orientation' => 'landscape'])
+
+@section('title', 'Timetable — ' . ($class?->name ?? 'Class'))
+
+@section('print-styles')
     <style>
-        body { background: #fff; font-size: 12px; }
-        .school-header { background: linear-gradient(135deg,#696cff,#9155fd); }
-        table { border-collapse: collapse; }
-        td, th { border: 1px solid #dee2e6 !important; }
-        .period-cell { min-width: 100px; height: 60px; }
-        @media print {
-            .no-print { display:none !important; }
+        .tt-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        .tt-period-cell {
+            height: 62px;
+            vertical-align: middle !important;
+            padding: 7px 6px !important;
+        }
+
+        .tt-break-cell {
+            background: #f8fafc !important;
+            color: #475569;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 8px 10px !important;
         }
     </style>
-</head>
-<body class="p-4">
+@endsection
 
-<div class="no-print mb-3">
-    <button onclick="window.print()" class="btn btn-primary btn-sm">
-        🖨️ Print
+@section('toolbar')
+    <button type="button" onclick="window.print()" class="print-btn print-btn-brand">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span>Print Timetable</span>
     </button>
-    <button onclick="window.close()" class="btn btn-outline-secondary btn-sm ms-2">
-        Close
-    </button>
-</div>
+    <div class="print-toolbar-end">
+        @if(auth('tenant')->user()?->hasPermission('can_manage_timetable'))
+            <a href="{{ route('tenant.timetable.index', array_filter(['class_id' => $class?->id, 'section_id' => $section?->id])) }}"
+               class="print-btn print-btn-outline">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Timetable</span>
+            </a>
+        @endif
+        <button type="button" onclick="window.close()" class="print-btn print-btn-light">
+            Close
+        </button>
+    </div>
+@endsection
 
-{{-- Header --}}
-<div class="school-header text-white p-3 rounded mb-3">
-    <div class="row align-items-center">
-        <div class="col">
-            <h5 class="text-white fw-bold mb-1">{{ tenant('school_name') }}</h5>
-            @if(tenant('school_name_hi'))
-                <p class="mb-0 opacity-75 small">{{ tenant('school_name_hi') }}</p>
-            @endif
+@section('sheet')
+    {{-- School Header --}}
+    @include('tenant.partials.print-header', [
+        'sch' => $sch,
+        'badgeLabel' => 'TIME TABLE',
+        'badgeMain' => 'समय-सारणी',
+        'badgeSub' => $classLabel . ($section ? ' — ' . $sectionLabel : ''),
+    ])
+
+    {{-- Summary Strip (always 3 fixed columns) --}}
+    <div class="doc-summary-strip doc-cols-3">
+        <div>
+            <div class="doc-summary-label">Class</div>
+            <div class="doc-summary-val">{{ $classLabel }}</div>
         </div>
-        <div class="col-auto text-end">
-            <h6 class="text-white fw-bold mb-1">TIME TABLE / समय-सारणी</h6>
-            <p class="mb-0 opacity-75 small">
-                {{ $class?->name }}
-                @if($section) — Section {{ $section->name }} @endif
-                | {{ $activeYear?->name }}
-            </p>
+        <div>
+            <div class="doc-summary-label">Section</div>
+            <div class="doc-summary-val">{{ $section?->name ?? 'All' }}</div>
+        </div>
+        <div class="text-end">
+            <div class="doc-summary-label">Academic Year</div>
+            <div class="doc-summary-val">{{ $activeYear?->name ?? '—' }}</div>
         </div>
     </div>
-</div>
 
-{{-- Timetable --}}
-<div class="table-responsive">
-    <table class="table table-bordered text-center w-100">
-        <thead class="table-light">
-            <tr>
-                <th style="width:100px">Period</th>
-                <th style="width:90px">Time</th>
-                @foreach($days as $dayName)
-                    <th>{{ $dayName }}</th>
-                @endforeach
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($slots->unique('period_number')->sortBy('period_number') as $slot)
-                <tr>
-                    <td class="fw-bold align-middle">
-                        {{ $slot->period_name }}
-                    </td>
-                    <td class="align-middle text-muted" style="font-size:10px">
-                        {{ $slot->start_time }}<br>{{ $slot->end_time }}
-                    </td>
-                    @if($slot->is_break)
-                        <td colspan="{{ count($days) }}"
-                            class="align-middle bg-light text-muted fw-semibold">
-                            ——— {{ $slot->period_name }} ———
-                        </td>
-                    @else
-                        @foreach($days as $dayNum => $dayName)
-                            @php $entry = $grid[$slot->period_number][$dayNum] ?? null; @endphp
-                            <td class="period-cell align-middle">
-                                @if($entry)
-                                    <p class="fw-bold mb-0">{{ $entry->subject_name }}</p>
-                                    @if($entry->subject_name_hi)
-                                        <p class="text-muted mb-0" style="font-size:10px">
-                                            {{ $entry->subject_name_hi }}
-                                        </p>
-                                    @endif
-                                    @if($entry->teacher)
-                                        <p class="text-success mb-0" style="font-size:10px">
-                                            {{ $entry->teacher->full_name }}
-                                        </p>
-                                    @endif
-                                    @if($entry->room_number)
-                                        <p class="text-muted mb-0" style="font-size:10px">
-                                            Room: {{ $entry->room_number }}
-                                        </p>
-                                    @endif
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
+    <div class="doc-body">
+        <div class="doc-table-wrap">
+            <table class="doc-table doc-table-bordered text-center tt-table">
+                <thead>
+                    <tr>
+                        <th style="width: 96px;">Period</th>
+                        <th style="width: 82px;">Time</th>
+                        @foreach($days as $dayName)
+                            <th>{{ $dayName }}</th>
                         @endforeach
-                    @endif
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($slots->unique('period_number')->sortBy('period_number') as $slot)
+                        <tr>
+                            <td class="fw-bold text-dark">
+                                {{ $slot->period_name }}
+                            </td>
+                            <td class="text-muted tabular-nums" style="font-size: 10.5px; line-height: 1.3;">
+                                {{ $slot->start_time }}<br>{{ $slot->end_time }}
+                            </td>
+                            @if($slot->is_break)
+                                <td colspan="{{ count($days) }}" class="tt-break-cell">
+                                    ——— {{ $slot->period_name }} ———
+                                </td>
+                            @else
+                                @foreach($days as $dayNum => $dayName)
+                                    @php $entry = $grid[$slot->period_number][$dayNum] ?? null; @endphp
+                                    <td class="tt-period-cell">
+                                        @if($entry)
+                                            <div class="fw-bold text-dark" style="font-size: 12px; line-height: 1.25;">
+                                                {{ $entry->subject_name }}
+                                            </div>
+                                            @if($entry->subject_name_hi)
+                                                <div class="text-muted" style="font-size: 10px; line-height: 1.2;">
+                                                    {{ $entry->subject_name_hi }}
+                                                </div>
+                                            @endif
+                                            @if($entry->teacher)
+                                                <div class="text-success fw-semibold" style="font-size: 10px; margin-top: 2px;">
+                                                    {{ $entry->teacher->full_name }}
+                                                </div>
+                                            @endif
+                                            @if($entry->room_number)
+                                                <div class="text-muted" style="font-size: 10px;">
+                                                    Room: {{ $entry->room_number }}
+                                                </div>
+                                            @endif
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            @endif
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ count($days) + 2 }}" class="text-muted">No timetable slots configured.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
 
-<div class="d-flex justify-content-between mt-3">
-    <p class="text-muted small mb-0">Generated: {{ now()->format('d M Y') }}</p>
-    <p class="text-muted small mb-0">{{ tenant('school_name') }}</p>
-</div>
+        <div class="doc-footer-block" style="margin-top: 16px;">
+            <p class="text-muted tabular-nums" style="font-size: 11px; margin: 0;">
+                Generated: {{ now()->format('d M Y') }} · {{ $sch?->school_name ?: config('app.name') }}
+            </p>
+            <div class="text-center" style="min-width: 170px;">
+                @if($sch?->principal_signature_url)
+                    <img src="{{ $sch->principal_signature_url }}"
+                         alt="Principal Signature"
+                         style="max-height: 36px; max-width: 130px; object-fit: contain; display: block; margin: 0 auto 4px;">
+                @else
+                    <div style="border-top: 1px solid #94a3b8; width: 160px; margin: 22px auto 4px;"></div>
+                @endif
+                <p class="text-muted" style="font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; margin: 0;">
+                    Principal / Academic In-Charge
+                </p>
+            </div>
+        </div>
+    </div>
 
-</body>
-</html>
+    {{-- Bottom Affiliation / Contact Strip --}}
+    @include('tenant.partials.print-footer-strip', ['sch' => $sch])
+@endsection

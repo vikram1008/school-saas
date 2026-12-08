@@ -1,107 +1,88 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Transfer Certificate - {{ $tc->tc_number }}</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+@php
+    $sch = $school ?? $schoolSettings ?? \App\Models\SchoolSettings::current();
+@endphp
+@extends('layouts.print', ['orientation' => 'portrait'])
+
+@section('title', 'Transfer Certificate — ' . $tc->tc_number)
+
+@push('head')
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap">
+@endpush
+
+@section('print-styles')
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: 'Inter', Arial, sans-serif;
-            font-size: 13px;
-            color: #1e293b;
-            background: #f1f5f9;
-            padding: 20px;
-        }
-        .actions-bar {
-            max-width: 800px;
-            margin: 0 auto 15px auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 16px;
-            font-size: 13px;
-            font-weight: 600;
+        .print-sheet {
             border-radius: 6px;
-            cursor: pointer;
-            text-decoration: none;
-            border: 1px solid transparent;
+            border-color: #94a3b8;
         }
-        .btn-primary {
-            background-color: #4f46e5;
-            color: #fff;
-        }
-        .btn-outline {
-            background-color: #fff;
-            border-color: #cbd5e1;
-            color: #475569;
-        }
+
         .certificate-sheet {
-            max-width: 800px;
-            min-height: 1050px;
-            margin: 0 auto;
-            background: #fff;
-            padding: 30px 40px;
+            background: #ffffff;
+            padding: 24px 30px;
             border: 2px solid #0f172a;
-            position: relative;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            min-height: 1030px;
+            display: flex;
+            flex-direction: column;
         }
+
         .inner-border {
             border: 1px solid #94a3b8;
-            padding: 20px;
-            min-height: 100%;
+            padding: 18px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
-        .school-header {
+
+        .tc-school-header {
             text-align: center;
             border-bottom: 2px solid #0f172a;
             padding-bottom: 12px;
-            margin-bottom: 15px;
+            margin-bottom: 14px;
         }
-        .school-logo {
-            max-height: 65px;
-            margin-bottom: 6px;
+
+        .tc-school-logo {
+            max-height: 62px;
+            margin: 0 auto 6px;
+            display: block;
         }
-        .school-name {
-            font-family: 'Cinzel', serif;
-            font-size: 22px;
+
+        .tc-school-name {
+            font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
+            font-size: 21px;
             font-weight: 700;
             color: #0f172a;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        .school-sub {
+
+        .tc-school-sub {
             font-size: 11px;
             color: #475569;
             margin-top: 3px;
             line-height: 1.4;
         }
-        .affiliation-row {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
+
+        .tc-affiliation-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            font-size: 10.5px;
             font-weight: 600;
             color: #334155;
-            margin-top: 6px;
+            margin-top: 8px;
             padding-top: 6px;
             border-top: 1px dashed #cbd5e1;
-        }
-        .cert-title-wrap {
             text-align: center;
-            margin: 15px 0;
         }
-        .cert-title {
+
+        .tc-cert-title-wrap {
+            text-align: center;
+            margin: 12px 0;
+        }
+
+        .tc-cert-title {
             display: inline-block;
-            font-family: 'Cinzel', serif;
+            font-family: 'Cinzel', Georgia, 'Times New Roman', serif;
             font-size: 18px;
             font-weight: 700;
             text-transform: uppercase;
@@ -109,140 +90,156 @@
             border-bottom: 2px solid #0f172a;
             padding-bottom: 2px;
         }
-        .cert-hindi-title {
+
+        .tc-cert-hindi-title {
             font-size: 12px;
             color: #64748b;
-            margin-top: 2px;
+            margin-top: 3px;
         }
-        .meta-strip {
+
+        .tc-meta-strip {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 15px;
+            align-items: center;
+            margin-bottom: 14px;
             font-size: 12px;
             font-weight: 600;
+            gap: 12px;
         }
+
         .tc-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
+
         .tc-table td {
             padding: 5px 4px;
             vertical-align: top;
             font-size: 12px;
-            line-height: 1.45;
+            line-height: 1.42;
         }
+
         .tc-table .num {
-            width: 32px;
+            width: 30px;
             font-weight: 600;
             color: #475569;
         }
+
         .tc-table .label {
-            width: 340px;
+            width: 335px;
             color: #334155;
         }
+
         .tc-table .colon {
-            width: 15px;
+            width: 14px;
             font-weight: 600;
         }
+
         .tc-table .value {
             font-weight: 600;
             color: #0f172a;
             border-bottom: 1px dotted #94a3b8;
         }
-        .signatures-grid {
+
+        .tc-signatures-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 20px;
             text-align: center;
-            margin-top: 40px;
+            margin-top: auto;
             padding-top: 20px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-        .sig-box {
+
+        .tc-sig-box {
             font-size: 11px;
             font-weight: 600;
             color: #334155;
         }
-        .sig-line {
+
+        .tc-sig-line {
             border-top: 1px solid #0f172a;
-            margin-top: 45px;
+            margin-top: 42px;
             padding-top: 5px;
         }
 
         @media print {
-            body {
-                background: #fff;
-                padding: 0;
+            .print-sheet {
+                border: none !important;
+                border-radius: 0 !important;
             }
-            .actions-bar {
-                display: none !important;
-            }
+
             .certificate-sheet {
-                border: 2px solid #000;
-                box-shadow: none;
-                margin: 0;
-                width: 100%;
-                max-width: 100%;
-                padding: 20px 25px;
-            }
-            @page {
-                size: A4 portrait;
-                margin: 10mm;
+                border: 2px solid #000000 !important;
+                padding: 18px 22px;
+                min-height: 0;
             }
         }
     </style>
-</head>
-<body>
+@endsection
 
-    <div class="actions-bar">
-        <button onclick="window.print()" class="btn btn-primary">
-            🖨️ Print Transfer Certificate / प्रिंट करें
-        </button>
-        <button onclick="window.close()" class="btn btn-outline">
-            ✕ Close Window
+@section('toolbar')
+    <button type="button" onclick="window.print()" class="print-btn print-btn-brand">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span>Print Transfer Certificate / प्रिंट करें</span>
+    </button>
+    <div class="print-toolbar-end">
+        <button type="button" onclick="window.close()" class="print-btn print-btn-outline">
+            Close Window
         </button>
     </div>
+@endsection
 
+@section('sheet')
     <div class="certificate-sheet">
         <div class="inner-border">
 
             {{-- School Header --}}
-            <div class="school-header">
-                @if($school?->logo)
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($school->logo) }}" alt="Logo" class="school-logo">
+            <div class="tc-school-header">
+                @if($sch?->logo)
+                    <img src="{{ $sch->logo_url }}"
+                         alt="{{ $sch->school_name }}"
+                         class="tc-school-logo"
+                         onerror="this.style.display='none'">
                 @endif
-                <div class="school-name">{{ $school?->school_name ?? 'School Name' }}</div>
-                @if($school?->school_name_hi)
-                    <div style="font-size:14px; font-weight:600; margin-top:2px;">{{ $school->school_name_hi }}</div>
+                <div class="tc-school-name">{{ $sch?->school_name ?? 'School Name' }}</div>
+                @if($sch?->school_name_hi)
+                    <div style="font-size: 14px; font-weight: 600; margin-top: 2px;">{{ $sch->school_name_hi }}</div>
                 @endif
-                <div class="school-sub">
-                    {{ $school?->address_line1 ?? $school?->address }}
-                    @if($school?->city), {{ $school->city }} @endif
-                    @if($school?->state) - {{ $school->state }} @endif
-                    @if($school?->pincode) ({{ $school->pincode }}) @endif
-                    @if($school?->phone) | Phone: {{ $school->phone }} @endif
-                    @if($school?->email) | Email: {{ $school->email }} @endif
+                <div class="tc-school-sub">
+                    {{ $sch?->address_line1 ?? $sch?->address }}
+                    @if($sch?->city), {{ $sch->city }} @endif
+                    @if($sch?->state) - {{ $sch->state }} @endif
+                    @if($sch?->pincode) ({{ $sch->pincode }}) @endif
+                    @if($sch?->phone) | Phone: {{ $sch->phone }} @endif
+                    @if($sch?->email) | Email: {{ $sch->email }} @endif
                 </div>
 
-                <div class="affiliation-row">
-                    <span>Board Affiliation: {{ $school?->board_affiliation ?? 'CBSE / State' }}</span>
-                    <span>Affiliation No: {{ $school?->affiliation_number ?? '—' }}</span>
-                    <span>School Code: {{ $school?->school_code ?? '—' }}</span>
-                    <span>UDISE: {{ $school?->udise_code ?? '—' }}</span>
+                <div class="tc-affiliation-row">
+                    <span>Board: {{ $sch?->board_affiliation ?? 'CBSE / State' }}</span>
+                    <span>Affiliation No: {{ $sch?->affiliation_number ?? '—' }}</span>
+                    <span>School Code: {{ $sch?->school_code ?? '—' }}</span>
+                    <span>UDISE: {{ $sch?->udise_code ?? '—' }}</span>
                 </div>
             </div>
 
             {{-- Title --}}
-            <div class="cert-title-wrap">
-                <div class="cert-title">TRANSFER CERTIFICATE</div>
-                <div class="cert-hindi-title">स्थानांतरण प्रमाण पत्र / विद्यालय त्याग प्रमाण पत्र</div>
+            <div class="tc-cert-title-wrap">
+                <div class="tc-cert-title">TRANSFER CERTIFICATE</div>
+                <div class="tc-cert-hindi-title">स्थानांतरण प्रमाण पत्र / विद्यालय त्याग प्रमाण पत्र</div>
             </div>
 
             {{-- Meta Row --}}
-            <div class="meta-strip">
-                <div><strong>TC No:</strong> {{ $tc->tc_number }}</div>
-                <div><strong>Admission / SR No:</strong> {{ $tc->admission_number }}</div>
-                <div><strong>Date of Issue:</strong> {{ $tc->issue_date?->format('d/m/Y') }}</div>
+            <div class="tc-meta-strip">
+                <div class="tabular-nums"><strong>TC No:</strong> {{ $tc->tc_number }}</div>
+                <div class="tabular-nums"><strong>Admission / SR No:</strong> {{ $tc->admission_number }}</div>
+                <div class="tabular-nums"><strong>Date of Issue:</strong> {{ $tc->issue_date?->format('d/m/Y') }}</div>
             </div>
 
             {{-- Data Table --}}
@@ -378,34 +375,32 @@
                         <td class="value"><strong>{{ $tc->reason_for_leaving }}</strong></td>
                     </tr>
                     @if($tc->remarks)
-                    <tr>
-                        <td class="num">21.</td>
-                        <td class="label">Any other remarks / अन्य विवरण</td>
-                        <td class="colon">:</td>
-                        <td class="value">{{ $tc->remarks }}</td>
-                    </tr>
+                        <tr>
+                            <td class="num">21.</td>
+                            <td class="label">Any other remarks / अन्य विवरण</td>
+                            <td class="colon">:</td>
+                            <td class="value">{{ $tc->remarks }}</td>
+                        </tr>
                     @endif
                 </tbody>
             </table>
 
             {{-- Signature Blocks --}}
-            <div class="signatures-grid">
-                <div class="sig-box">
-                    <div class="sig-line">Prepared by / Clerk</div>
+            <div class="tc-signatures-grid">
+                <div class="tc-sig-box">
+                    <div class="tc-sig-line">Prepared by / Clerk</div>
                 </div>
-                <div class="sig-box">
-                    <div class="sig-line">Checked by / In-Charge</div>
+                <div class="tc-sig-box">
+                    <div class="tc-sig-line">Checked by / In-Charge</div>
                 </div>
-                <div class="sig-box">
-                    <div class="sig-line">
-                        Principal Signature & Seal<br>
-                        <small style="font-weight: normal; color:#64748b;">{{ $school?->principal_name }}</small>
+                <div class="tc-sig-box">
+                    <div class="tc-sig-line">
+                        Principal Signature &amp; Seal<br>
+                        <small style="font-weight: 400; color: #64748b;">{{ $sch?->principal_name }}</small>
                     </div>
                 </div>
             </div>
 
         </div>
     </div>
-
-</body>
-</html>
+@endsection
