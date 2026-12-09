@@ -133,7 +133,7 @@
                                 <div class="col-sm-6">
                                     <div class="border rounded p-3 d-flex justify-content-between align-items-start">
                                         <div>
-                                            @if(auth('tenant')->user()?->hasPermission('can_view_students') || auth('tenant')->user()?->hasPermission('can_manage_students'))
+                                            @if(isset($accessibleStudentIds) ? in_array((int) $student->id, $accessibleStudentIds, true) : (auth('tenant')->user()?->hasPermission('can_view_students') || auth('tenant')->user()?->hasPermission('can_manage_students')))
                                                 <a href="{{ route('tenant.students.show', $student) }}" class="fw-semibold text-primary text-decoration-none d-inline-block">
                                                     {{ $student->full_name }}
                                                     <i class="icon-base ti tabler-arrow-up-right ms-1" style="font-size: 0.78rem;"></i>

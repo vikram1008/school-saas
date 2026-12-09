@@ -44,6 +44,29 @@ class MarksController extends Controller
             $subjectId = null;
         }
 
+        if ($selectedExam && ! $scope->hasSchoolWideAcademicAccess($user) && $classes->isNotEmpty()) {
+            $markableClassIds = ExamSubject::where('exam_id', $selectedExam->id)
+                ->whereIn('class_id', $classes->pluck('id'))
+                ->get()
+                ->filter(function (ExamSubject $subj) use ($scope, $user, $activeYear): bool {
+                    return $scope->canEnterMarksFor(
+                        $user,
+                        (int) $subj->class_id,
+                        $subj->section_id ? (int) $subj->section_id : null,
+                        $subj->subject_name,
+                        $activeYear?->id
+                    );
+                })
+                ->pluck('class_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->unique()
+                ->all();
+
+            $classes = $classes
+                ->filter(fn ($class): bool => in_array((int) $class->id, $markableClassIds, true))
+                ->values();
+        }
+
         if ($classId) {
             if (! $scope->canEnterMarksFor($user, $classId, null, null, $activeYear?->id)) {
                 abort(403, 'You are not assigned to enter marks for this class.');

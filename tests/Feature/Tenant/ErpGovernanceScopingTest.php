@@ -561,23 +561,39 @@ test('marks entry, exam marks export, and report cards scope to assigned classes
     expect((float) StudentMark::where('exam_subject_id', $math8->id)->where('student_profile_id', $stu8->id)->value('marks_obtained'))
         ->toBe(91.0);
 
-    // Report card class/student routes enforce assigned class scope
+    // Report card class/student routes are restricted to Class Teacher (subject-only teachers get 403)
     $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards?exam_id={$exam->id}&class_id={$class8->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards/{$stu8->id}/print?exam_id={$exam->id}")
+        ->assertForbidden();
+
+    $classTeacher8 = createGovUser('teacher', 'ct8');
+    createGovStaff($classTeacher8);
+    $class8->update(['class_teacher_id' => $classTeacher8->id]);
+
+    $this->actingAs($classTeacher8, 'tenant')
         ->get("http://{$domain}/results/report-cards?exam_id={$exam->id}&class_id={$class8->id}")
         ->assertOk()
         ->assertSee('Neha Sharma');
 
-    $this->actingAs($teacher, 'tenant')
+    $this->actingAs($classTeacher8, 'tenant')
         ->get("http://{$domain}/results/report-cards?exam_id={$exam->id}&class_id={$class9->id}")
         ->assertForbidden();
 
-    $this->actingAs($teacher, 'tenant')
+    $this->actingAs($classTeacher8, 'tenant')
         ->get("http://{$domain}/results/report-cards/{$stu9->id}/print?exam_id={$exam->id}")
         ->assertForbidden();
 
-    // Exam export blocks unassigned class_id
+    // Exam export blocks unassigned class_id and unassigned subject_id
     $this->actingAs($teacher, 'tenant')
         ->get("http://{$domain}/results/exams/{$exam->id}/export-marks?class_id={$class9->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/exams/{$exam->id}/export-marks?class_id={$class8->id}&subject_id={$eng8->id}")
         ->assertForbidden();
 
     Excel::fake();
@@ -789,13 +805,28 @@ test('switching exam, class, or section with stale child query params in marks, 
         ->get("http://{$domain}/results/marks?exam_id={$exam1->id}&class_id={$class9->id}&subject_id={$eng9->id}")
         ->assertForbidden();
 
-    // 2. Report cards: stale section_id from Class 8 when switching to Class 9 loads cleanly, while 9B is 403
-    $this->actingAs($teacher, 'tenant')
+    // 2. Report cards (class teacher) & monthly attendance report: stale section_id=8A when viewing Class 9 loads cleanly, while 9B is 403
+    $classTeacher = createGovUser('teacher', 'ctswitcher');
+    createGovStaff($classTeacher);
+    $classTeacher->resolvedPermissions()->update([
+        'can_view_report_cards' => true,
+        'can_view_attendance_reports' => true,
+    ]);
+    $classTeacher->unsetRelation('staffPermission');
+    $classTeacher->refresh();
+    $sec8A->update(['class_teacher_id' => $classTeacher->id]);
+    $sec9A->update(['class_teacher_id' => $classTeacher->id]);
+
+    $this->actingAs($classTeacher, 'tenant')
         ->get("http://{$domain}/results/report-cards?exam_id={$exam1->id}&class_id={$class9->id}&section_id={$sec8A->id}")
         ->assertOk();
 
-    $this->actingAs($teacher, 'tenant')
+    $this->actingAs($classTeacher, 'tenant')
         ->get("http://{$domain}/results/report-cards?exam_id={$exam1->id}&class_id={$class9->id}&section_id={$sec9B->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards?exam_id={$exam1->id}&class_id={$class9->id}")
         ->assertForbidden();
 
     // 3. Student attendance: switching to Class 9 with stale section_id=8A & period_id=period8 loads cleanly
@@ -804,14 +835,6 @@ test('switching exam, class, or section with stale child query params in marks, 
         ->assertOk();
 
     // 4. Monthly attendance report (class teacher) & students directory (subject teacher): stale section_id=8A when viewing Class 9 loads cleanly
-    $classTeacher = createGovUser('teacher', 'ctswitcher');
-    createGovStaff($classTeacher);
-    $classTeacher->resolvedPermissions()->update(['can_view_attendance_reports' => true]);
-    $classTeacher->unsetRelation('staffPermission');
-    $classTeacher->refresh();
-    $sec8A->update(['class_teacher_id' => $classTeacher->id]);
-    $sec9A->update(['class_teacher_id' => $classTeacher->id]);
-
     $this->actingAs($classTeacher, 'tenant')
         ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class9->id}&section_id={$sec8A->id}")
         ->assertOk();
@@ -1207,4 +1230,162 @@ test('exam subjects, timetable views, and sectionless class teacher leaves enfor
         ->assertRedirect();
 
     expect($leave4->fresh()->status)->toBe('approved');
+});
+
+test('report cards, marks dropdown, marks export, and profile tabs enforce strict teacher scoping', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class6 = SchoolClass::create(['name' => 'Class 6', 'order' => 1, 'academic_year_id' => $year->id]);
+    $sec6A = Section::create(['class_id' => $class6->id, 'name' => 'A', 'order' => 1]);
+    $sec6B = Section::create(['class_id' => $class6->id, 'name' => 'B', 'order' => 2]);
+    $class7 = SchoolClass::create(['name' => 'Class 7', 'order' => 2, 'academic_year_id' => $year->id]);
+    $sec7A = Section::create(['class_id' => $class7->id, 'name' => 'A', 'order' => 1]);
+
+    // Teacher is Class Teacher ONLY of 6-A, and teaches English in 6-B and 7-A (and Math overridden to otherTeacher in 6-B)
+    $teacher = createGovUser('teacher', 'engscope');
+    $teacherProfile = createGovStaff($teacher);
+    $otherTeacher = createGovUser('teacher', 'math6b');
+    $otherProfile = createGovStaff($otherTeacher);
+
+    $sec6A->update(['class_teacher_id' => $teacher->id]);
+    $sec6B->update(['class_teacher_id' => $otherTeacher->id]);
+
+    ClassSubject::create(['class_id' => $class6->id, 'subject_name' => 'Mathematics', 'teacher_id' => $teacherProfile->id, 'is_active' => true]);
+    SectionSubjectTeacher::create(['class_id' => $class6->id, 'section_id' => $sec6A->id, 'user_id' => $teacher->id, 'subject_name' => 'Mathematics']);
+    SectionSubjectTeacher::create(['class_id' => $class6->id, 'section_id' => $sec6B->id, 'user_id' => $otherTeacher->id, 'subject_name' => 'Mathematics']);
+
+    SectionSubjectTeacher::create(['class_id' => $class6->id, 'section_id' => $sec6B->id, 'user_id' => $teacher->id, 'subject_name' => 'English']);
+    SectionSubjectTeacher::create(['class_id' => $class7->id, 'section_id' => $sec7A->id, 'user_id' => $teacher->id, 'subject_name' => 'English']);
+
+    $stu6A = createGovStudent($year, $class6, $sec6A, 'Aarav', 'Joshi');
+    $stu6B = createGovStudent($year, $class6, $sec6B, 'Diya', 'Kapoor');
+    $stu7A = createGovStudent($year, $class7, $sec7A, 'Kabir', 'Mehta');
+
+    $exam = Exam::create([
+        'academic_year_id' => $year->id,
+        'name' => 'Mid Term',
+        'exam_type' => 'half_yearly',
+        'start_date' => now()->toDateString(),
+        'end_date' => now()->addDays(2)->toDateString(),
+        'is_published' => false,
+    ]);
+
+    $math6 = ExamSubject::create(['exam_id' => $exam->id, 'class_id' => $class6->id, 'subject_name' => 'Mathematics', 'max_marks' => 100, 'pass_marks' => 33]);
+    $eng6 = ExamSubject::create(['exam_id' => $exam->id, 'class_id' => $class6->id, 'subject_name' => 'English', 'max_marks' => 100, 'pass_marks' => 33]);
+    $math7 = ExamSubject::create(['exam_id' => $exam->id, 'class_id' => $class7->id, 'subject_name' => 'Mathematics', 'max_marks' => 100, 'pass_marks' => 33]);
+
+    // 1. Report cards: sees only Class 6 (6-A), NOT Class 7 and NOT 6-B
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards")
+        ->assertOk()
+        ->assertSee('Class 6')
+        ->assertDontSee('Class 7');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards?exam_id={$exam->id}&class_id={$class6->id}")
+        ->assertOk()
+        ->assertSee('Aarav Joshi')
+        ->assertDontSee('Diya Kapoor');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards?exam_id={$exam->id}&class_id={$class7->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/report-cards/{$stu6B->id}/print?exam_id={$exam->id}")
+        ->assertForbidden();
+
+    // 2. Marks dropdown: for this exam, Class 7 only has Mathematics (not English), so Class 7 is omitted from the Class dropdown
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/marks?exam_id={$exam->id}")
+        ->assertOk()
+        ->assertSee('Class 6')
+        ->assertDontSee('Class 7');
+
+    // SectionSubjectTeacher override: teacher cannot enter Math marks in 6-B even though ClassSubject.teacher_id points to teacher
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/marks?exam_id={$exam->id}&class_id={$class6->id}&subject_id={$math6->id}")
+        ->assertOk()
+        ->assertSee('Aarav Joshi')
+        ->assertDontSee('Diya Kapoor');
+
+    $this->actingAs($teacher, 'tenant')
+        ->post("http://{$domain}/results/marks", [
+            'exam_id' => $exam->id,
+            'exam_subject_id' => $math6->id,
+            'marks' => [$stu6B->id => ['marks_obtained' => 70]],
+        ])
+        ->assertForbidden();
+
+    // 3. ExamMarksExport restricts rows strictly to teacher's allowed subjects/sections
+    StudentMark::create(['exam_id' => $exam->id, 'exam_subject_id' => $math6->id, 'student_profile_id' => $stu6A->id, 'marks_obtained' => 88]);
+    StudentMark::create(['exam_id' => $exam->id, 'exam_subject_id' => $math6->id, 'student_profile_id' => $stu6B->id, 'marks_obtained' => 77]);
+    StudentMark::create(['exam_id' => $exam->id, 'exam_subject_id' => $eng6->id, 'student_profile_id' => $stu6B->id, 'marks_obtained' => 92]);
+    StudentMark::create(['exam_id' => $exam->id, 'exam_subject_id' => $math7->id, 'student_profile_id' => $stu7A->id, 'marks_obtained' => 65]);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/exams/{$exam->id}/export-marks?class_id={$class7->id}&subject_id={$math7->id}")
+        ->assertForbidden();
+
+    Excel::fake();
+    Auth::guard('tenant')->login($teacher);
+    app(ExamController::class)->exportMarks(Request::create("/results/exams/{$exam->id}/export-marks", 'GET'), $exam);
+
+    Excel::assertDownloaded('marks_mid_term_'.now()->format('Ymd').'.xlsx', function ($export) use ($stu6A, $stu6B, $math6, $eng6) {
+        $rows = $export->query()->get();
+        $pairs = $rows->map(fn ($r) => $r->student_profile_id.':'.$r->exam_subject_id)->sort()->values()->all();
+
+        return $pairs === collect([
+            $stu6A->id.':'.$math6->id,
+            $stu6B->id.':'.$eng6->id,
+        ])->sort()->values()->all();
+    });
+
+    // 4. Student profile hides class-teacher-only attendance/report-card action links for subject-taught student 7-A
+    $teacher->resolvedPermissions()->update([
+        'can_view_students' => true,
+        'can_view_parents' => true,
+        'can_view_attendance_reports' => true,
+        'can_mark_student_attendance' => true,
+        'can_view_report_cards' => true,
+    ]);
+    $teacher->unsetRelation('staffPermission');
+    $teacher->refresh();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/students/{$stu7A->id}")
+        ->assertOk()
+        ->assertSee('Kabir Mehta')
+        ->assertDontSee('Mark Attendance')
+        ->assertDontSee('Monthly Report')
+        ->assertDontSee('Class Results');
+
+    // 5. Parent profile with children in accessible (7-A) and inaccessible (unassigned Class 8) classes hides inaccessible child's profile link
+    $class8 = SchoolClass::create(['name' => 'Class 8', 'order' => 3, 'academic_year_id' => $year->id]);
+    $stu8 = createGovStudent($year, $class8, null, 'Rohan', 'Verma');
+
+    $parentUser = createGovUser('parent', 'multi');
+    $parent = ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Mahesh',
+        'last_name' => 'Mehta',
+        'mobile' => '9123456780',
+        'is_active' => true,
+    ]);
+    $parent->students()->attach($stu7A->id, ['relationship' => 'father']);
+    $parent->students()->attach($stu8->id, ['relationship' => 'father']);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/parents/{$parent->id}")
+        ->assertOk()
+        ->assertSee(route('tenant.students.show', $stu7A))
+        ->assertDontSee(route('tenant.students.show', $stu8));
 });

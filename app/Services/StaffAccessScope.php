@@ -117,6 +117,10 @@ class StaffAccessScope
         $staffProfileId = StaffProfile::where('user_id', $user->id)->value('id');
 
         if ($staffProfileId) {
+            $sectionTeacherOverrides = SectionSubjectTeacher::whereIn('class_id', $activeClassIds)
+                ->get(['class_id', 'subject_name'])
+                ->groupBy(fn ($row): string => $row->class_id.'|'.mb_strtolower(trim((string) $row->subject_name)));
+
             $classSubjects = ClassSubject::whereIn('class_id', $activeClassIds)
                 ->where('teacher_id', $staffProfileId)
                 ->where('is_active', true)
@@ -124,6 +128,14 @@ class StaffAccessScope
 
             foreach ($classSubjects as $cs) {
                 $cid = (int) $cs->class_id;
+                $subjKey = $cid.'|'.mb_strtolower(trim($cs->subject_name));
+
+                // When per-section subject teachers are configured for this class+subject,
+                // defer section access to SectionSubjectTeacher rather than granting full-class access.
+                if ($sectionTeacherOverrides->has($subjKey)) {
+                    continue;
+                }
+
                 $fullClassIds[] = $cid;
                 $classIds[] = $cid;
                 $subjectScopes[] = [
@@ -258,8 +270,12 @@ class StaffAccessScope
         });
     }
 
-    public function canAccessStudent(TenantUser $user, StudentProfile $student, bool $forDirectory = true): bool
-    {
+    public function canAccessStudent(
+        TenantUser $user,
+        StudentProfile $student,
+        bool $forDirectory = true,
+        bool $classTeacherOnly = false
+    ): bool {
         if ($forDirectory && $this->hasSchoolWideStudentDirectoryAccess($user)) {
             return true;
         }
@@ -270,7 +286,9 @@ class StaffAccessScope
             return false;
         }
 
-        $scope = $this->academicTeachingScope($user);
+        $scope = $classTeacherOnly
+            ? $this->classTeacherScope($user, $student->academic_year_id)
+            : $this->academicTeachingScope($user, $student->academic_year_id);
 
         if (in_array((int) $student->class_id, $scope['full_class_ids'], true)) {
             return true;

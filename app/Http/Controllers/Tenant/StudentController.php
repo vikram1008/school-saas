@@ -373,18 +373,36 @@ class StudentController extends Controller
             ->where('attendance_type', 'class_wise')
             ->count();
 
+        $isClassTeacherForStudent = $scope->hasSchoolWideAcademicAccess($user)
+            || $scope->canAccessStudent($user, $student, forDirectory: false, classTeacherOnly: true);
+
         $canCollectFees = Helpers::hasModule('fees') && $user->hasPermission('can_collect_fees');
         $canViewFees = Helpers::hasModule('fees') && ($user->hasPermission('can_view_fee_reports') || $canCollectFees);
         $canViewBankDetails = $user->hasAnyPermission('can_manage_students', 'can_collect_fees', 'can_view_fee_reports');
-        $canMarkAttendance = Helpers::hasModule('student_attendance') && $user->hasPermission('can_mark_student_attendance');
-        $canViewAttendanceReports = Helpers::hasModule('student_attendance') && $user->hasPermission('can_view_attendance_reports');
+        $canMarkAttendance = Helpers::hasModule('student_attendance')
+            && $user->hasPermission('can_mark_student_attendance')
+            && ($scope->hasSchoolWideAcademicAccess($user)
+                || ($student->class_id && $scope->canMarkStudentAttendance(
+                    $user,
+                    (int) $student->class_id,
+                    $student->section_id ? (int) $student->section_id : null,
+                    'class_wise',
+                    null,
+                    $activeYear?->id ?? $student->academic_year_id
+                )));
+        $canViewAttendanceReports = Helpers::hasModule('student_attendance')
+            && $user->hasPermission('can_view_attendance_reports')
+            && $isClassTeacherForStudent;
         $canViewAttendance = $canViewAttendanceReports || $canMarkAttendance;
-        $canViewResults = Helpers::hasModule('exams_results') && $user->hasPermission('can_view_report_cards');
+        $canViewResults = Helpers::hasModule('exams_results')
+            && $user->hasPermission('can_view_report_cards')
+            && $isClassTeacherForStudent;
         $canViewTimetable = Helpers::hasModule('timetable') && ($user->hasPermission('can_view_timetable') || $user->hasPermission('can_manage_timetable'));
         $canManageLibrary = Helpers::hasModule('library') && $user->hasPermission('can_manage_library');
         $canManageTc = Helpers::hasModule('transfer_certificates') && $user->hasPermission('can_manage_transfer_certificates');
         $canViewParents = $user->hasPermission('can_view_parents') || $user->hasPermission('can_manage_parents');
-        $canViewLeaves = Helpers::hasModule('leave') && ($user->isSchoolAdmin() || $user->hasPermission('can_approve_student_leave'));
+        $canViewLeaves = Helpers::hasModule('leave')
+            && ($user->isSchoolAdmin() || ($user->hasPermission('can_approve_student_leave') && $isClassTeacherForStudent));
 
         $feeSummary = null;
         $pendingDemands = collect();

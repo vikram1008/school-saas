@@ -27,18 +27,18 @@ class ReportCardController extends Controller
         $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
         $exams = Exam::where('academic_year_id', $activeYear?->id)->latest()->get();
-        $classes = $scope->accessibleClasses($user, $activeYear?->id);
+        $classes = $scope->accessibleClasses($user, $activeYear?->id, classTeacherOnly: true);
 
         $examId = $request->filled('exam_id') ? (int) $request->exam_id : null;
         $classId = $request->filled('class_id') ? (int) $request->class_id : null;
         $sectionId = $scope->resolveSectionIdForClass($classId, $request->section_id);
 
-        if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+        if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, classTeacherOnly: true, academicYearId: $activeYear?->id)) {
             abort(403, 'You can only view report cards for your assigned classes.');
         }
 
         $sections = $classId
-            ? $scope->accessibleSections($user, $classId, $activeYear?->id)
+            ? $scope->accessibleSections($user, $classId, $activeYear?->id, classTeacherOnly: true)
             : collect();
 
         $results = [];
@@ -50,7 +50,7 @@ class ReportCardController extends Controller
             $results = $this->resultService->getClassResults($exam, $classId, $sectionId ?: null);
 
             $allowedSections = $sectionId === null
-                ? $scope->allowedSectionIdsForClass($user, (int) $classId, $activeYear?->id)
+                ? $scope->allowedSectionIdsForClass($user, (int) $classId, $activeYear?->id, classTeacherOnly: true)
                 : null;
 
             if ($allowedSections !== null) {
@@ -79,7 +79,7 @@ class ReportCardController extends Controller
         $user = $this->tenantUser();
         $user->authorizePermission('can_view_report_cards');
 
-        if (! app(StaffAccessScope::class)->canAccessStudent($user, $student, forDirectory: false)) {
+        if (! app(StaffAccessScope::class)->canAccessStudent($user, $student, forDirectory: false, classTeacherOnly: true)) {
             abort(403, 'You can only print report cards for students in your assigned classes.');
         }
 

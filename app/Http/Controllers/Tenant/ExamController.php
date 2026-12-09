@@ -292,14 +292,53 @@ class ExamController extends Controller
         $scope = app(StaffAccessScope::class);
         $allowedFullClassIds = null;
         $allowedSectionIds = null;
+        $allowedSubjectSections = null;
 
         if (! $scope->hasSchoolWideAcademicAccess($user)) {
             if ($request->filled('class_id') && ! $scope->canAccessClassSection($user, (int) $request->class_id, null, false, $exam->academic_year_id)) {
                 abort(403, 'You can only export marks for your assigned classes.');
             }
+            if ($request->filled('subject_id')) {
+                $requestedSubject = ExamSubject::where('exam_id', $exam->id)->find((int) $request->subject_id);
+                if (! $requestedSubject || ! $scope->canEnterMarksFor(
+                    $user,
+                    (int) $requestedSubject->class_id,
+                    $requestedSubject->section_id ? (int) $requestedSubject->section_id : null,
+                    $requestedSubject->subject_name,
+                    $exam->academic_year_id
+                )) {
+                    abort(403, 'You can only export marks for your assigned subjects.');
+                }
+            }
+
             $teachingScope = $scope->academicTeachingScope($user, $exam->academic_year_id);
             $allowedFullClassIds = $teachingScope['full_class_ids'];
             $allowedSectionIds = $teachingScope['section_ids'];
+            $allowedSubjectSections = [];
+
+            $examSubjects = ExamSubject::where('exam_id', $exam->id)
+                ->when($request->filled('class_id'), fn ($q) => $q->where('class_id', $request->class_id))
+                ->when($request->filled('subject_id'), fn ($q) => $q->where('id', $request->subject_id))
+                ->get();
+
+            foreach ($examSubjects as $examSubj) {
+                $subjClassId = (int) $examSubj->class_id;
+                $subjSectionId = $examSubj->section_id ? (int) $examSubj->section_id : null;
+
+                if (! $scope->canEnterMarksFor($user, $subjClassId, $subjSectionId, $examSubj->subject_name, $exam->academic_year_id)) {
+                    continue;
+                }
+
+                $allowedSections = $scope->allowedSectionIdsForMarks($user, $subjClassId, $examSubj->subject_name, $exam->academic_year_id);
+                if ($subjSectionId !== null) {
+                    if ($allowedSections !== null && ! in_array($subjSectionId, $allowedSections, true)) {
+                        continue;
+                    }
+                    $allowedSections = [$subjSectionId];
+                }
+
+                $allowedSubjectSections[(int) $examSubj->id] = $allowedSections;
+            }
         }
 
         $filename = 'marks_'.str_replace(' ', '_', strtolower($exam->name)).'_'.now()->format('Ymd').'.xlsx';
@@ -311,6 +350,7 @@ class ExamController extends Controller
                 $request->subject_id,
                 $allowedFullClassIds,
                 $allowedSectionIds,
+                $allowedSubjectSections,
             ),
             $filename
         );

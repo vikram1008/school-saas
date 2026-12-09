@@ -20,6 +20,7 @@ class ExamMarksExport implements FromQuery, WithColumnWidths, WithHeadings, With
     /**
      * @param  list<int>|null  $allowedFullClassIds
      * @param  list<int>|null  $allowedSectionIds
+     * @param  array<int, list<int>|null>|null  $allowedSubjectSections
      */
     public function __construct(
         protected int $examId,
@@ -27,6 +28,7 @@ class ExamMarksExport implements FromQuery, WithColumnWidths, WithHeadings, With
         protected ?string $subjectId = null,
         protected ?array $allowedFullClassIds = null,
         protected ?array $allowedSectionIds = null,
+        protected ?array $allowedSubjectSections = null,
     ) {}
 
     public function title(): string
@@ -48,7 +50,27 @@ class ExamMarksExport implements FromQuery, WithColumnWidths, WithHeadings, With
             $query->where('exam_subject_id', $this->subjectId);
         }
 
-        if ($this->allowedFullClassIds !== null || $this->allowedSectionIds !== null) {
+        if ($this->allowedSubjectSections !== null) {
+            if ($this->allowedSubjectSections === []) {
+                $query->whereRaw('0 = 1');
+            } else {
+                $allowedSubjectSections = $this->allowedSubjectSections;
+                $query->where(function (Builder $sub) use ($allowedSubjectSections): void {
+                    foreach ($allowedSubjectSections as $examSubjectId => $sectionIds) {
+                        $sub->orWhere(function (Builder $item) use ($examSubjectId, $sectionIds): void {
+                            $item->where('exam_subject_id', $examSubjectId);
+                            if ($sectionIds !== null) {
+                                if ($sectionIds === []) {
+                                    $item->whereRaw('0 = 1');
+                                } else {
+                                    $item->whereHas('student', fn (Builder $sq) => $sq->whereIn('section_id', $sectionIds));
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        } elseif ($this->allowedFullClassIds !== null || $this->allowedSectionIds !== null) {
             $fullClasses = $this->allowedFullClassIds ?? [];
             $sections = $this->allowedSectionIds ?? [];
 

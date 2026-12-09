@@ -69,7 +69,16 @@ class ParentController extends Controller
 
         $parent->load(['user', 'linkedStaffUser.staffProfile', 'students.class', 'students.section']);
 
-        return view('tenant.parents.show', compact('parent'));
+        $canViewStudentLinks = $user->hasAnyPermission('can_view_students', 'can_manage_students');
+        $accessibleStudentIds = $canViewStudentLinks
+            ? $parent->students
+                ->filter(fn (StudentProfile $student): bool => $scope->canAccessStudent($user, $student, forDirectory: true))
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all()
+            : [];
+
+        return view('tenant.parents.show', compact('parent', 'accessibleStudentIds'));
     }
 
     public function edit(ParentProfile $parent)
