@@ -40,59 +40,73 @@ class StaffDashboardController extends Controller
         // ── Teacher-specific stats ──────────────────────────────────
         $teacherStats = null;
         if ($user->isTeacher()) {
+            $scope = app(StaffAccessScope::class);
+            $activeYearId = $activeAcademicYear?->id;
+
             // Resolve staff_profile — all timetable/subject FKs use staff_profiles.id
             $staffProfile = DB::connection('tenant')
                 ->table('staff_profiles')
                 ->where('user_id', $user->id)
                 ->first();
 
-            $assignedClasses = collect();
+            $assignedClasses = $scope->accessibleClasses($user, $activeYearId);
+            $assignedClassIds = $assignedClasses->pluck('id');
             $assignedSubjects = 0;
             $todayAttendanceMarked = 0;
             $upcomingExams = collect();
             $todayTimetable = collect();
 
             if ($staffProfile) {
-                // Classes this teacher is assigned to
-                $assignedClasses = DB::connection('tenant')
-                    ->table('class_subjects')
-                    ->where('teacher_id', $staffProfile->id)
-                    ->where('is_active', true)
-                    ->join('classes', 'class_subjects.class_id', '=', 'classes.id')
-                    ->select('classes.id', 'classes.name')
-                    ->distinct()
-                    ->get();
-
                 $assignedSubjects = DB::connection('tenant')
                     ->table('class_subjects')
                     ->where('teacher_id', $staffProfile->id)
                     ->where('is_active', true)
                     ->count();
+            }
 
-                // Today's attendance marked for teacher's classes
-                if ((! $school || $school->hasModule('student_attendance')) && $user->hasAnyPermission('can_mark_student_attendance', 'can_view_attendance_reports')) {
-                    $todayAttendanceMarked = DB::connection('tenant')
-                        ->table('student_attendance')
-                        ->where('date', now()->toDateString())
-                        ->whereIn('class_id', $assignedClasses->pluck('id'))
-                        ->count();
+            // Today's class-wise attendance marked for teacher's class-teacher classes/sections
+            if ((! $school || $school->hasModule('student_attendance')) && $user->hasAnyPermission('can_mark_student_attendance', 'can_view_attendance_reports')) {
+                $attQuery = DB::connection('tenant')
+                    ->table('student_attendance')
+                    ->where('date', now()->toDateString())
+                    ->where('attendance_type', 'class_wise');
+
+                if (! $scope->hasSchoolWideAcademicAccess($user)) {
+                    $ctScope = $scope->classTeacherScope($user, $activeYearId);
+                    if ($ctScope['full_class_ids'] === [] && $ctScope['section_ids'] === []) {
+                        $attQuery->whereRaw('0 = 1');
+                    } else {
+                        $attQuery->where(function ($sub) use ($ctScope): void {
+                            if ($ctScope['full_class_ids'] !== []) {
+                                $sub->whereIn('class_id', $ctScope['full_class_ids']);
+                            }
+                            if ($ctScope['section_ids'] !== []) {
+                                $method = $ctScope['full_class_ids'] !== [] ? 'orWhereIn' : 'whereIn';
+                                $sub->{$method}('section_id', $ctScope['section_ids']);
+                            }
+                        });
+                    }
                 }
 
-                // Upcoming exams in the next 7 days (using exams.start_date)
-                if ((! $school || $school->hasModule('exams_results')) && $user->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards')) {
-                    $upcomingExams = DB::connection('tenant')
-                        ->table('exam_subjects')
-                        ->join('exams', 'exam_subjects.exam_id', '=', 'exams.id')
-                        ->whereIn('exam_subjects.class_id', $assignedClasses->pluck('id'))
-                        ->where('exams.start_date', '>=', now()->toDateString())
-                        ->where('exams.start_date', '<=', now()->addDays(7)->toDateString())
-                        ->whereNull('exams.deleted_at')
-                        ->orderBy('exams.start_date')
-                        ->limit(5)
-                        ->select('exams.name as exam_name', 'exams.start_date', 'exam_subjects.subject_name')
-                        ->get();
-                }
+                $todayAttendanceMarked = $attQuery->count();
+            }
 
+            // Upcoming exams in the next 7 days (using exams.start_date)
+            if ($assignedClassIds->isNotEmpty() && (! $school || $school->hasModule('exams_results')) && $user->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards')) {
+                $upcomingExams = DB::connection('tenant')
+                    ->table('exam_subjects')
+                    ->join('exams', 'exam_subjects.exam_id', '=', 'exams.id')
+                    ->whereIn('exam_subjects.class_id', $assignedClassIds)
+                    ->where('exams.start_date', '>=', now()->toDateString())
+                    ->where('exams.start_date', '<=', now()->addDays(7)->toDateString())
+                    ->whereNull('exams.deleted_at')
+                    ->orderBy('exams.start_date')
+                    ->limit(5)
+                    ->select('exams.name as exam_name', 'exams.start_date', 'exam_subjects.subject_name')
+                    ->get();
+            }
+
+            if ($staffProfile) {
                 // My timetable for today (day_of_week: 1=Mon…6=Sat)
                 if ((! $school || $school->hasModule('timetable')) && $user->hasAnyPermission('can_view_timetable', 'can_manage_timetable')) {
                     $todayDayOfWeek = now()->dayOfWeekIso;

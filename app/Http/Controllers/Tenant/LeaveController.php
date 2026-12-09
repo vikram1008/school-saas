@@ -8,11 +8,11 @@ use App\Models\AcademicYear;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\ParentProfile;
-use App\Models\Section;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use App\Notifications\LeaveStatusChanged;
+use App\Services\StaffAccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -100,12 +100,12 @@ class LeaveController extends Controller
         $pendingStudentLeaves = collect();
 
         if ($sp->can_approve_student_leave) {
-            // Find sections where this user is class teacher
-            $classTeacherSectionIds = Section::where('class_teacher_id', $user->id)->pluck('id');
+            $scope = app(StaffAccessScope::class);
+            $studentIds = $scope->hasSchoolWideAcademicAccess($user)
+                ? StudentProfile::pluck('id')
+                : $scope->applyStudentScope(StudentProfile::query(), $user, classTeacherOnly: true)->pluck('id');
 
-            if ($classTeacherSectionIds->isNotEmpty()) {
-                $studentIds = StudentProfile::whereIn('section_id', $classTeacherSectionIds)->pluck('id');
-
+            if ($studentIds->isNotEmpty()) {
                 $pendingStudentLeaves = LeaveApplication::with(['leaveType', 'user', 'studentProfile.class', 'studentProfile.section'])
                     ->where('applicant_type', 'student')
                     ->where('status', 'pending')
@@ -408,15 +408,9 @@ class LeaveController extends Controller
             return;
         }
 
-        // Staff approver — check if student is in their section
-        if ($user->isStaff() && $user->hasPermission('can_approve_student_leave') && $leave->applicant_type === 'student') {
-            $sectionIds = Section::where('class_teacher_id', $user->id)->pluck('id');
-            if ($sectionIds->isNotEmpty()) {
-                $studentIds = StudentProfile::whereIn('section_id', $sectionIds)->pluck('id');
-                if ($studentIds->contains($leave->applicant_id)) {
-                    return;
-                }
-            }
+        // Staff approver — check if student is in their class-teacher scope
+        if ($this->canManageStudentLeave($user, $leave)) {
+            return;
         }
 
         // Parent - check linked children
@@ -440,15 +434,29 @@ class LeaveController extends Controller
             return;
         }
 
-        if ($user->isStaff() && $leave->applicant_type === 'student' && $user->hasPermission('can_approve_student_leave')) {
-            $sectionIds = Section::where('class_teacher_id', $user->id)->pluck('id');
-            $studentIds = StudentProfile::whereIn('section_id', $sectionIds)->pluck('id');
-            if ($studentIds->contains($leave->applicant_id)) {
-                return;
-            }
+        if ($this->canManageStudentLeave($user, $leave)) {
+            return;
         }
 
         abort(403, "You don't have permission to approve this leave.");
+    }
+
+    private function canManageStudentLeave(TenantUser $user, LeaveApplication $leave): bool
+    {
+        if (! $user->isStaff() || $leave->applicant_type !== 'student' || ! $user->hasPermission('can_approve_student_leave')) {
+            return false;
+        }
+
+        $scope = app(StaffAccessScope::class);
+        if ($scope->hasSchoolWideAcademicAccess($user)) {
+            return true;
+        }
+
+        return $scope->applyStudentScope(
+            StudentProfile::where('id', $leave->applicant_id),
+            $user,
+            classTeacherOnly: true
+        )->exists();
     }
 
     /**
@@ -457,11 +465,12 @@ class LeaveController extends Controller
     private function notifyClassTeacher(LeaveApplication $leave): void
     {
         try {
-            $leave->load('studentProfile.section');
-            $section = $leave->studentProfile?->section;
+            $leave->load(['studentProfile.section', 'studentProfile.class']);
+            $classTeacherId = $leave->studentProfile?->section?->class_teacher_id
+                ?: $leave->studentProfile?->class?->class_teacher_id;
 
-            if ($section && $section->class_teacher_id) {
-                $teacher = TenantUser::find($section->class_teacher_id);
+            if ($classTeacherId) {
+                $teacher = TenantUser::find($classTeacherId);
                 $teacher?->notify(new LeaveStatusChanged($leave, 'new_application'));
             }
 

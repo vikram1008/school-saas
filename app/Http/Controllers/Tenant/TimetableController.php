@@ -10,6 +10,7 @@ use App\Models\Section;
 use App\Models\StaffProfile;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
+use App\Services\StaffAccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -732,14 +733,26 @@ class TimetableController extends Controller
         $user = $this->tenantUser();
         $user->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
 
+        $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
+        $canViewAllTeachers = ! $user->isStaff()
+            || $user->hasPermission('can_manage_timetable')
+            || $scope->hasSchoolWideAcademicAccess($user);
+
         $teachers = StaffProfile::where('staff_type', 'teaching')
             ->where('status', 'active')
             ->orderBy('first_name')
             ->get();
 
-        $teacherId = $request->teacher_id;
-        if (! $teacherId && $user->isStaff()) {
+        $teacherId = $request->filled('teacher_id') ? (int) $request->teacher_id : null;
+        if (! $canViewAllTeachers) {
+            $ownTeacher = $teachers->firstWhere('user_id', $user->id);
+            if ($teacherId && (! $ownTeacher || $teacherId !== (int) $ownTeacher->id)) {
+                abort(403, 'You can only view your own timetable.');
+            }
+            $teacherId = $ownTeacher?->id;
+            $teachers = $ownTeacher ? collect([$ownTeacher]) : collect();
+        } elseif (! $teacherId && $user->isStaff()) {
             $teacherId = $teachers->firstWhere('user_id', $user->id)?->id;
         }
         $grid = [];
@@ -779,11 +792,19 @@ class TimetableController extends Controller
 
     public function print(Request $request)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
 
+        $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
-        $classId = $request->class_id;
-        $sectionId = $request->section_id;
+        $classId = $request->filled('class_id') ? (int) $request->class_id : null;
+        $sectionId = $scope->resolveSectionIdForClass($classId, $request->section_id);
+
+        if ($classId && ! $user->hasPermission('can_manage_timetable') && ! $scope->hasSchoolWideAcademicAccess($user)) {
+            if (! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+                abort(403, 'You can only print timetables for your assigned classes.');
+            }
+        }
 
         $class = SchoolClass::find($classId);
         $section = Section::find($sectionId);

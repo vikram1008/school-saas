@@ -9,6 +9,8 @@ use App\Models\Exam;
 use App\Models\ExamSubject;
 use App\Models\FeeDemand;
 use App\Models\FeeHead;
+use App\Models\LeaveApplication;
+use App\Models\LeaveType;
 use App\Models\ParentProfile;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -801,10 +803,22 @@ test('switching exam, class, or section with stale child query params in marks, 
         ->get("http://{$domain}/attendance/students?class_id={$class9->id}&section_id={$sec8A->id}&type=subject_wise&period_id={$period8->id}")
         ->assertOk();
 
-    // 4. Monthly attendance report & students directory: stale section_id=8A when viewing Class 9 loads cleanly
-    $this->actingAs($teacher, 'tenant')
+    // 4. Monthly attendance report (class teacher) & students directory (subject teacher): stale section_id=8A when viewing Class 9 loads cleanly
+    $classTeacher = createGovUser('teacher', 'ctswitcher');
+    createGovStaff($classTeacher);
+    $classTeacher->resolvedPermissions()->update(['can_view_attendance_reports' => true]);
+    $classTeacher->unsetRelation('staffPermission');
+    $classTeacher->refresh();
+    $sec8A->update(['class_teacher_id' => $classTeacher->id]);
+    $sec9A->update(['class_teacher_id' => $classTeacher->id]);
+
+    $this->actingAs($classTeacher, 'tenant')
         ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class9->id}&section_id={$sec8A->id}")
         ->assertOk();
+
+    $this->actingAs($classTeacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class9->id}&section_id={$sec9B->id}")
+        ->assertForbidden();
 
     $this->actingAs($teacher, 'tenant')
         ->get("http://{$domain}/students?class_id={$class9->id}&section_id={$sec8A->id}")
@@ -942,4 +956,255 @@ test('staff sensitive HR info, parent scope, and fee waiver permission are stric
         ->assertRedirect();
 
     expect($tenant->fresh()->attendance_lock_days)->toBe(0);
+});
+
+test('subject teachers do not see non-class-teacher classes or 403 Mark links in daily and monthly attendance reports', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class1 = SchoolClass::create(['name' => 'Class 1', 'order' => 1, 'academic_year_id' => $year->id]);
+    $sec1A = Section::create(['class_id' => $class1->id, 'name' => 'A', 'order' => 1]);
+    $sec1B = Section::create(['class_id' => $class1->id, 'name' => 'B', 'order' => 2]);
+    $class2 = SchoolClass::create(['name' => 'Class 2', 'order' => 2, 'academic_year_id' => $year->id]);
+
+    $teacher = createGovUser('teacher', 'mathall');
+    $teacherProfile = createGovStaff($teacher);
+    $teacher->resolvedPermissions()->update([
+        'can_mark_student_attendance' => true,
+        'can_view_attendance_reports' => true,
+        'can_view_all_classes' => false,
+    ]);
+    $teacher->unsetRelation('staffPermission');
+    $teacher->refresh();
+
+    // Teacher is Class Teacher ONLY for Class 1 - Section A, but teaches Mathematics in Class 1 & Class 2
+    $sec1A->update(['class_teacher_id' => $teacher->id]);
+    ClassSubject::create(['class_id' => $class1->id, 'subject_name' => 'Mathematics', 'teacher_id' => $teacherProfile->id, 'is_active' => true]);
+    ClassSubject::create(['class_id' => $class2->id, 'subject_name' => 'Mathematics', 'teacher_id' => $teacherProfile->id, 'is_active' => true]);
+    SectionSubjectTeacher::create(['class_id' => $class1->id, 'section_id' => $sec1B->id, 'user_id' => $teacher->id, 'subject_name' => 'Mathematics']);
+
+    $stu1A = createGovStudent($year, $class1, $sec1A, 'Riya', 'Sharma');
+    $stu1B = createGovStudent($year, $class1, $sec1B, 'Karan', 'Mehta');
+    $stu2 = createGovStudent($year, $class2, null, 'Sohan', 'Gupta');
+
+    $today = now()->toDateString();
+
+    // Daily summary: shows ONLY Class 1 (count = 1 student from 1A, NOT Class 2), and Mark URL includes section_id=sec1A
+    $dailyMarkPath = route('tenant.attendance.students.index', [
+        'class_id' => $class1->id,
+        'section_id' => $sec1A->id,
+        'date' => $today,
+    ], absolute: false);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/daily?date={$today}")
+        ->assertOk()
+        ->assertSee('Class 1')
+        ->assertDontSee('Class 2')
+        ->assertSee($dailyMarkPath);
+
+    // Following the Mark action link on Daily Summary succeeds (never 403)
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}{$dailyMarkPath}")
+        ->assertOk()
+        ->assertSee('Riya Sharma')
+        ->assertDontSee('Karan Mehta');
+
+    // Monthly report: dropdown shows only Class 1; Class 1 report shows only Sec 1A student; Class 2 & Sec 1B are 403
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly")
+        ->assertOk()
+        ->assertSee('Class 1')
+        ->assertDontSee('Class 2');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class1->id}")
+        ->assertOk()
+        ->assertSee('Riya Sharma')
+        ->assertDontSee('Karan Mehta')
+        ->assertDontSee('Sohan Gupta');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class2->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class1->id}&section_id={$sec1B->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/daily/export?date={$today}&class_id={$class2->id}")
+        ->assertForbidden();
+
+    // Pure subject-only teacher (not class teacher anywhere) sees no class rows / Mark links on Daily Summary
+    $subjectOnly = createGovUser('teacher', 'subonly');
+    $subjectOnlyProfile = createGovStaff($subjectOnly);
+    $subjectOnly->resolvedPermissions()->update([
+        'can_mark_student_attendance' => true,
+        'can_view_attendance_reports' => true,
+        'can_view_all_classes' => false,
+    ]);
+    $subjectOnly->unsetRelation('staffPermission');
+    $subjectOnly->refresh();
+    ClassSubject::create(['class_id' => $class2->id, 'subject_name' => 'Science', 'teacher_id' => $subjectOnlyProfile->id, 'is_active' => true]);
+
+    $this->actingAs($subjectOnly, 'tenant')
+        ->get("http://{$domain}/attendance/reports/daily?date={$today}")
+        ->assertOk()
+        ->assertSee('No classes found.')
+        ->assertDontSee('Class 2');
+
+    $this->actingAs($subjectOnly, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class2->id}")
+        ->assertForbidden();
+
+    // Enabling can_view_all_classes unlocks all classes on daily & monthly reports
+    $teacher->resolvedPermissions()->update(['can_view_all_classes' => true]);
+    $teacher->unsetRelation('staffPermission');
+    $teacher->refresh();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/daily?date={$today}")
+        ->assertOk()
+        ->assertSee('Class 1')
+        ->assertSee('Class 2');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/attendance/reports/students/monthly?class_id={$class2->id}")
+        ->assertOk()
+        ->assertSee('Sohan Gupta');
+});
+
+test('exam subjects, timetable views, and sectionless class teacher leaves enforce staff scoping', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $classA = SchoolClass::create(['name' => 'Class 4', 'order' => 1, 'academic_year_id' => $year->id, 'has_sections' => false]);
+    $classB = SchoolClass::create(['name' => 'Class 5', 'order' => 2, 'academic_year_id' => $year->id, 'has_sections' => false]);
+
+    $teacher = createGovUser('teacher', 'ct4');
+    $teacherProfile = createGovStaff($teacher);
+    $otherTeacher = createGovUser('teacher', 'ct5');
+    $otherProfile = createGovStaff($otherTeacher);
+
+    $classA->update(['class_teacher_id' => $teacher->id]);
+    $classB->update(['class_teacher_id' => $otherTeacher->id]);
+
+    $teacher->resolvedPermissions()->update([
+        'can_view_exams' => true,
+        'can_manage_exams' => false,
+        'can_view_timetable' => true,
+        'can_manage_timetable' => false,
+        'can_approve_student_leave' => true,
+        'can_view_all_classes' => false,
+    ]);
+    $teacher->unsetRelation('staffPermission');
+    $teacher->refresh();
+
+    // 1. Exam subjects scopes class list & blocks unassigned class
+    $exam = Exam::create([
+        'academic_year_id' => $year->id,
+        'name' => 'Unit Test 2',
+        'exam_type' => 'unit_test',
+        'start_date' => now()->toDateString(),
+        'end_date' => now()->addDays(2)->toDateString(),
+        'is_published' => false,
+    ]);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/exams/{$exam->id}/subjects")
+        ->assertOk()
+        ->assertSee('Class 4')
+        ->assertDontSee('Class 5');
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/results/exams/{$exam->id}/subjects?class_id={$classB->id}")
+        ->assertForbidden();
+
+    // 2. Teacher timetable without manage/coordinator access blocks viewing other teachers & printing unassigned classes
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/timetable/teacher?teacher_id={$otherProfile->id}")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/timetable/teacher")
+        ->assertOk()
+        ->assertSee($teacherProfile->full_name)
+        ->assertDontSee($otherProfile->full_name);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/timetable/print?class_id={$classA->id}")
+        ->assertOk();
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/timetable/print?class_id={$classB->id}")
+        ->assertForbidden();
+
+    // 3. Class teacher of a sectionless class (has_sections = false) sees and approves student leaves
+    $stu4 = createGovStudent($year, $classA, null, 'Ananya', 'Verma');
+    $stu5 = createGovStudent($year, $classB, null, 'Mohit', 'Jain');
+
+    $leaveType = LeaveType::create([
+        'name' => 'Sick Leave',
+        'max_days_per_year' => 10,
+        'requires_document' => false,
+        'applicable_to_students' => true,
+        'applicable_to_staff' => true,
+        'is_active' => true,
+        'sort_order' => 1,
+    ]);
+
+    $leave4 = LeaveApplication::create([
+        'applicant_type' => 'student',
+        'applicant_id' => $stu4->id,
+        'user_id' => $stu4->user_id,
+        'leave_type_id' => $leaveType->id,
+        'from_date' => now()->toDateString(),
+        'to_date' => now()->toDateString(),
+        'total_days' => 1,
+        'reason' => 'Fever',
+        'status' => 'pending',
+    ]);
+
+    $leave5 = LeaveApplication::create([
+        'applicant_type' => 'student',
+        'applicant_id' => $stu5->id,
+        'user_id' => $stu5->user_id,
+        'leave_type_id' => $leaveType->id,
+        'from_date' => now()->toDateString(),
+        'to_date' => now()->toDateString(),
+        'total_days' => 1,
+        'reason' => 'Travel',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($teacher, 'tenant')
+        ->get("http://{$domain}/leave")
+        ->assertOk()
+        ->assertSee('Ananya Verma')
+        ->assertDontSee('Mohit Jain');
+
+    $this->actingAs($teacher, 'tenant')
+        ->post("http://{$domain}/leave/{$leave5->id}/approve")
+        ->assertForbidden();
+
+    $this->actingAs($teacher, 'tenant')
+        ->post("http://{$domain}/leave/{$leave4->id}/approve")
+        ->assertRedirect();
+
+    expect($leave4->fresh()->status)->toBe('approved');
 });

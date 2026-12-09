@@ -28,7 +28,7 @@ class AttendanceReportController extends Controller
 
         $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
-        $classes = $scope->accessibleClasses($user, $activeYear?->id);
+        $classes = $scope->accessibleClasses($user, $activeYear?->id, classTeacherOnly: true);
 
         $month = (int) ($request->month ?? now()->month);
         $year = (int) ($request->year ?? now()->year);
@@ -36,12 +36,12 @@ class AttendanceReportController extends Controller
         $sectionId = $scope->resolveSectionIdForClass($classId, $request->section_id);
         $threshold = (int) ($request->threshold ?? 75); // defaulter threshold %
 
-        if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+        if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, classTeacherOnly: true, academicYearId: $activeYear?->id)) {
             abort(403, 'You can only view attendance reports for your assigned classes.');
         }
 
         $sections = $classId
-            ? $scope->accessibleSections($user, $classId, $activeYear?->id)
+            ? $scope->accessibleSections($user, $classId, $activeYear?->id, classTeacherOnly: true)
             : collect();
 
         $reportData = collect();
@@ -49,7 +49,7 @@ class AttendanceReportController extends Controller
         $workingDays = 0;
 
         if ($classId) {
-            $allowedSections = $scope->allowedSectionIdsForClass($user, (int) $classId, $activeYear?->id);
+            $allowedSections = $scope->allowedSectionIdsForClass($user, (int) $classId, $activeYear?->id, classTeacherOnly: true);
 
             $attendanceQuery = StudentAttendance::where('class_id', $classId)
                 ->whereMonth('date', $month)
@@ -141,12 +141,15 @@ class AttendanceReportController extends Controller
         $classCompletion = null;
 
         if ($canViewStudentReports) {
-            $classes = $scope->accessibleClasses($user, $activeYear?->id);
+            $classes = $scope->accessibleClasses($user, $activeYear?->id, classTeacherOnly: true);
             $hasAllClasses = $scope->hasSchoolWideAcademicAccess($user);
+            $canMarkStudentAttendance = Helpers::hasModule('student_attendance')
+                && $user->hasPermission('can_mark_student_attendance');
             $classIds = $classes->pluck('id');
 
             $studentCountsByClass = collect();
             $recordsByClass = collect();
+            $allowedSectionsByClass = [];
 
             if ($classIds->isNotEmpty()) {
                 if ($hasAllClasses) {
@@ -161,9 +164,14 @@ class AttendanceReportController extends Controller
                         ->where('attendance_type', 'class_wise')
                         ->get()
                         ->groupBy('class_id');
+
+                    foreach ($classes as $class) {
+                        $allowedSectionsByClass[$class->id] = null;
+                    }
                 } else {
                     foreach ($classes as $class) {
-                        $allowedSections = $scope->allowedSectionIdsForClass($user, (int) $class->id, $activeYear?->id);
+                        $allowedSections = $scope->allowedSectionIdsForClass($user, (int) $class->id, $activeYear?->id, classTeacherOnly: true);
+                        $allowedSectionsByClass[$class->id] = $allowedSections;
 
                         $studentCountsByClass[$class->id] = StudentProfile::where('class_id', $class->id)
                             ->when($allowedSections !== null, fn ($q) => $q->whereIn('section_id', $allowedSections))
@@ -192,6 +200,13 @@ class AttendanceReportController extends Controller
                     ? (int) round((($present + $late + ($halfDay * 0.5)) / $total) * 100)
                     : 0;
 
+                $allowedSectionsForRow = $allowedSectionsByClass[$class->id] ?? null;
+                $markSectionId = ($allowedSectionsForRow !== null && count($allowedSectionsForRow) === 1)
+                    ? $allowedSectionsForRow[0]
+                    : null;
+                $canMarkRow = $canMarkStudentAttendance
+                    && $scope->canMarkStudentAttendance($user, (int) $class->id, $markSectionId, 'class_wise', null, $activeYear?->id);
+
                 $classSummaries->push([
                     'class' => $class,
                     'total' => $total,
@@ -202,6 +217,8 @@ class AttendanceReportController extends Controller
                     'leave' => $leave,
                     'marked' => $marked,
                     'rate' => $rate,
+                    'can_mark' => $canMarkRow,
+                    'mark_section_id' => $markSectionId,
                 ]);
             }
 
@@ -337,13 +354,13 @@ class AttendanceReportController extends Controller
         if (! $scope->hasSchoolWideAcademicAccess($user)) {
             if ($request->filled('class_id')) {
                 $requestedSection = $request->filled('section_id') ? (int) $request->section_id : null;
-                if (! $scope->canAccessClassSection($user, (int) $request->class_id, $requestedSection)) {
+                if (! $scope->canAccessClassSection($user, (int) $request->class_id, $requestedSection, classTeacherOnly: true)) {
                     abort(403, 'You can only export attendance reports for your assigned classes.');
                 }
             }
-            $teachingScope = $scope->academicTeachingScope($user);
-            $allowedFullClassIds = $teachingScope['full_class_ids'];
-            $allowedSectionIds = $teachingScope['section_ids'];
+            $classTeacherScope = $scope->classTeacherScope($user);
+            $allowedFullClassIds = $classTeacherScope['full_class_ids'];
+            $allowedSectionIds = $classTeacherScope['section_ids'];
         }
 
         $filename = 'attendance_report_'.($request->date ?? today()->toDateString()).'.xlsx';

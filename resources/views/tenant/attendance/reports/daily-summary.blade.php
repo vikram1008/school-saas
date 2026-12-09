@@ -290,8 +290,8 @@
                                 </div>
                             </td>
                             <td class="text-center att-no-print">
-                                @if(auth('tenant')->user()?->hasPermission('can_mark_student_attendance'))
-                                <a href="{{ route('tenant.attendance.students.index', ['class_id' => $summary['class']->id, 'date' => $date]) }}"
+                                @if(! empty($summary['can_mark']))
+                                <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $summary['class']->id, 'section_id' => $summary['mark_section_id'] ?? null, 'date' => $date])) }}"
                                    class="btn btn-sm {{ $isPending ? 'btn-primary' : 'btn-outline-primary' }}">
                                     <i class="icon-base ti {{ $summary['marked'] > 0 ? 'tabler-edit' : 'tabler-check' }} me-1"></i>
                                     {{ $summary['marked'] > 0 ? 'Edit' : 'Mark' }}

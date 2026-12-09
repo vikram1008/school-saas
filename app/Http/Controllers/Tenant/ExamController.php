@@ -9,8 +9,6 @@ use App\Models\AcademicYear;
 use App\Models\ClassSubject;
 use App\Models\Exam;
 use App\Models\ExamSubject;
-use App\Models\SchoolClass;
-use App\Models\Section;
 use App\Services\ActivityLogger;
 use App\Services\StaffAccessScope;
 use Illuminate\Http\Request;
@@ -111,27 +109,38 @@ class ExamController extends Controller
     // Manage subjects for an exam
     public function subjects(Request $request, Exam $exam)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_manage_exams');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_exams', 'can_manage_exams');
 
+        $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
-        $classes = SchoolClass::where('academic_year_id', $activeYear?->id)
-            ->orderBy('order')->get();
+        $classes = $scope->accessibleClasses($user, $activeYear?->id);
 
-        $classId = $request->class_id;
-        $sectionId = $request->section_id;
+        $classId = $request->filled('class_id') ? (int) $request->class_id : null;
+        $sectionId = $scope->resolveSectionIdForClass($classId, $request->section_id);
+
+        if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+            abort(403, 'You can only view exam subjects for your assigned classes.');
+        }
 
         $sections = $classId
-            ? Section::where('class_id', $classId)->orderBy('order')->get()
+            ? $scope->accessibleSections($user, $classId, $activeYear?->id)
             : collect();
 
-        $sectionId = ($sectionId && $sections->contains('id', (int) $sectionId))
-            ? (int) $sectionId
+        $allowedSections = ($classId && ! $sectionId)
+            ? $scope->allowedSectionIdsForClass($user, $classId, $activeYear?->id)
             : null;
 
         // Existing exam subjects
         $subjects = ($classId)
             ? ExamSubject::where('exam_id', $exam->id)
                 ->where('class_id', $classId)
+                ->when($sectionId, fn ($q) => $q->where(function ($sub) use ($sectionId) {
+                    $sub->where('section_id', $sectionId)->orWhereNull('section_id');
+                }))
+                ->when(! $sectionId && $allowedSections !== null, fn ($q) => $q->where(function ($sub) use ($allowedSections) {
+                    $sub->whereIn('section_id', $allowedSections)->orWhereNull('section_id');
+                }))
                 ->orderBy('sort_order')
                 ->get()
             : collect();
