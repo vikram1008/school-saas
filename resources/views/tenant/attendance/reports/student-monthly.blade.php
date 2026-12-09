@@ -35,11 +35,13 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.88);">Student-wise attendance percentages, present/absent counts, and defaulter tracking for {{ $months[$month] }} {{ $year }}.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap att-no-print">
+                    @if(auth('tenant')->user()?->hasPermission('can_mark_student_attendance'))
                     <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $classId, 'section_id' => $sectionId])) }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-calendar-check me-1"></i> Daily Attendance
                     </a>
+                    @endif
                     <a href="{{ route('tenant.attendance.reports.daily') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">

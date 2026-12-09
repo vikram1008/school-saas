@@ -546,7 +546,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 2. ATTENDANCE & LEAVE ── --}}
-            @if($staffShowStudentAtt || $staffShowStaffAtt || $staffShowAttReports || $staffShowLeave)
+            @if($staffShowStudentAtt || $staffShowStaffAtt || ($staffShowAttReports && Helper::hasModule('student_attendance', 'staff_attendance')) || $staffShowLeave)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Attendance &amp; Leave</span>
             </li>
@@ -1080,6 +1080,22 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 <i class="icon-base ti tabler-school fs-6 text-primary"></i>
                 <span class="text-heading fw-semibold">Student Portal / छात्र पोर्टल</span>
               </span>
+            </div>
+          @elseif(auth('tenant')->user()?->isStaff())
+            <div class="d-none d-md-flex align-items-center gap-2">
+              <span class="badge bg-label-primary rounded-pill px-3 py-2 fw-medium d-flex align-items-center gap-2">
+                <i class="icon-base ti tabler-chalkboard fs-6 text-primary"></i>
+                <span class="text-heading fw-semibold">Staff Portal / स्टाफ पोर्टल</span>
+              </span>
+              @if($__switchToParentProfile)
+                <form method="POST" action="{{ route('tenant.portal-switch.to-parent') }}" class="d-inline">
+                  @csrf
+                  <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                    <i class="icon-base ti tabler-heart-handshake"></i>
+                    <span>Switch to Parent Portal</span>
+                  </button>
+                </form>
+              @endif
             </div>
           @elseif($__switchToParentProfile)
             <div class="d-none d-md-flex align-items-center">

@@ -75,6 +75,7 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Student Attendance / छात्र उपस्थिति</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.88);">Mark and review daily class-wise or period-wise attendance for students.</p>
                 </div>
+                @if(auth('tenant')->user()?->hasPermission('can_view_attendance_reports'))
                 <div class="d-flex gap-2 flex-wrap flex-shrink-0">
                     <a href="{{ route('tenant.attendance.reports.daily', ['date' => $date]) }}"
                        class="btn fw-semibold px-3"
@@ -87,6 +88,7 @@
                         <i class="ti tabler-chart-bar me-1"></i> Monthly Report
                     </a>
                 </div>
+                @endif
             </div>
         </div>
     </div>

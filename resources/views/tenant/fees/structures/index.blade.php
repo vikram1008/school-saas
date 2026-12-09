@@ -54,11 +54,13 @@
                     title="No Active Academic Year"
                     description="Please set an active academic year first."
                 >
+                    @if(auth('tenant')->user()?->isSchoolAdmin())
                     <x-slot:action>
                         <x-button href="{{ route('tenant.academic-years.index') }}" variant="primary" icon="calendar" class="rounded-pill">
                             Manage Academic Years
                         </x-button>
                     </x-slot:action>
+                    @endif
                 </x-empty-state>
             </div>
         </div>

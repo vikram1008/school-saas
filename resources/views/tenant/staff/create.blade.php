@@ -884,6 +884,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (hiddenHi) hiddenHi.value = hi;
     };
 
+    const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
+    const subjectsUrlTemplate = '{{ route('tenant.classes.subjects.list', '__CLASS__', false) }}';
+
     window.loadSectionsForAssignment = async function(select, idx, restoreSection = null, restoreSubject = null) {
         const classId       = select.value;
         const sectionSelect = document.getElementById(`section-select-${idx}`);
@@ -894,7 +897,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!classId) return;
 
         try {
-            const sections = await (await fetch(`/classes/${classId}/sections`)).json();
+            const sections = await (await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)))).json();
             sections.forEach(s => {
                 const opt = new Option(s.name, s.id);
                 if (restoreSection && s.id == restoreSection) opt.selected = true;
@@ -904,7 +907,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (subjectSelect) {
             try {
-                const subjects = await (await fetch(`/api/classes/${classId}/subjects`)).json();
+                const subjects = await (await fetch(subjectsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)))).json();
                 subjects.forEach(s => {
                     const opt      = new Option(s.subject_name + (s.subject_name_hi ? ' · ' + s.subject_name_hi : ''), s.subject_name);
                     opt.dataset.hi = s.subject_name_hi || '';

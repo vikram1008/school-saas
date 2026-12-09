@@ -2,6 +2,7 @@
     use Illuminate\Support\Facades\Storage;
     use Illuminate\Support\Facades\Auth;
 
+    $canManageStudents = $canManageStudents ?? (bool) auth('tenant')->user()?->hasPermission('can_manage_students');
     $canCollectFees = $canCollectFees ?? false;
     $canViewFees = $canViewFees ?? false;
     $canMarkAttendance = $canMarkAttendance ?? false;
@@ -214,21 +215,17 @@
 
                     {{-- Quick Counter Badges (clickable tab shortcuts) --}}
                     <div class="row g-2 text-center py-2 px-1 mb-3 bg-light rounded-3">
-                        <div class="col-4 border-end">
-                            @if($canViewAttendance)
+                        @if($canViewAttendance)
+                            <div class="col border-end">
                                 <a href="#pane-attendance" class="text-decoration-none d-block" onclick="activateStudentTab('tab-attendance'); return false;" title="View Attendance Summary">
                                     <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
                                     <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
                                     <small class="text-primary d-block" style="font-size: 0.65rem;">days &rarr;</small>
                                 </a>
-                            @else
-                                <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
-                                <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
-                                <small class="text-muted d-block" style="font-size: 0.65rem;">days</small>
-                            @endif
-                        </div>
-                        <div class="col-4 border-end">
-                            @if($canViewFees)
+                            </div>
+                        @endif
+                        @if($canViewFees)
+                            <div class="col border-end">
                                 <a href="#pane-fees" class="text-decoration-none d-block" onclick="activateStudentTab('tab-fees'); return false;" title="View Fees & Receipts">
                                     <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
                                     <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
@@ -236,15 +233,9 @@
                                     </span>
                                     <small class="text-primary d-block" style="font-size: 0.65rem;">ledger &rarr;</small>
                                 </a>
-                            @else
-                                <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
-                                <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
-                                    ₹{{ number_format($feeBalance ?? 0) }}
-                                </span>
-                                <small class="text-muted d-block" style="font-size: 0.65rem;">balance</small>
-                            @endif
-                        </div>
-                        <div class="col-4">
+                            </div>
+                        @endif
+                        <div class="col">
                             <a href="#pane-documents" class="text-decoration-none d-block" onclick="activateStudentTab('tab-documents'); return false;" title="View Documents">
                                 <small class="text-muted d-block" style="font-size: 0.7rem;">DOCS</small>
                                 <span class="fw-bold text-primary fs-6">
@@ -342,6 +333,7 @@
                         </div>
                     </div>
 
+                    @if($canManageStudents)
                     {{-- Actions List --}}
                     <div class="border-top pt-3 mt-3 d-grid gap-2">
                         <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-outline-primary btn-sm">
@@ -351,9 +343,11 @@
                             <i class="ti tabler-refresh me-1"></i> Change Enrollment Status
                         </button>
                     </div>
+                    @endif
                 </div>
             </div>
 
+            @if($canManageStudents)
             {{-- Portal Login Info Modal --}}
             @include('tenant.partials.login-credentials-modal', [
                 'user' => $student->user,
@@ -363,10 +357,11 @@
                 'loginMobile' => null,
                 'defaultPasswordNote' => 'Admission number:',
                 'defaultPasswordValue' => $student->admission_number,
-                'canManage' => (bool) auth('tenant')->user()?->hasPermission('can_manage_students'),
+                'canManage' => true,
                 'resetRoute' => route('tenant.students.reset-password', $student),
                 'resetDefaultInput' => $student->admission_number,
             ])
+            @endif
 
             {{-- Module Quick Links Card --}}
             @if($canCollectFees || $canViewFees || $canMarkAttendance || $canViewAttendanceReports || $canViewResults || ($canViewTimetable && $student->class_id) || $canManageLibrary || $canManageTc || $canViewLeaves)
@@ -581,11 +576,13 @@
                             @endif
                         </button>
                     </li>
+                    @if($canManageStudents)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-credentials" data-bs-toggle="pill" data-bs-target="#pane-credentials" type="button" role="tab">
                             <i class="ti tabler-key me-1"></i> Login & Access
                         </button>
                     </li>
+                    @endif
                     @if($canViewFees)
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-fees" data-bs-toggle="pill" data-bs-target="#pane-fees" type="button" role="tab">
@@ -638,9 +635,11 @@
                                 </span>
                                 <h6 class="card-title mb-0 fw-semibold">Personal Information / व्यक्तिगत जानकारी</h6>
                             </div>
+                            @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
                                 <i class="ti tabler-edit me-1"></i> Edit
                             </a>
+                            @endif
                         </div>
                         <div class="card-body p-4">
                             <div class="row g-4">
@@ -739,9 +738,11 @@
                                 </span>
                                 <h6 class="card-title mb-0 fw-semibold">Family & Guardian Details / परिवार विवरण</h6>
                             </div>
+                            @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
                                 <i class="ti tabler-edit me-1"></i> Edit
                             </a>
+                            @endif
                         </div>
                         <div class="card-body p-4">
                             @if($student->familyDetail)
@@ -882,9 +883,11 @@
                                 </span>
                                 <h6 class="card-title mb-0 fw-semibold">Residential Address / निवास स्थान</h6>
                             </div>
+                            @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
                                 <i class="ti tabler-edit me-1"></i> Edit
                             </a>
+                            @endif
                         </div>
                         <div class="card-body p-4">
                             @if($student->address)
@@ -1192,6 +1195,7 @@
                     </div>
                 </div>
 
+                @if($canManageStudents)
                 {{-- 8. TAB: Login & Portal Credentials Details --}}
                 <div class="tab-pane fade" id="pane-credentials" role="tabpanel">
                     <div class="card border-0 shadow-xs mb-4">
@@ -1237,7 +1241,7 @@
                                     <div class="small">
                                         <strong>Student Portal URL:</strong>
                                         Students can log into their portal dashboard at
-                                        <code>{{ url('/student-portal/dashboard') }}</code>
+                                        <code>{{ route('tenant.student.dashboard') }}</code>
                                         using their registered username and password.
                                     </div>
                                 </div>
@@ -1269,6 +1273,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- 9. TAB: Fees & Receipts Overview --}}
                 @if($canViewFees)
@@ -1618,6 +1623,7 @@
     </div>
 </div>
 
+@if($canManageStudents)
 {{-- Change Status Modal --}}
 <div class="modal fade" id="changeStatusModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -1688,6 +1694,7 @@
         </div>
     </div>
 </div>
+@endif
 
 @push('scripts')
 <script>

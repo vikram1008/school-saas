@@ -80,7 +80,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-medium">Search Student</label>
-                    <input type="text" name="search" class="form-select form-select-sm"
+                    <input type="text" name="search" class="form-control form-control-sm"
                            placeholder="Name or Admission No..." value="{{ $search }}">
                 </div>
                 <div class="col-md-3 d-flex gap-2">

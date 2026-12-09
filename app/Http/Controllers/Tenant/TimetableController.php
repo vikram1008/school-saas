@@ -725,7 +725,8 @@ class TimetableController extends Controller
 
     public function teacherView(Request $request)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_timetable', 'can_manage_timetable');
 
         $activeYear = AcademicYear::active();
         $teachers = StaffProfile::where('staff_type', 'teaching')
@@ -734,6 +735,9 @@ class TimetableController extends Controller
             ->get();
 
         $teacherId = $request->teacher_id;
+        if (! $teacherId && $user->isStaff()) {
+            $teacherId = $teachers->firstWhere('user_id', $user->id)?->id;
+        }
         $grid = [];
         $periods = [];
         $days = TimetableSlot::dayLabels();

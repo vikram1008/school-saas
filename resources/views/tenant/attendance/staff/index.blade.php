@@ -147,6 +147,7 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Staff Attendance / स्टाफ उपस्थिति</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Mark and review daily attendance, check-in timings, and remarks for all staff members.</p>
                 </div>
+                @if(auth('tenant')->user()?->hasPermission('can_view_attendance_reports'))
                 <div class="d-flex gap-2 flex-wrap flex-shrink-0">
                     @if(Helper::hasModule('student_attendance'))
                     <a href="{{ route('tenant.attendance.reports.daily', ['date' => $date]) }}"
@@ -161,6 +162,7 @@
                         <i class="ti tabler-chart-bar me-1"></i> Monthly Report
                     </a>
                 </div>
+                @endif
             </div>
         </div>
     </div>

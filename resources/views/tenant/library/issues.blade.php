@@ -411,6 +411,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const bookResults   = document.getElementById('bookSearchResults');
     const selectedBookId      = document.getElementById('selectedBookId');
     const selectedBookDisplay = document.getElementById('selectedBookDisplay');
+    const searchBooksUrl      = '{{ route('tenant.library.search.books', [], false) }}';
+    const searchMembersUrl    = '{{ route('tenant.library.search.members', [], false) }}';
 
     bookInput.addEventListener('input', function () {
         clearTimeout(bookTimer);
@@ -418,7 +420,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (q.length < 2) { bookResults.style.display = 'none'; return; }
 
         bookTimer = setTimeout(async () => {
-            const res  = await fetch(`/library/search/books?q=${encodeURIComponent(q)}`);
+            const res  = await fetch(`${searchBooksUrl}?q=${encodeURIComponent(q)}`);
             const data = await res.json();
             bookResults.innerHTML = '';
 
@@ -462,7 +464,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (q.length < 2) { memberResults.style.display = 'none'; return; }
 
         memberTimer = setTimeout(async () => {
-            const res  = await fetch(`/library/search/members?q=${encodeURIComponent(q)}`);
+            const res  = await fetch(`${searchMembersUrl}?q=${encodeURIComponent(q)}`);
             const data = await res.json();
             memberResults.innerHTML = '';
 

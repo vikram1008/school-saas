@@ -272,7 +272,7 @@ class ExamController extends Controller
 
     public function exportMarks(Request $request, Exam $exam)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards');
+        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards');
 
         $filename = 'marks_'.str_replace(' ', '_', strtolower($exam->name)).'_'.now()->format('Ymd').'.xlsx';
 

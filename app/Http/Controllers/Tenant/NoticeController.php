@@ -24,11 +24,21 @@ class NoticeController extends Controller
             abort(403, "You don't have permission to view notices.");
         }
 
-        $notices = Notice::with('publishedBy')
+        $canPost = $user->hasPermission('can_post_notices');
+
+        $noticesQuery = Notice::with('publishedBy');
+        if (! $canPost) {
+            $noticesQuery->where('is_published', true)
+                ->whereIn('visible_to', ['all', 'staff'])
+                ->where(function ($query): void {
+                    $query->whereNull('expires_at')
+                        ->orWhereDate('expires_at', '>=', now()->toDateString());
+                });
+        }
+
+        $notices = $noticesQuery
             ->latest()
             ->paginate(15);
-
-        $canPost = $user->hasPermission('can_post_notices');
 
         return view('tenant.notices.index', compact('notices', 'canPost'));
     }

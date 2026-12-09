@@ -449,7 +449,7 @@
             <div class="card-header border-0 bg-transparent">
                 <h5 class="mb-0"><i class="icon-base ti tabler-history me-2 text-primary"></i>My Leave History</h5>
             </div>
-            @include('tenant.leave._leave_table', ['leaves' => $myLeaves, 'showApprover' => true])
+            @include('tenant.leave._leave_table', ['leaves' => $myLeaves, 'showApprover' => true, 'showCancelBtn' => true])
         </div>
     @endif
 

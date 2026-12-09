@@ -207,6 +207,8 @@ class LeaveController extends Controller
                 ->with(['class', 'section', 'academicYear'])
                 ->first();
             $activeYear = AcademicYear::active();
+        } elseif ($user->isStaff()) {
+            $leaveTypes = LeaveType::active()->forStaff()->get();
         }
 
         return view('tenant.leave.create', compact('leaveTypes', 'students', 'staffList', 'studentProfile', 'activeYear'));
@@ -268,6 +270,17 @@ class LeaveController extends Controller
 
         if (! $applicantId) {
             return back()->withErrors(['error' => 'Could not determine applicant profile. Please contact admin.']);
+        }
+
+        $leaveType = LeaveType::find($data['leave_type_id']);
+        $applicableForApplicant = $leaveType && $leaveType->is_active && (
+            ($applicantType === 'student' && $leaveType->applicable_to_students) ||
+            ($applicantType === 'staff' && $leaveType->applicable_to_staff)
+        );
+        if (! $applicableForApplicant) {
+            return back()
+                ->withInput()
+                ->withErrors(['leave_type_id' => 'Selected leave type is not available for this applicant.']);
         }
 
         $leave = LeaveApplication::create([

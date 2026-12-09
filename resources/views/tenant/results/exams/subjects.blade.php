@@ -17,7 +17,7 @@
                     </p>
                 </div>
             </div>
-            @if(auth('tenant')->user()?->hasAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards'))
+            @if(auth('tenant')->user()?->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards'))
             <div>
                 <a href="{{ route('tenant.results.exams.export-marks', $exam) }}" class="btn btn-outline-success">
                     <i class="icon-base ti tabler-file-spreadsheet me-1"></i>

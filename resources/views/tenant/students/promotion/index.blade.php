@@ -276,6 +276,7 @@ document.addEventListener('DOMContentLoaded', function() {
     updateCount();
 
     // Fetch sections when global target class changes
+    const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
     const globalTargetClass = document.getElementById('global_target_class');
     const globalTargetSection = document.getElementById('global_target_section');
 
@@ -286,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!classId) return;
 
             try {
-                const res = await fetch(`/classes/${classId}/sections`);
+                const res = await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)));
                 if (res.ok) {
                     const sections = await res.json();
                     sections.forEach(sec => {

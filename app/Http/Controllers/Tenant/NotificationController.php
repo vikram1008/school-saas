@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Helpers\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\FeeCollection;
+use App\Models\LeaveApplication;
 use App\Models\ParentProfile;
+use App\Models\Section;
+use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -67,6 +71,10 @@ class NotificationController extends Controller
             return $this->resolveNoticeUrl($user, $data, $storedUrl);
         }
 
+        if (str_starts_with((string) $type, 'leave_') || ($storedUrl !== null && preg_match('#/leave/(\d+)#', $storedUrl) === 1)) {
+            return $this->resolveLeaveUrl($user, $storedUrl);
+        }
+
         return $storedUrl ?: route('tenant.notifications.index');
     }
 
@@ -108,7 +116,13 @@ class NotificationController extends Controller
                 : route('tenant.student.fees');
         }
 
-        return $storedUrl ?: ($collectionId ? route('tenant.fees.receipt', $collectionId) : route('tenant.notifications.index'));
+        if (Helpers::hasModule('fees') && $user->hasAnyPermission('can_view_fee_reports', 'can_collect_fees')) {
+            return $collectionId
+                ? route('tenant.fees.receipt', $collectionId)
+                : route('tenant.fees.collections.index');
+        }
+
+        return route('tenant.notifications.index');
     }
 
     /**
@@ -116,18 +130,60 @@ class NotificationController extends Controller
      */
     protected function resolveNoticeUrl(TenantUser $user, array $data, ?string $storedUrl): string
     {
-        if ($user->isParent()) {
-            $anchor = ! empty($data['notice_id']) ? '#notice-'.$data['notice_id'] : '';
+        $anchor = ! empty($data['notice_id']) ? '#notice-'.$data['notice_id'] : '';
 
+        if ($user->isParent()) {
             return route('tenant.parent-portal.notices').$anchor;
         }
 
         if ($user->isStudent()) {
-            $anchor = ! empty($data['notice_id']) ? '#notice-'.$data['notice_id'] : '';
-
             return route('tenant.student.notices').$anchor;
         }
 
-        return $storedUrl ?: route('tenant.notices.index');
+        if (Helpers::hasModule('notices') && $user->hasAnyPermission('can_view_notices', 'can_post_notices')) {
+            return route('tenant.notices.index').$anchor;
+        }
+
+        return route('tenant.notifications.index');
+    }
+
+    protected function resolveLeaveUrl(TenantUser $user, ?string $storedUrl): string
+    {
+        if (! Helpers::hasModule('leave')) {
+            return route('tenant.notifications.index');
+        }
+
+        $leaveId = null;
+        if ($storedUrl && preg_match('#/leave/(\d+)#', $storedUrl, $matches) === 1) {
+            $leaveId = (int) $matches[1];
+        }
+
+        $leave = $leaveId ? LeaveApplication::find($leaveId) : null;
+        if (! $leave) {
+            return route('tenant.leave.index');
+        }
+
+        if ($user->isSchoolAdmin() || $leave->user_id === $user->id) {
+            return route('tenant.leave.show', $leave->id);
+        }
+
+        if ($user->isStaff() && $user->hasPermission('can_approve_student_leave') && $leave->applicant_type === 'student') {
+            $sectionIds = Section::where('class_teacher_id', $user->id)->pluck('id');
+            if ($sectionIds->isNotEmpty() && StudentProfile::whereIn('section_id', $sectionIds)->where('id', $leave->applicant_id)->exists()) {
+                return route('tenant.leave.show', $leave->id);
+            }
+        }
+
+        if ($user->isParent() && $leave->applicant_type === 'student') {
+            $ownsStudent = ParentProfile::where('user_id', $user->id)
+                ->whereHas('students', fn ($q) => $q->where('student_profiles.id', $leave->applicant_id))
+                ->exists();
+
+            if ($ownsStudent) {
+                return route('tenant.leave.show', $leave->id);
+            }
+        }
+
+        return route('tenant.leave.index');
     }
 }

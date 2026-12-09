@@ -359,11 +359,13 @@
                                     color="secondary"
                                     title="No students found. / कोई छात्र नहीं मिला।"
                                 >
+                                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                                     <x-slot:action>
                                         <x-button href="{{ route('tenant.students.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
                                             Add First Student
                                         </x-button>
                                     </x-slot:action>
+                                    @endif
                                 </x-empty-state>
                             </td>
                         </tr>
@@ -489,13 +491,15 @@
 
 @push('scripts')
 <script>
+    const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
+
     // ─── Section loader ────────────────────────────────────────────────────
     async function loadSectionsFilter(classId) {
         const select = document.getElementById('sectionFilter');
         const current = '{{ request('section_id') }}';
         select.innerHTML = '<option value="">All Sections</option>';
         if (!classId) return;
-        const res = await fetch(`/classes/${classId}/sections`);
+        const res = await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)));
         const sections = await res.json();
         sections.forEach(s => {
             const opt = document.createElement('option');

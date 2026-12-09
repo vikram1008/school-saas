@@ -342,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             debounceTimer = setTimeout(() => {
-                fetch(`{{ route('tenant.fees.overrides.search-students') }}?q=${encodeURIComponent(query)}`)
+                fetch(`{{ route('tenant.students.tc.search-students') }}?q=${encodeURIComponent(query)}`)
                     .then(res => res.json())
                     .then(data => {
                         searchResults.innerHTML = '';

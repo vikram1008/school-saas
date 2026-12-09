@@ -920,12 +920,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
+    const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
+
     window.loadSections = async function(classId) {
         const select = document.getElementById('sectionSelect');
         select.innerHTML = '<option value="">— Select Section —</option>';
         if (!classId) return;
         try {
-            const sections = await (await fetch(`/classes/${classId}/sections`)).json();
+            const sections = await (await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)))).json();
             const oldSection = '{{ old('section_id') }}';
             sections.forEach(s => {
                 const opt = new Option(s.name, s.id);

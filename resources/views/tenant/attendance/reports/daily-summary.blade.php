@@ -173,11 +173,13 @@
                         {{ $staffSummary['present'] }} Present · {{ $staffSummary['absent'] }} Absent · {{ $staffSummary['late'] }} Late · {{ $staffSummary['leave'] }} Leave · Rate: <strong>{{ $staffSummary['rate'] }}%</strong>
                     </p>
                 </div>
+                @if(auth('tenant')->user()?->hasPermission('can_mark_staff_attendance'))
                 <a href="{{ route('tenant.attendance.staff.index', ['date' => $date]) }}"
                    class="btn btn-sm btn-outline-primary rounded-pill px-3 att-no-print">
                     <i class="ti tabler-edit me-1"></i>
                     {{ $staffSummary['marked'] > 0 ? 'Review / Edit Staff' : 'Mark Staff Attendance' }}
                 </a>
+                @endif
             </div>
         </div>
     @endif
@@ -280,11 +282,15 @@
                                 </div>
                             </td>
                             <td class="text-center att-no-print">
+                                @if(auth('tenant')->user()?->hasPermission('can_mark_student_attendance'))
                                 <a href="{{ route('tenant.attendance.students.index', ['class_id' => $summary['class']->id, 'date' => $date]) }}"
                                    class="btn btn-sm {{ $isPending ? 'btn-primary' : 'btn-outline-primary' }}">
                                     <i class="icon-base ti {{ $summary['marked'] > 0 ? 'tabler-edit' : 'tabler-check' }} me-1"></i>
                                     {{ $summary['marked'] > 0 ? 'Edit' : 'Mark' }}
                                 </a>
+                                @else
+                                    <span class="text-muted small">—</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

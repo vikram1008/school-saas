@@ -135,7 +135,7 @@ Route::prefix('/school/{tenant}')->middleware([
                 return app(DashboardController::class)->index();
             }
 
-            return redirect()->route('path.tenant.dashboard', ['tenant' => tenant('id')]);
+            abort(403, 'Unauthorized role.');
         })->name('tenant.dashboard');
 
         // Staff Dashboard
@@ -223,6 +223,8 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('tenant.students.tc.index');
                 Route::get('/students/tc/create', [TransferCertificateController::class, 'create'])
                     ->name('tenant.students.tc.create');
+                Route::get('/students/tc/search-students', [TransferCertificateController::class, 'searchStudents'])
+                    ->name('tenant.students.tc.search-students');
                 Route::post('/students/tc', [TransferCertificateController::class, 'store'])
                     ->name('tenant.students.tc.store');
                 Route::get('/students/tc/{tc}', [TransferCertificateController::class, 'show'])

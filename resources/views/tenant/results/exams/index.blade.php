@@ -109,7 +109,7 @@
                                     Report Cards
                                 </a>
                                 @endif
-                                @if($examUser?->hasAnyPermission('can_view_exams', 'can_enter_marks', 'can_view_report_cards'))
+                                @if($examUser?->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards'))
                                 <a href="{{ route('tenant.results.exams.export-marks', $exam) }}"
                                    class="btn btn-outline-secondary btn-sm">
                                     <i class="icon-base ti tabler-file-spreadsheet me-1"></i>

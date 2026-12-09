@@ -31,11 +31,13 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.88);">Monthly attendance summary, present days, leaves, and absence counts for {{ $months[$month] }} {{ $year }}.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap att-no-print">
+                    @if(auth('tenant')->user()?->hasPermission('can_mark_staff_attendance'))
                     <a href="{{ route('tenant.attendance.staff.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-calendar-user me-1"></i> Daily Staff Attendance
                     </a>
+                    @endif
                     @if($reportData->count() > 0)
                         <button type="button"
                                 onclick="attExportTableCsv('#staffMonthlyTable', 'staff_attendance_{{ $year }}_{{ str_pad((string)$month, 2, '0', STR_PAD_LEFT) }}.csv')"

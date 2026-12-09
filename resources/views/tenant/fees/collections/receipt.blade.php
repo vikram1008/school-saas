@@ -352,6 +352,7 @@
         </div>
     @else
         <div class="print-toolbar-group">
+            @if(auth('tenant')->user()?->hasPermission('can_collect_fees'))
             <a href="{{ route('tenant.fees.collections.create', ['student_id' => $feeCollection->student_profile_id]) }}"
                class="print-btn print-btn-outline-brand">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -360,6 +361,7 @@
                 </svg>
                 <span>Collect More</span>
             </a>
+            @endif
             <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $feeCollection->student_profile_id]) }}"
                class="print-btn print-btn-outline">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

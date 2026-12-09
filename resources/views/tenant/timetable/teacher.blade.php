@@ -19,11 +19,13 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Teacher Timetable / शिक्षक समय-सारणी</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">View workload distribution, teaching periods, and free slots for any teacher.</p>
                 </div>
+                @if(auth('tenant')->user()?->hasPermission('can_manage_timetable'))
                 <a href="{{ route('tenant.timetable.index') }}"
                    class="btn fw-semibold px-3"
                    style="background: #fff; color: #4f46e5; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
                     <i class="icon-base ti tabler-calendar-time me-1"></i> Class Timetable
                 </a>
+                @endif
             </div>
         </div>
     </div>

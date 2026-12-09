@@ -337,11 +337,14 @@ function fillSubjectFromSelect(select) {
 }
 
 
+const teacherFreeSlotsUrl = '{{ route('tenant.timetable.teacher-free-slots', [], false) }}';
+const deleteEntryUrlTemplate = '{{ route('tenant.timetable.entries.delete', '__ENTRY__', false) }}';
+
 async function checkTeacherConflict(teacherId) {
     document.getElementById('teacherFreeInfo').textContent = '';
     if (!teacherId) return;
 
-    const res  = await fetch(`/timetable/teacher-free-slots?teacher_id=${teacherId}`);
+    const res  = await fetch(`${teacherFreeSlotsUrl}?teacher_id=${encodeURIComponent(teacherId)}`);
     const data = await res.json();
     busySlots  = data.busy || [];
 
@@ -419,7 +422,7 @@ async function saveEntry() {
 async function deleteEntry() {
     if (!currentEntryId || !confirm('Remove this entry?')) return;
 
-    const res  = await fetch(`/timetable/entries/${currentEntryId}`, {
+    const res  = await fetch(deleteEntryUrlTemplate.replace('__ENTRY__', encodeURIComponent(currentEntryId)), {
         method: 'DELETE',
         headers: {
             'X-CSRF-TOKEN': '{{ csrf_token() }}',

@@ -382,7 +382,7 @@ class StaffController extends Controller
             }
 
             // Update user name
-            $staff->user->update([
+            $staff->user?->update([
                 'name' => $request->first_name.' '.$request->last_name,
             ]);
 
@@ -408,7 +408,7 @@ class StaffController extends Controller
     {
         $this->requireAdmin();
 
-        $staff->user->update(['is_active' => false]);
+        $staff->user?->update(['is_active' => false]);
         $staff->update(['status' => 'inactive']);
 
         return redirect()

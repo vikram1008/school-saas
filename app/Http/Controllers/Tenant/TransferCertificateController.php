@@ -11,6 +11,7 @@ use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Models\TransferCertificate;
 use App\Services\ActivityLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -231,5 +232,40 @@ class TransferCertificateController extends Controller
         return redirect()
             ->route('tenant.students.tc.show', $tc)
             ->with('success', "Transfer Certificate {$tc->tc_number} has been cancelled.");
+    }
+
+    /**
+     * Search active students for Transfer Certificate issuance.
+     */
+    public function searchStudents(Request $request): JsonResponse
+    {
+        $this->tenantUser()->authorizePermission('can_manage_transfer_certificates');
+
+        $query = trim((string) $request->get('q', ''));
+        if (strlen($query) < 2) {
+            return response()->json([]);
+        }
+
+        $students = StudentProfile::where('status', 'active')
+            ->where(function ($builder) use ($query): void {
+                $builder->where('first_name', 'like', "%{$query}%")
+                    ->orWhere('last_name', 'like', "%{$query}%")
+                    ->orWhere('admission_number', 'like', "%{$query}%");
+            })
+            ->with(['class', 'section'])
+            ->limit(20)
+            ->get()
+            ->map(function (StudentProfile $student): array {
+                $classInfo = $student->class
+                    ? " ({$student->class->name}".($student->section ? "-{$student->section->name}" : '').')'
+                    : '';
+
+                return [
+                    'id' => $student->id,
+                    'text' => "{$student->first_name} {$student->last_name} [{$student->admission_number}]{$classInfo}",
+                ];
+            });
+
+        return response()->json($students);
     }
 }

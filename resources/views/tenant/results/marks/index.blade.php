@@ -20,16 +20,20 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Input student marks subject-wise with real-time grade calculations.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
+                    @if(auth('tenant')->user()?->hasAnyPermission('can_view_exams', 'can_manage_exams'))
                     <a href="{{ route('tenant.results.exams.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-list-details me-1"></i> All Exams
                     </a>
+                    @endif
+                    @if(auth('tenant')->user()?->hasPermission('can_view_report_cards'))
                     <a href="{{ route('tenant.results.report-cards.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: #fff; color: #6366f1; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
                         <i class="ti tabler-report me-1"></i> Report Cards
                     </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -53,10 +57,14 @@
         <div class="alert alert-warning mb-4">
             <i class="icon-base ti tabler-alert-triangle me-1"></i>
             No subjects defined for this exam + class yet.
-            <a href="{{ route('tenant.results.exams.subjects', ['exam' => $examId, 'class_id' => $classId]) }}"
-            class="alert-link">
-                Import class subjects into this exam →
-            </a>
+            @if(auth('tenant')->user()?->hasPermission('can_manage_exams'))
+                <a href="{{ route('tenant.results.exams.subjects', ['exam' => $examId, 'class_id' => $classId]) }}"
+                class="alert-link">
+                    Import class subjects into this exam →
+                </a>
+            @else
+                <span>Please ask your school admin or exam coordinator to assign exam subjects for this class.</span>
+            @endif
         </div>
     @endif
 
@@ -249,11 +257,13 @@
                     title="No Students Enrolled / कोई छात्र नहीं मिला"
                     description="There are currently no active students found in this class or section. You can admit new students or adjust section filters."
                 >
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                     <x-slot:action>
                         <x-button href="{{ route('tenant.students.create') }}" variant="primary" size="sm" icon="user-plus" class="rounded-pill">
                             Admit New Student
                         </x-button>
                     </x-slot:action>
+                    @endif
                 </x-empty-state>
             </div>
         </div>

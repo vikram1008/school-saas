@@ -20,16 +20,20 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Class-wise results, marks distribution, and individual printable report cards.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
+                    @if(auth('tenant')->user()?->hasPermission('can_enter_marks'))
                     <a href="{{ route('tenant.results.marks.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-pencil me-1"></i> Enter Marks
                     </a>
+                    @endif
+                    @if(auth('tenant')->user()?->hasAnyPermission('can_view_exams', 'can_manage_exams'))
                     <a href="{{ route('tenant.results.exams.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: #fff; color: #7c3aed; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
                         <i class="ti tabler-calendar-event me-1"></i> Exams
                     </a>
+                    @endif
                 </div>
             </div>
         </div>

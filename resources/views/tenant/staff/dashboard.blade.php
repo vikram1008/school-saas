@@ -44,10 +44,12 @@
           <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Academic Year</div>
           <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ $activeAcademicYear?->name ?? '—' }}</div>
         </div>
-        <div style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:.75rem;padding:.6rem 1rem;text-align:center;min-width:80px;">
-          <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Students</div>
-          <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ number_format($totalStudents) }}</div>
-        </div>
+        @if($totalStudents !== null)
+          <a href="{{ route('tenant.students.index') }}" class="text-decoration-none" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:.75rem;padding:.6rem 1rem;text-align:center;min-width:80px;display:block;">
+            <div style="color:rgba(255,255,255,.75);font-size:.7rem;margin-bottom:.2rem;">Students</div>
+            <div style="color:#fff;font-weight:700;font-size:.9rem;">{{ number_format($totalStudents) }}</div>
+          </a>
+        @endif
       </div>
     </div>
   </div>
@@ -94,7 +96,7 @@
       </div>
     </div>
   </div>
-  @if(Helper::hasModule('student_attendance'))
+  @if(Helper::hasModule('student_attendance') && $user->hasAnyPermission('can_mark_student_attendance', 'can_view_attendance_reports'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -109,7 +111,7 @@
     </div>
   </div>
   @endif
-  @if(Helper::hasModule('exams_results'))
+  @if(Helper::hasModule('exams_results') && $user->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -126,7 +128,7 @@
   @endif
   @endif
 
-  @if($user->isAccountant() && $accountantStats && Helper::hasModule('fees'))
+  @if($accountantStats && Helper::hasModule('fees'))
   <div class="col-sm-6 col-xl-3">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
@@ -188,14 +190,28 @@
           $actions = [];
           if($user->hasPermission('can_mark_student_attendance'))
             $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-user-check','color'=>'primary'];
+          if($user->hasPermission('can_mark_staff_attendance'))
+            $actions[] = ['route'=>'tenant.attendance.staff.index','label'=>'Staff Attendance','sub'=>'Mark daily staff attendance','icon'=>'tabler-id-badge','color'=>'primary'];
+          if($user->hasPermission('can_view_attendance_reports')) {
+            if(Helper::hasModule('student_attendance'))
+              $actions[] = ['route'=>'tenant.attendance.reports.daily','label'=>'Attendance Reports','sub'=>'Daily & monthly analytics','icon'=>'tabler-chart-bar','color'=>'info'];
+            elseif(Helper::hasModule('staff_attendance'))
+              $actions[] = ['route'=>'tenant.attendance.reports.staff.monthly','label'=>'Staff Attendance Report','sub'=>'Monthly staff analytics','icon'=>'tabler-chart-bar','color'=>'info'];
+          }
           if($user->hasPermission('can_enter_marks'))
             $actions[] = ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'];
+          if($user->hasPermission('can_view_report_cards'))
+            $actions[] = ['route'=>'tenant.results.report-cards.index','label'=>'Report Cards','sub'=>'View & print class results','icon'=>'tabler-certificate','color'=>'info'];
           if($user->hasPermission('can_collect_fees'))
             $actions[] = ['route'=>'tenant.fees.collections.create','label'=>'Collect Fee','sub'=>'Record a fee payment','icon'=>'tabler-cash','color'=>'warning'];
-          if($user->hasAnyPermission('can_view_timetable', 'can_manage_timetable'))
-            $actions[] = ['route'=>$user->hasPermission('can_manage_timetable') ? 'tenant.timetable.index' : 'tenant.timetable.teacher','label'=>'Timetable','sub'=>$user->hasPermission('can_manage_timetable') ? 'Manage school schedule' : 'View today\'s schedule','icon'=>'tabler-calendar-time','color'=>'info'];
+          if($user->hasPermission('can_manage_timetable'))
+            $actions[] = ['route'=>'tenant.timetable.index','label'=>'Manage Timetable','sub'=>'Manage school schedule','icon'=>'tabler-calendar-time','color'=>'info'];
+          if($user->hasPermission('can_view_timetable'))
+            $actions[] = ['route'=>'tenant.timetable.teacher','label'=>'My Timetable','sub'=>'View teaching schedule','icon'=>'tabler-calendar','color'=>'info'];
           if($user->hasAnyPermission('can_post_notices', 'can_view_notices'))
-            $actions[] = ['route'=>'tenant.notices.index','label'=>'Notices','sub'=>'View school notices','icon'=>'tabler-speakerphone','color'=>'secondary'];
+            $actions[] = ['route'=>'tenant.notices.index','label'=>'Notices','sub'=>$user->hasPermission('can_post_notices') ? 'Post & manage notices' : 'View school notices','icon'=>'tabler-speakerphone','color'=>'secondary'];
+          if(Helper::hasModule('leave'))
+            $actions[] = ['route'=>'tenant.leave.index','label'=>$user->hasPermission('can_approve_student_leave') ? 'Leave Management' : 'My Leave','sub'=>'Apply or track leave','icon'=>'tabler-calendar-off','color'=>'warning'];
           if($user->hasPermission('can_view_fee_reports'))
             $actions[] = ['route'=>'tenant.fees.collections.index','label'=>'Fee Collections','sub'=>'View all collections','icon'=>'tabler-report-money','color'=>'info'];
           if($user->hasPermission('can_manage_fee_setup'))
@@ -242,19 +258,32 @@
     </div>
   </div>
 
+  @php
+    $showTeacherSchedule = $user->isTeacher() && $teacherStats && Helper::hasModule('timetable') && $user->hasAnyPermission('can_view_timetable', 'can_manage_timetable');
+    $showTeacherExams = $user->isTeacher() && $teacherStats && Helper::hasModule('exams_results') && $user->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards');
+    $showFeeCollectionsCard = (bool) ($accountantStats && Helper::hasModule('fees'));
+    $noticeColClass = $showFeeCollectionsCard
+      ? 'col-lg-4'
+      : (($showTeacherSchedule && $showTeacherExams) ? 'col-lg-4' : (($showTeacherSchedule || $showTeacherExams) ? 'col-lg-4' : 'col-lg-8'));
+  @endphp
+
   {{-- Teacher: Today's Timetable --}}
-  @if($user->isTeacher() && $teacherStats)
-  @if(Helper::hasModule('timetable'))
+  @if($showTeacherSchedule)
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
-      <div class="card-header py-3 d-flex align-items-center gap-2">
-        <span class="avatar-initial rounded bg-label-primary" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
-          <i class="ti tabler-calendar-time text-primary" style="font-size:1rem;"></i>
-        </span>
-        <div>
-          <h5 class="mb-0 fw-bold">Today's Schedule</h5>
-          <p class="text-muted small mb-0">{{ now()->format('l') }}</p>
+      <div class="card-header py-3 d-flex justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="avatar-initial rounded bg-label-primary" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
+            <i class="ti tabler-calendar-time text-primary" style="font-size:1rem;"></i>
+          </span>
+          <div>
+            <h5 class="mb-0 fw-bold">Today's Schedule</h5>
+            <p class="text-muted small mb-0">{{ now()->format('l') }}</p>
+          </div>
         </div>
+        @if($user->hasPermission('can_view_timetable'))
+          <a href="{{ route('tenant.timetable.teacher') }}" class="btn btn-sm btn-outline-primary rounded-pill">Full View</a>
+        @endif
       </div>
       <div class="card-body">
         @forelse($teacherStats['todayTimetable'] as $slot)
@@ -282,7 +311,7 @@
   @endif
 
   {{-- Teacher: Upcoming Exams --}}
-  @if(Helper::hasModule('exams_results'))
+  @if($showTeacherExams)
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex align-items-center gap-2">
@@ -318,13 +347,12 @@
     </div>
   </div>
   @endif
-  @endif
 
-  {{-- Accountant: Recent Collections --}}
-  @if($user->isAccountant() && $accountantStats && Helper::hasModule('fees'))
+  {{-- Fee / Accountant: Recent Collections --}}
+  @if($showFeeCollectionsCard)
   <div class="col-lg-8">
     <div class="card h-100" style="border-radius:1rem;border:none;">
-      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <div class="d-flex align-items-center gap-2">
           <span class="avatar-initial rounded bg-label-success" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
             <i class="ti tabler-cash text-success" style="font-size:1rem;"></i>
@@ -334,11 +362,14 @@
             <p class="text-muted small mb-0">Last 10 transactions</p>
           </div>
         </div>
-        @if($permissions->can_collect_fees)
-          <a href="{{ route('tenant.fees.collections.create') }}" class="btn btn-sm btn-primary rounded-pill">
-            <i class="ti tabler-plus me-1"></i>Collect Fee
-          </a>
-        @endif
+        <div class="d-flex gap-2">
+          <a href="{{ route('tenant.fees.collections.index') }}" class="btn btn-sm btn-outline-success rounded-pill">View All</a>
+          @if($user->hasPermission('can_collect_fees'))
+            <a href="{{ route('tenant.fees.collections.create') }}" class="btn btn-sm btn-primary rounded-pill">
+              <i class="ti tabler-plus me-1"></i>Collect Fee
+            </a>
+          @endif
+        </div>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -355,7 +386,9 @@
               @forelse($accountantStats['recentCollections'] as $col)
                 <tr>
                   <td class="ps-3">
-                    <span class="fw-semibold" style="font-size:.875rem;">{{ $col->student_name }}</span>
+                    <a href="{{ route('tenant.fees.receipt', $col->id) }}" target="_blank" class="fw-semibold text-body text-decoration-none" style="font-size:.875rem;">
+                      {{ $col->student_name }}
+                    </a>
                   </td>
                   <td><span class="fw-bold text-success">{{ Helper::formatCurrency($col->total_amount) }}</span></td>
                   <td><span class="badge bg-label-primary">{{ ucfirst($col->payment_mode ?? '—') }}</span></td>
@@ -382,8 +415,8 @@
   @endif
 
   {{-- Recent Notices --}}
-  @if(Helper::hasModule('notices'))
-  <div class="{{ ($user->isTeacher() || $user->isLibrarian()) ? 'col-lg-4' : ($user->isAccountant() ? 'col-lg-4' : 'col-lg-8') }}">
+  @if(Helper::hasModule('notices') && $user->hasAnyPermission('can_view_notices', 'can_post_notices'))
+  <div class="{{ $noticeColClass }}">
     <div class="card h-100" style="border-radius:1rem;border:none;">
       <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
@@ -392,25 +425,23 @@
           </span>
           <h5 class="mb-0 fw-bold">Notices</h5>
         </div>
-        @if($permissions->can_view_notices)
-          <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-info rounded-pill">View All</a>
-        @endif
+        <a href="{{ route('tenant.notices.index') }}" class="btn btn-sm btn-outline-info rounded-pill">View All</a>
       </div>
       <div class="card-body">
         @forelse($recentNotices as $notice)
           @php $ac = match($notice->visible_to) { 'all'=>'primary','staff'=>'success','students'=>'warning', default=>'secondary' }; @endphp
-          <div class="d-flex align-items-start gap-3 {{ !$loop->last ? 'mb-3 pb-3 border-bottom' : '' }}">
+          <a href="{{ route('tenant.notices.index') }}#notice-{{ $notice->id }}" class="d-flex align-items-start gap-3 text-decoration-none {{ !$loop->last ? 'mb-3 pb-3 border-bottom' : '' }}">
             <span class="avatar-initial rounded bg-label-{{ $ac }}" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:.9rem;flex-shrink:0;">
               <i class="ti tabler-bell text-{{ $ac }}"></i>
             </span>
             <div class="flex-grow-1">
-              <div class="fw-semibold" style="font-size:.875rem;">{{ $notice->title }}</div>
+              <div class="fw-semibold text-body" style="font-size:.875rem;">{{ $notice->title }}</div>
               <div class="d-flex gap-2 mt-1">
                 <span class="badge bg-label-{{ $ac }}">{{ ucfirst($notice->visible_to) }}</span>
                 <span class="text-muted small">{{ $notice->published_at ? \Carbon\Carbon::parse($notice->published_at)->diffForHumans() : '—' }}</span>
               </div>
             </div>
-          </div>
+          </a>
         @empty
           <x-empty-state
             icon="bell-off"

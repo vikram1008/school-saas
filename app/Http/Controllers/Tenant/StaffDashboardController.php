@@ -68,7 +68,7 @@ class StaffDashboardController extends Controller
                     ->count();
 
                 // Today's attendance marked for teacher's classes
-                if (! $school || $school->hasModule('student_attendance')) {
+                if ((! $school || $school->hasModule('student_attendance')) && $user->hasAnyPermission('can_mark_student_attendance', 'can_view_attendance_reports')) {
                     $todayAttendanceMarked = DB::connection('tenant')
                         ->table('student_attendance')
                         ->where('date', now()->toDateString())
@@ -77,7 +77,7 @@ class StaffDashboardController extends Controller
                 }
 
                 // Upcoming exams in the next 7 days (using exams.start_date)
-                if (! $school || $school->hasModule('exams_results')) {
+                if ((! $school || $school->hasModule('exams_results')) && $user->hasAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards')) {
                     $upcomingExams = DB::connection('tenant')
                         ->table('exam_subjects')
                         ->join('exams', 'exam_subjects.exam_id', '=', 'exams.id')
@@ -92,7 +92,7 @@ class StaffDashboardController extends Controller
                 }
 
                 // My timetable for today (day_of_week: 1=Mon…6=Sat)
-                if (! $school || $school->hasModule('timetable')) {
+                if ((! $school || $school->hasModule('timetable')) && $user->hasAnyPermission('can_view_timetable', 'can_manage_timetable')) {
                     $todayDayOfWeek = now()->dayOfWeekIso;
                     $todayTimetable = DB::connection('tenant')
                         ->table('timetable_entries')
@@ -126,9 +126,9 @@ class StaffDashboardController extends Controller
             );
         }
 
-        // ── Accountant-specific stats ───────────────────────────────
+        // ── Fee / Accountant stats ──────────────────────────────────
         $accountantStats = null;
-        if ($user->isAccountant() && (! $school || $school->hasModule('fees'))) {
+        if ($user->hasAnyPermission('can_view_fee_reports', 'can_collect_fees') && (! $school || $school->hasModule('fees'))) {
             $todayFeeCollection = DB::connection('tenant')
                 ->table('fee_collections')
                 ->where('collection_date', now()->toDateString())
@@ -178,7 +178,7 @@ class StaffDashboardController extends Controller
         }
 
         // ── Common stats ────────────────────────────────────────────
-        $recentNotices = (! $school || $school->hasModule('notices'))
+        $recentNotices = $user->hasAnyPermission('can_view_notices', 'can_post_notices') && (! $school || $school->hasModule('notices'))
             ? DB::connection('tenant')
                 ->table('notices')
                 ->where('is_published', true)
@@ -187,16 +187,22 @@ class StaffDashboardController extends Controller
                     $q->where('visible_to', 'all')
                         ->orWhere('visible_to', 'staff');
                 })
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')
+                        ->orWhereDate('expires_at', '>=', now()->toDateString());
+                })
                 ->orderByDesc('published_at')
                 ->limit(5)
                 ->get(['id', 'title', 'visible_to', 'published_at'])
             : collect();
 
-        $totalStudents = DB::connection('tenant')
-            ->table('users')
-            ->where('role', 'student')
-            ->where('is_active', true)
-            ->count();
+        $totalStudents = $user->hasAnyPermission('can_view_students', 'can_manage_students')
+            ? DB::connection('tenant')
+                ->table('users')
+                ->where('role', 'student')
+                ->where('is_active', true)
+                ->count()
+            : null;
 
         // Staff's own attendance this month — staff_attendance uses staff_profile_id, not user_id
         $staffProfileForAttendance = (! $school || $school->hasModule('staff_attendance'))
