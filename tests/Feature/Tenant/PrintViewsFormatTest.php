@@ -190,14 +190,29 @@ test('report card print view renders in consistent fixed A4 portrait format for 
     assertFixedPrintDocument($staffHtml, 'portrait');
     expect($staffHtml)
         ->toContain('Sunrise Public Academy')
+        ->toContain('rc-header')
+        ->toContain('rc-title-bar')
+        ->toContain('rc-info-grid')
+        ->toContain('rc-marks-table')
+        ->toContain('rc-summary-strip')
+        ->toContain('rc-signatures')
         ->toContain('REPORT CARD')
         ->toContain('Rohan Verma')
         ->toContain('ADM-2026-101')
         ->toContain('Annual Examination 2026')
+        ->toContain('Session: 2026-27')
         ->toContain('Mathematics')
         ->toContain('88 / 100')
+        ->toContain('PASS / उत्तीर्ण')
+        ->toContain('Dr. Meera Joshi')
         ->toContain('Class Results')
-        ->not->toContain('Back to Results');
+        ->not->toContain('Back to Results')
+        ->not->toContain('class="doc-header"')
+        ->not->toContain('class="doc-summary-strip')
+        ->not->toContain('class="doc-panel')
+        ->not->toContain('class="doc-stat-card')
+        ->not->toContain('class="doc-perforation')
+        ->not->toContain('class="doc-footer-strip');
 
     $parentUser = TenantUser::create([
         'name' => 'Parent Verma',
