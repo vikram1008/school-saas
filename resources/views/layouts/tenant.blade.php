@@ -1042,6 +1042,9 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 
           @php
             $__authTenantUser = auth('tenant')->user();
+            $__authUserName = $__authTenantUser?->name ?? 'U';
+            $__authUserInitial = mb_strtoupper(mb_substr($__authUserName, 0, 1)) ?: 'U';
+            $__authUserPhotoUrl = $__authTenantUser?->profile_photo_url;
             $__switchToParentProfile = $__authTenantUser?->resolveSwitchableParentProfile();
             $__originStaffId = (int) session('portal_switch_staff_user_id', 0);
             $__originParentId = (int) session('portal_switch_parent_user_id', 0);
@@ -1155,22 +1158,23 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <li class="nav-item navbar-dropdown dropdown-user dropdown">
                 <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);"
                    data-bs-toggle="dropdown">
-                  <div class="avatar avatar-online">
-                    <span class="avatar-initial rounded-circle bg-label-primary">
-                      {{ strtoupper(substr(auth('tenant')->user()?->name ?? 'U', 0, 1)) }}
-                    </span>
-                  </div>
+                  <x-avatar
+                    :src="$__authUserPhotoUrl"
+                    :name="$__authUserName"
+                    :initials="$__authUserInitial"
+                    status="online"
+                  />
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li>
                     <a class="dropdown-item mt-0" href="#">
                       <div class="d-flex align-items-center">
                         <div class="flex-shrink-0 me-2">
-                          <div class="avatar">
-                            <span class="avatar-initial rounded-circle bg-label-primary">
-                              {{ strtoupper(substr(auth('tenant')->user()?->name ?? 'U', 0, 1)) }}
-                            </span>
-                          </div>
+                          <x-avatar
+                            :src="$__authUserPhotoUrl"
+                            :name="$__authUserName"
+                            :initials="$__authUserInitial"
+                          />
                         </div>
                         <div class="flex-grow-1">
                           <small class="fw-semibold d-block">

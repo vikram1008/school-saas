@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class TenantUser extends Authenticatable
 {
@@ -174,6 +175,44 @@ class TenantUser extends Authenticatable
                     ->where('is_active', true);
             })
             ->first();
+    }
+
+    /**
+     * Resolve the stored photo path from the profile matching the user's role.
+     */
+    public function profilePhotoPath(): ?string
+    {
+        if ($this->isStudent()) {
+            return $this->studentProfile?->photo ?: null;
+        }
+
+        if ($this->isParent()) {
+            return $this->parentProfile?->photo ?: null;
+        }
+
+        if ($this->isStaffOrAdmin()) {
+            return $this->staffProfile?->photo ?: null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve the public URL for the user's profile photo, if available.
+     */
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        $photo = $this->profilePhotoPath();
+
+        if (! $photo) {
+            return null;
+        }
+
+        if (str_starts_with($photo, 'http://') || str_starts_with($photo, 'https://') || str_starts_with($photo, '/')) {
+            return $photo;
+        }
+
+        return Storage::url($photo);
     }
 
     public function getDashboardRoute(): string

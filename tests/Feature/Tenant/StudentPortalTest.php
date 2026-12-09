@@ -14,6 +14,7 @@ use App\Models\LeaveType;
 use App\Models\LibraryBook;
 use App\Models\LibraryMember;
 use App\Models\Notice;
+use App\Models\ParentProfile;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffProfile;
@@ -29,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ViewErrorBag;
 
 uses(RefreshDatabase::class);
@@ -773,4 +775,107 @@ test('student leave portal pages render shared student portal header', function 
         ->and($createHtml)
         ->toContain('Aarav Gupta')
         ->toContain('Apply for Leave');
+});
+
+test('student navbar user dropdown renders student photo when present and falls back to initial when absent', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $this->studentProfile->update([
+        'photo' => 'students/photos/aarav-avatar.jpg',
+    ]);
+
+    $responseWithPhoto = $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/dashboard")
+        ->assertSuccessful();
+
+    $htmlWithPhoto = $responseWithPhoto->getContent();
+    $dropdownPos = strpos($htmlWithPhoto, 'dropdown-user');
+    $navEndPos = strpos($htmlWithPhoto, '</nav>', $dropdownPos ?: 0);
+    expect($dropdownPos)->not->toBeFalse()
+        ->and($navEndPos)->not->toBeFalse();
+    $dropdownHtml = substr($htmlWithPhoto, $dropdownPos, $navEndPos - $dropdownPos);
+    $expectedPhotoUrl = Storage::url('students/photos/aarav-avatar.jpg');
+
+    expect(substr_count($dropdownHtml, $expectedPhotoUrl))->toBe(2)
+        ->and($dropdownHtml)->toContain('object-fit: cover;')
+        ->and($dropdownHtml)->toContain('d-none')
+        ->and($dropdownHtml)->toContain('Logout');
+
+    $this->studentProfile->update(['photo' => null]);
+
+    $responseWithoutPhoto = $this->actingAs($this->studentUser->fresh(), 'tenant')
+        ->get("http://{$domain}/student-portal/dashboard")
+        ->assertSuccessful();
+
+    $htmlWithoutPhoto = $responseWithoutPhoto->getContent();
+    $dropdownPosNoPhoto = strpos($htmlWithoutPhoto, 'dropdown-user');
+    $navEndPosNoPhoto = strpos($htmlWithoutPhoto, '</nav>', $dropdownPosNoPhoto ?: 0);
+    expect($dropdownPosNoPhoto)->not->toBeFalse()
+        ->and($navEndPosNoPhoto)->not->toBeFalse();
+    $dropdownHtmlNoPhoto = substr($htmlWithoutPhoto, $dropdownPosNoPhoto, $navEndPosNoPhoto - $dropdownPosNoPhoto);
+
+    expect($dropdownHtmlNoPhoto)->not->toContain('<img')
+        ->and($dropdownHtmlNoPhoto)->toContain('avatar-initial')
+        ->and($dropdownHtmlNoPhoto)->toContain('A')
+        ->and($dropdownHtmlNoPhoto)->toContain('Logout');
+});
+
+test('tenant user profile_photo_url resolves role-specific profile photos', function () {
+    $this->studentProfile->update(['photo' => 'students/photos/student.png']);
+
+    $staffUser = TenantUser::create([
+        'name' => 'Priya Mehta',
+        'email' => 'priya@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+    StaffProfile::create([
+        'user_id' => $staffUser->id,
+        'staff_type' => 'teaching',
+        'employee_code' => 'EMP-101',
+        'first_name' => 'Priya',
+        'last_name' => 'Mehta',
+        'gender' => 'female',
+        'photo' => 'staff/photos/priya.png',
+        'status' => 'active',
+    ]);
+
+    $parentUser = TenantUser::create([
+        'name' => 'Rajesh Gupta',
+        'email' => 'rajesh@parent.test',
+        'password' => Hash::make('password'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+    ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Rajesh',
+        'last_name' => 'Gupta',
+        'relation' => 'father',
+        'mobile' => '9876543210',
+        'photo' => 'https://cdn.example.test/parent.jpg',
+        'is_active' => true,
+    ]);
+
+    $adminWithoutProfile = TenantUser::create([
+        'name' => 'Admin User',
+        'email' => 'admin-no-profile@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    expect($this->studentUser->fresh()->profile_photo_url)->toBe(Storage::url('students/photos/student.png'))
+        ->and($staffUser->fresh()->profile_photo_url)->toBe(Storage::url('staff/photos/priya.png'))
+        ->and($parentUser->fresh()->profile_photo_url)->toBe('https://cdn.example.test/parent.jpg')
+        ->and($adminWithoutProfile->fresh()->profile_photo_url)->toBeNull();
 });

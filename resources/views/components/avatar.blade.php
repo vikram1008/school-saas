@@ -19,6 +19,11 @@
 
     $statusClass = $status ? "avatar-{$status}" : '';
     $classes = trim("avatar {$sizeClass} {$statusClass}");
+    $shapeClass = match($rounded) {
+        'circle' => 'rounded-circle',
+        'rounded' => 'rounded',
+        default => $rounded,
+    };
 
     if (!$initials && $name) {
         $words = explode(' ', trim($name));
@@ -28,9 +33,16 @@
 
 <div {{ $attributes->merge(['class' => $classes]) }}>
     @if ($src)
-        <img src="{{ $src }}" alt="{{ $name ?? 'Avatar' }}" class="{{ $rounded === 'circle' ? 'rounded-circle' : ($rounded === 'rounded' ? 'rounded' : $rounded) }}">
+        <img src="{{ $src }}"
+             alt="{{ $name ?? 'Avatar' }}"
+             class="{{ $shapeClass }}"
+             style="object-fit: cover;"
+             onerror="this.classList.add('d-none'); this.nextElementSibling?.classList.remove('d-none');">
+        <span class="avatar-initial {{ $shapeClass }} bg-label-{{ $color }} d-none">
+            {{ $initials ?? '?' }}
+        </span>
     @else
-        <span class="avatar-initial {{ $rounded === 'circle' ? 'rounded-circle' : ($rounded === 'rounded' ? 'rounded' : $rounded) }} bg-label-{{ $color }}">
+        <span class="avatar-initial {{ $shapeClass }} bg-label-{{ $color }}">
             {{ $initials ?? '?' }}
         </span>
     @endif
