@@ -38,6 +38,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'principal_name', 'principal_name_hi',
         'principal_signature',
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
+        'attendance_lock_days',
     ];
 
     // ── Billing / Status / Module Access fields (super admin only) ──────────
@@ -67,6 +68,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'principal_name', 'principal_name_hi',
         'principal_signature',
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
+        'attendance_lock_days',
         // Billing / Status / Modules
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at',
@@ -163,6 +165,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function getCurrencyCodeAttribute(?string $value): string
     {
         return $value ?: 'INR';
+    }
+
+    /**
+     * Number of past days staff can submit/edit attendance (-1 = unlimited, 0 = today only, default 2).
+     */
+    public function getAttendanceLockDaysAttribute(mixed $value): int
+    {
+        if ($value === null || $value === '') {
+            return 2;
+        }
+
+        return (int) $value;
     }
 
     /**

@@ -13,6 +13,7 @@
     $nextDate = $carbonDate->copy()->addDay()->toDateString();
     $todayDate = today()->toDateString();
     $isToday = $date === $todayDate;
+    $canViewStudentReports = $canViewStudentReports ?? (bool) auth('tenant')->user()?->hasPermission('can_view_attendance_reports');
     $pendingCount = ($classCompletion['unmarked'] ?? 0) + ($classCompletion['partial'] ?? 0);
 @endphp
 
@@ -33,6 +34,7 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.88);">School-wide student and staff attendance overview for {{ $carbonDate->format('d F Y (l)') }}.</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap att-no-print">
+                    @if($canViewStudentReports)
                     <a href="{{ route('tenant.attendance.reports.daily.export', ['date' => $date]) }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
@@ -43,7 +45,8 @@
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="icon-base ti tabler-calendar-stats me-1"></i> Student Monthly
                     </a>
-                    @if(Helper::hasModule('staff_attendance'))
+                    @endif
+                    @if(Helper::hasModule('staff_attendance') && auth('tenant')->user()?->hasPermission('can_view_staff_attendance_reports'))
                     <a href="{{ route('tenant.attendance.reports.staff.monthly') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
@@ -101,6 +104,7 @@
                         </div>
                     </div>
 
+                    @if($canViewStudentReports)
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <span class="badge bg-label-info rounded-pill px-3 py-2">
                             <i class="ti tabler-checks me-1"></i>
@@ -114,11 +118,13 @@
                             </button>
                         @endif
                     </div>
+                    @endif
                 </div>
             </form>
         </div>
     </div>
 
+    @if($canViewStudentReports && $schoolTotals)
     {{-- School Student Totals --}}
     <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-3 mb-4">
         @php
@@ -147,6 +153,7 @@
             </div>
         @endforeach
     </div>
+    @endif
 
     {{-- Staff Daily Roll-Up Card --}}
     @if($staffSummary !== null)
@@ -184,6 +191,7 @@
         </div>
     @endif
 
+    @if($canViewStudentReports)
     {{-- Per Class Summary --}}
     <div class="card att-mark-card">
         <div class="att-mark-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
@@ -309,6 +317,7 @@
             </table>
         </div>
     </div>
+    @endif
 
 </div>
 

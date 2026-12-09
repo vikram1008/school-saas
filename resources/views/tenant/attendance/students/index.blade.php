@@ -108,6 +108,25 @@
         </div>
     @endif
 
+    @if(! empty($lockReason))
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="icon-base ti tabler-lock fs-5"></i>
+            <div><strong>Attendance Locked:</strong> {{ $lockReason }}</div>
+        </div>
+    @endif
+
+    @if(! empty($hasSubjectClasses))
+        <div class="alert alert-info d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-4" role="alert">
+            <div>
+                <i class="icon-base ti tabler-info-circle me-1"></i>
+                You are not assigned as Class Teacher for any class. Switch to <strong>Subject-wise</strong> mode to mark attendance for your assigned subjects/periods.
+            </div>
+            <a href="{{ route('tenant.attendance.students.index', ['date' => $date, 'type' => 'subject_wise']) }}" class="btn btn-sm btn-primary rounded-pill flex-shrink-0">
+                Switch to Subject-wise
+            </a>
+        </div>
+    @endif
+
     {{-- Filter & Date Stepper Card --}}
     <div class="card mb-4" style="border-radius: 1rem;">
         <div class="card-body py-3">
@@ -173,7 +192,7 @@
                         <div class="col-xl-2 col-lg-2 col-md-4 col-sm-6">
                             <label class="form-label fw-semibold small mb-1">Section</label>
                             <select name="section_id" id="stuSectionSelect" class="form-select"
-                                    onchange="document.getElementById('filterForm').submit()">
+                                    onchange="handleSectionChange()">
                                 <option value="">All Sections</option>
                                 @foreach($sections as $section)
                                     <option value="{{ $section->id }}"
@@ -206,6 +225,8 @@
                                 <option value="">Select Period</option>
                                 @foreach($periods as $period)
                                     <option value="{{ $period->id }}"
+                                        data-period-section-id="{{ $period->section_id ?? '' }}"
+                                        data-allowed-sections="{{ $periodAllowedSections[$period->id] ?? '' }}"
                                         {{ $periodId == $period->id ? 'selected' : '' }}>
                                         P{{ $period->period_number }} — {{ $period->subject_name }}
                                     </option>
@@ -659,9 +680,9 @@
                             <button type="button" id="stuResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetStudentUnsavedChanges()">
                                 <i class="ti tabler-refresh me-1"></i>Discard Changes
                             </button>
-                            <button type="submit" id="stuSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold">
-                                <i class="icon-base ti tabler-device-floppy me-1"></i>
-                                <span id="stuSaveBtnLabel">Save Attendance</span>
+                            <button type="submit" id="stuSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ ! empty($lockReason) ? 'disabled' : '' }}>
+                                <i class="icon-base ti {{ ! empty($lockReason) ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
+                                <span id="stuSaveBtnLabel">{{ ! empty($lockReason) ? 'Attendance Locked' : 'Save Attendance' }}</span>
                             </button>
                         </div>
                     </div>
@@ -795,6 +816,25 @@
         const perEl = document.getElementById('stuPeriodSelect');
         if (secEl) secEl.value = '';
         if (perEl) perEl.value = '';
+        form.submit();
+    };
+
+    window.handleSectionChange = function() {
+        const form = document.getElementById('filterForm');
+        if (!form) return;
+        const secEl = document.getElementById('stuSectionSelect');
+        const perEl = document.getElementById('stuPeriodSelect');
+        if (perEl && perEl.value && secEl) {
+            const opt = perEl.options[perEl.selectedIndex];
+            const nextSec = secEl.value;
+            const periodSec = opt?.dataset.periodSectionId || '';
+            const allowed = opt?.dataset.allowedSections || '';
+            const incompatibleSec = nextSec !== '' && periodSec !== '' && periodSec !== nextSec;
+            const disallowed = nextSec !== '' && allowed !== '' && !allowed.split(',').includes(nextSec);
+            if (incompatibleSec || disallowed) {
+                perEl.value = '';
+            }
+        }
         form.submit();
     };
 

@@ -189,7 +189,7 @@
                                         @endif
                                     </td>
                                     <td class="text-center">
-                                        @if(in_array($demand->status, ['pending','partial','overdue']) && auth('tenant')->user()?->hasPermission('can_collect_fees'))
+                                        @if(in_array($demand->status, ['pending','partial','overdue']) && auth('tenant')->user()?->hasPermission('can_waive_fees'))
                                             <button type="button"
                                                     class="btn btn-xs btn-outline-info"
                                                     data-bs-toggle="modal"
@@ -203,7 +203,7 @@
                                 </tr>
 
                                 {{-- Waive Modal --}}
-                                @if(in_array($demand->status, ['pending','partial','overdue']) && auth('tenant')->user()?->hasPermission('can_collect_fees'))
+                                @if(in_array($demand->status, ['pending','partial','overdue']) && auth('tenant')->user()?->hasPermission('can_waive_fees'))
                                     <div class="modal fade" id="waiveModal{{ $demand->id }}" tabindex="-1">
                                         <div class="modal-dialog modal-sm">
                                             <div class="modal-content">

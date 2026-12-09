@@ -30,6 +30,7 @@ use App\Models\TransferCertificate;
 use App\Services\FeeService;
 use App\Services\ParentService;
 use App\Services\ResultService;
+use App\Services\StaffAccessScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -44,23 +45,41 @@ class StudentController extends Controller
 
     public function index(Request $request)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
+        $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
-        $classes = $activeYear
-            ? SchoolClass::where('academic_year_id', $activeYear->id)
-                ->orderBy('order')->get()
-            : collect();
+        $hasAllClasses = $scope->hasSchoolWideStudentDirectoryAccess($user);
+
+        $classes = $hasAllClasses
+            ? ($activeYear ? SchoolClass::where('academic_year_id', $activeYear->id)->orderBy('order')->get() : collect())
+            : $scope->accessibleClasses($user, $activeYear?->id);
+
+        $classId = $request->filled('class_id') ? (int) $request->class_id : null;
+        $sectionId = $classId
+            ? $scope->resolveSectionIdForClass($classId, $request->section_id)
+            : ($request->filled('section_id') ? (int) $request->section_id : null);
+
+        if (! $hasAllClasses && $classId) {
+            if (! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+                abort(403, 'You can only view students from your assigned classes.');
+            }
+        }
 
         $query = StudentProfile::with(['class', 'section', 'academicYear', 'familyDetail'])
             ->orderBy('first_name');
 
-        // Filters
-        if ($request->filled('class_id')) {
-            $query->where('class_id', $request->class_id);
+        if (! $hasAllClasses) {
+            $scope->applyStudentScope($query, $user, $activeYear?->id);
         }
-        if ($request->filled('section_id')) {
-            $query->where('section_id', $request->section_id);
+
+        // Filters
+        if ($classId) {
+            $query->where('class_id', $classId);
+        }
+        if ($sectionId) {
+            $query->where('section_id', $sectionId);
         }
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -332,6 +351,11 @@ class StudentController extends Controller
         $user = $this->tenantUser();
         $user->authorizeAnyPermission('can_view_students', 'can_manage_students');
 
+        $scope = app(StaffAccessScope::class);
+        if (! $scope->canAccessStudent($user, $student, forDirectory: true)) {
+            abort(403, 'You can only view students from your assigned classes.');
+        }
+
         $student->load([
             'class', 'section', 'academicYear',
             'familyDetail', 'address', 'academicHistory',
@@ -351,6 +375,7 @@ class StudentController extends Controller
 
         $canCollectFees = Helpers::hasModule('fees') && $user->hasPermission('can_collect_fees');
         $canViewFees = Helpers::hasModule('fees') && ($user->hasPermission('can_view_fee_reports') || $canCollectFees);
+        $canViewBankDetails = $user->hasAnyPermission('can_manage_students', 'can_collect_fees', 'can_view_fee_reports');
         $canMarkAttendance = Helpers::hasModule('student_attendance') && $user->hasPermission('can_mark_student_attendance');
         $canViewAttendanceReports = Helpers::hasModule('student_attendance') && $user->hasPermission('can_view_attendance_reports');
         $canViewAttendance = $canViewAttendanceReports || $canMarkAttendance;
@@ -469,6 +494,7 @@ class StudentController extends Controller
             'attendanceCount',
             'canCollectFees',
             'canViewFees',
+            'canViewBankDetails',
             'canMarkAttendance',
             'canViewAttendanceReports',
             'canViewAttendance',
@@ -706,11 +732,18 @@ class StudentController extends Controller
     // Ajax — get sections for a class
     public function getSections(SchoolClass $class)
     {
-        $sections = Section::where('class_id', $class->id)
-            ->orderBy('order')
-            ->get(['id', 'name']);
+        $user = $this->tenantUser();
+        $scope = app(StaffAccessScope::class);
 
-        return response()->json($sections);
+        if (! $scope->hasSchoolWideStudentDirectoryAccess($user) && ! $scope->hasSchoolWideAcademicAccess($user)) {
+            $sections = $scope->accessibleSections($user, $class->id);
+        } else {
+            $sections = Section::where('class_id', $class->id)
+                ->orderBy('order')
+                ->get(['id', 'name']);
+        }
+
+        return response()->json($sections->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values());
     }
 
     public function updateStatus(Request $request, StudentProfile $student)
@@ -750,7 +783,24 @@ class StudentController extends Controller
 
     public function export(Request $request)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_students', 'can_manage_students');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_students', 'can_manage_students');
+
+        $scope = app(StaffAccessScope::class);
+        $allowedFullClassIds = null;
+        $allowedSectionIds = null;
+
+        if (! $scope->hasSchoolWideStudentDirectoryAccess($user)) {
+            if ($request->filled('class_id')) {
+                $requestedSection = $request->filled('section_id') ? (int) $request->section_id : null;
+                if (! $scope->canAccessClassSection($user, (int) $request->class_id, $requestedSection)) {
+                    abort(403, 'You can only export students from your assigned classes.');
+                }
+            }
+            $teachingScope = $scope->academicTeachingScope($user);
+            $allowedFullClassIds = $teachingScope['full_class_ids'];
+            $allowedSectionIds = $teachingScope['section_ids'];
+        }
 
         $format = $request->input('format', 'xlsx');
 
@@ -759,6 +809,8 @@ class StudentController extends Controller
             sectionId: $request->input('section_id'),
             status: $request->input('status'),
             search: $request->input('search'),
+            allowedFullClassIds: $allowedFullClassIds,
+            allowedSectionIds: $allowedSectionIds,
         );
 
         $filename = 'students-'.now()->format('Y-m-d');

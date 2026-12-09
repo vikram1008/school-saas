@@ -147,9 +147,9 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Staff Attendance / स्टाफ उपस्थिति</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Mark and review daily attendance, check-in timings, and remarks for all staff members.</p>
                 </div>
-                @if(auth('tenant')->user()?->hasPermission('can_view_attendance_reports'))
+                @if(auth('tenant')->user()?->hasPermission('can_view_staff_attendance_reports'))
                 <div class="d-flex gap-2 flex-wrap flex-shrink-0">
-                    @if(Helper::hasModule('student_attendance'))
+                    @if(Helper::hasModule('student_attendance') || Helper::hasModule('staff_attendance'))
                     <a href="{{ route('tenant.attendance.reports.daily', ['date' => $date]) }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.28); color: #fff; border-radius: .75rem;">
@@ -179,6 +179,20 @@
             <i class="icon-base ti tabler-alert-circle me-1"></i>
             {{ $errors->first() }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if(! empty($lockReason))
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="icon-base ti tabler-lock fs-5"></i>
+            <div><strong>Attendance Locked:</strong> {{ $lockReason }}</div>
+        </div>
+    @endif
+
+    @if(! auth('tenant')->user()?->isSchoolAdmin())
+        <div class="alert alert-info d-flex align-items-center gap-2 mb-4 py-2 small" role="alert">
+            <i class="icon-base ti tabler-shield-lock"></i>
+            <div>Your own attendance record and School Admin accounts are protected from non-admin modification.</div>
         </div>
     @endif
 
@@ -755,9 +769,9 @@
                             <button type="button" id="saResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetUnsavedChanges()">
                                 <i class="ti tabler-refresh me-1"></i>Discard Changes
                             </button>
-                            <button type="submit" id="saSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold">
-                                <i class="icon-base ti tabler-device-floppy me-1"></i>
-                                <span id="saSaveBtnLabel">Save Attendance</span>
+                            <button type="submit" id="saSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ ! empty($lockReason) ? 'disabled' : '' }}>
+                                <i class="icon-base ti {{ ! empty($lockReason) ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
+                                <span id="saSaveBtnLabel">{{ ! empty($lockReason) ? 'Attendance Locked' : 'Save Attendance' }}</span>
                             </button>
                         </div>
                     </div>

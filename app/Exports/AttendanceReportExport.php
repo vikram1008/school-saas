@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\StudentAttendance;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -16,10 +17,16 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class AttendanceReportExport implements FromQuery, WithColumnWidths, WithHeadings, WithMapping, WithStyles, WithTitle
 {
+    /**
+     * @param  list<int>|null  $allowedFullClassIds
+     * @param  list<int>|null  $allowedSectionIds
+     */
     public function __construct(
         protected ?string $date = null,
         protected ?string $classId = null,
         protected ?string $sectionId = null,
+        protected ?array $allowedFullClassIds = null,
+        protected ?array $allowedSectionIds = null,
     ) {}
 
     public function title(): string
@@ -42,6 +49,25 @@ class AttendanceReportExport implements FromQuery, WithColumnWidths, WithHeading
 
         if ($this->sectionId) {
             $query->where('section_id', $this->sectionId);
+        }
+
+        if ($this->allowedFullClassIds !== null || $this->allowedSectionIds !== null) {
+            $fullClasses = $this->allowedFullClassIds ?? [];
+            $sections = $this->allowedSectionIds ?? [];
+
+            if ($fullClasses === [] && $sections === []) {
+                $query->whereRaw('0 = 1');
+            } else {
+                $query->where(function (Builder $sub) use ($fullClasses, $sections): void {
+                    if ($fullClasses !== []) {
+                        $sub->whereIn('class_id', $fullClasses);
+                    }
+                    if ($sections !== []) {
+                        $method = $fullClasses !== [] ? 'orWhereIn' : 'whereIn';
+                        $sub->{$method}('section_id', $sections);
+                    }
+                });
+            }
         }
 
         return $query;

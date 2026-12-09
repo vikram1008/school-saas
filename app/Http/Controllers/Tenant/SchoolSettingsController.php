@@ -45,6 +45,7 @@ class SchoolSettingsController extends Controller
             'date_format' => ['nullable', 'string', 'in:d/m/Y,Y-m-d,d M Y,M d, Y,d-m-Y'],
             'currency_symbol' => ['nullable', 'string', 'max:10'],
             'currency_code' => ['nullable', 'string', 'max:10'],
+            'attendance_lock_days' => ['nullable', 'integer', 'min:-1', 'max:365'],
         ]);
 
         /** @var Tenant $tenant */

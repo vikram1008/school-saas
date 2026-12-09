@@ -5,6 +5,7 @@
     $canManageStudents = $canManageStudents ?? (bool) auth('tenant')->user()?->hasPermission('can_manage_students');
     $canCollectFees = $canCollectFees ?? false;
     $canViewFees = $canViewFees ?? false;
+    $canViewBankDetails = $canViewBankDetails ?? ($canManageStudents || $canViewFees);
     $canMarkAttendance = $canMarkAttendance ?? false;
     $canViewAttendanceReports = $canViewAttendanceReports ?? false;
     $canViewAttendance = $canViewAttendance ?? false;
@@ -556,11 +557,13 @@
                             <i class="ti tabler-school me-1"></i> Prev. School
                         </button>
                     </li>
+                    @if($canViewBankDetails)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-bank" data-bs-toggle="pill" data-bs-target="#pane-bank" type="button" role="tab">
                             <i class="ti tabler-building-bank me-1"></i> Bank
                         </button>
                     </li>
+                    @endif
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-subjects" data-bs-toggle="pill" data-bs-target="#pane-subjects" type="button" role="tab">
                             <i class="ti tabler-books me-1"></i> Subjects
@@ -1014,6 +1017,7 @@
                     </div>
                 </div>
 
+                @if($canViewBankDetails)
                 {{-- 5. TAB: Bank Details --}}
                 <div class="tab-pane fade" id="pane-bank" role="tabpanel">
                     <div class="card border-0 shadow-xs mb-4">
@@ -1064,6 +1068,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- 6. TAB: Subjects --}}
                 <div class="tab-pane fade" id="pane-subjects" role="tabpanel">

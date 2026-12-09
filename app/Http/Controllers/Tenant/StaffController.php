@@ -253,11 +253,12 @@ class StaffController extends Controller
         $currentTenant = function_exists('tenant') ? tenant() : null;
         $viewer = $this->tenantUser();
         $isAdmin = (bool) $viewer?->isSchoolAdmin();
+        $canViewSensitiveHr = $isAdmin || (bool) $viewer?->hasPermission('can_view_staff_sensitive_info');
         $activeYear = AcademicYear::active();
 
         $hasTimetableModule = ModuleRegistry::isEnabledFor($currentTenant, 'timetable');
-        $hasAttendanceModule = ModuleRegistry::isEnabledFor($currentTenant, 'staff_attendance');
-        $hasLeaveModule = ModuleRegistry::isEnabledFor($currentTenant, 'leave');
+        $hasAttendanceModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'staff_attendance');
+        $hasLeaveModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'leave');
         $hasLibraryModule = ModuleRegistry::isEnabledFor($currentTenant, 'library');
 
         $academicContext = $this->buildAcademicContext($staff, $activeYear, $hasTimetableModule);
@@ -277,6 +278,7 @@ class StaffController extends Controller
                 'staff' => $staff,
                 'viewer' => $viewer,
                 'isAdmin' => $isAdmin,
+                'canViewSensitiveHr' => $canViewSensitiveHr,
                 'activeYear' => $activeYear,
                 'hasTimetableModule' => $hasTimetableModule,
                 'hasAttendanceModule' => $hasAttendanceModule,

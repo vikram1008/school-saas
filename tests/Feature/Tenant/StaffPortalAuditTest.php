@@ -366,7 +366,7 @@ test('student profile and index hide edit, credentials, fee balance, and create 
         'end_date' => '2027-03-31',
         'is_active' => true,
     ]);
-    $class = SchoolClass::create(['name' => 'Class 6', 'order' => 1, 'academic_year_id' => $year->id]);
+    $class = SchoolClass::create(['name' => 'Class 6', 'order' => 1, 'academic_year_id' => $year->id, 'class_teacher_id' => $teacher->id]);
     $studentUser = createAuditUser('student', 'arjun');
     $student = StudentProfile::create([
         'user_id' => $studentUser->id,
@@ -652,6 +652,7 @@ test('fee ledger and attendance views gate write and report links for view-only 
         'can_collect_fees' => false,
         'can_mark_student_attendance' => true,
         'can_view_attendance_reports' => false,
+        'can_view_staff_attendance_reports' => false,
     ]);
     $accountant->unsetRelation('staffPermission');
     $accountant->refresh();

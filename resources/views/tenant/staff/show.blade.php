@@ -39,6 +39,7 @@
         || $mergedSubjects->isNotEmpty();
     $academicsBadgeCount = $mergedSubjects->count() + $classTeacherClasses->count() + $classTeacherSections->count();
     $showAttendanceTab = $hasAttendanceModule || $hasLeaveModule;
+    $canViewSensitiveHr = $canViewSensitiveHr ?? ($isAdmin || (bool) $viewer?->hasPermission('can_view_staff_sensitive_info'));
     $primaryEmail = $staff->email ?: $staff->user?->email;
     $todayAttendanceColors = StaffAttendance::statusColors();
     $todayAttendanceLabels = StaffAttendance::statusLabels();
@@ -592,6 +593,7 @@
                         </div>
 
                         <div class="col-4 staff-stat-cell px-1">
+                            @if($canViewSensitiveHr)
                             <div class="staff-stat-jump py-1"
                                  role="button"
                                  tabindex="0"
@@ -603,6 +605,13 @@
                                 </div>
                                 <div class="text-muted" style="font-size: 0.66rem;">verified</div>
                             </div>
+                            @else
+                            <div class="py-1">
+                                <div class="text-uppercase text-muted fw-semibold" style="font-size: 0.65rem; letter-spacing: 0.04em;">Type</div>
+                                <div class="fw-bold fs-6 text-heading text-truncate">{{ $typeShortLabels[$staff->staff_type] ?? 'Staff' }}</div>
+                                <div class="text-muted" style="font-size: 0.66rem;">category</div>
+                            </div>
+                            @endif
                         </div>
                     </div>
 
@@ -728,7 +737,7 @@
                                     @endif
                                 </div>
                             </div>
-                            @if($staff->salary)
+                            @if($canViewSensitiveHr && $staff->salary)
                                 <div class="col-6">
                                     <div class="staff-info-label">Monthly Salary</div>
                                     <div class="staff-info-value text-success fw-bold">
@@ -752,7 +761,7 @@
                     </div>
 
                     {{-- Emergency Contact Highlight --}}
-                    @if($staff->emergency_contact_name || $staff->emergency_contact_phone)
+                    @if($canViewSensitiveHr && ($staff->emergency_contact_name || $staff->emergency_contact_phone))
                         <div class="staff-emergency-box p-3 mt-3">
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <div>
@@ -818,6 +827,7 @@
                         </button>
                     </li>
 
+                    @if($canViewSensitiveHr)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link"
                                 id="tab-identity"
@@ -831,6 +841,7 @@
                             <span>Identity &amp; Address</span>
                         </button>
                     </li>
+                    @endif
 
                     @if($showAcademicsTab)
                         <li class="nav-item" role="presentation">
@@ -870,6 +881,7 @@
                         </li>
                     @endif
 
+                    @if($canViewSensitiveHr)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link"
                                 id="tab-documents"
@@ -884,6 +896,7 @@
                             <span class="badge bg-label-primary rounded-pill">{{ $uploadedDocsCount }}/{{ count($allDocTypes) }}</span>
                         </button>
                     </li>
+                    @endif
 
                     <li class="nav-item" role="presentation">
                         <button class="nav-link"
@@ -978,12 +991,14 @@
                                     </div>
                                 </div>
 
+                                @if($canViewSensitiveHr)
                                 <div class="col-sm-4">
                                     <div class="staff-info-label">Monthly Salary</div>
                                     <div class="staff-info-value {{ $staff->salary ? 'text-success fw-bold' : '' }}">
                                         {{ $staff->salary ? Helpers::formatCurrency($staff->salary).'/mo' : '—' }}
                                     </div>
                                 </div>
+                                @endif
 
                                 <div class="col-sm-4">
                                     <div class="staff-info-label">Staff Category</div>
@@ -1097,6 +1112,7 @@
                                     </div>
                                 </div>
 
+                                @if($canViewSensitiveHr)
                                 <div class="col-12">
                                     @if($staff->emergency_contact_name || $staff->emergency_contact_phone)
                                         <div class="staff-emergency-box p-3">
@@ -1141,11 +1157,13 @@
                                         </div>
                                     @endif
                                 </div>
+                                @endif
                             </div>
                         </div>
                     </div>
                 </div>
 
+                @if($canViewSensitiveHr)
                 {{-- 2. IDENTITY & ADDRESS TAB --}}
                 <div class="tab-pane fade" id="pane-identity" role="tabpanel" aria-labelledby="tab-identity">
                     {{-- Government Identity --}}
@@ -1340,6 +1358,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- 3. ACADEMICS & SCHEDULE TAB --}}
                 @if($showAcademicsTab)
@@ -1754,6 +1773,7 @@
                     </div>
                 @endif
 
+                @if($canViewSensitiveHr)
                 {{-- 5. DOCUMENTS TAB --}}
                 <div class="tab-pane fade" id="pane-documents" role="tabpanel" aria-labelledby="tab-documents">
                     <div class="card staff-section-card mb-4">
@@ -1899,6 +1919,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 {{-- 6. LOGIN & ACCESS TAB --}}
                 <div class="tab-pane fade" id="pane-access" role="tabpanel" aria-labelledby="tab-access">

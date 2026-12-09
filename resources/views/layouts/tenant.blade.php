@@ -432,6 +432,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffUser = auth('tenant')->user();
               $staffShowStudentAtt = $staffUser->hasPermission('can_mark_student_attendance');
               $staffShowStaffAtt = $staffUser->hasPermission('can_mark_staff_attendance');
+              $staffShowMyAttendance = Helper::hasModule('staff_attendance');
               $staffShowMarks = $staffUser->hasPermission('can_enter_marks');
               $staffShowCollectFees = $staffUser->hasPermission('can_collect_fees');
               $staffShowNotices = $staffUser->hasAnyPermission('can_view_notices', 'can_post_notices');
@@ -442,6 +443,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowManageExams = $staffUser->hasPermission('can_manage_exams');
               $staffShowReportCards = $staffUser->hasPermission('can_view_report_cards');
               $staffShowAttReports = $staffUser->hasPermission('can_view_attendance_reports');
+              $staffShowStaffAttReports = $staffUser->hasPermission('can_view_staff_attendance_reports');
               $staffShowFeeReports = $staffUser->hasPermission('can_view_fee_reports');
               $staffShowFeeSetup = $staffUser->hasPermission('can_manage_fee_setup');
               $staffShowStudents = $staffUser->hasAnyPermission('can_view_students', 'can_manage_students');
@@ -546,9 +548,18 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 2. ATTENDANCE & LEAVE ── --}}
-            @if($staffShowStudentAtt || $staffShowStaffAtt || ($staffShowAttReports && Helper::hasModule('student_attendance', 'staff_attendance')) || $staffShowLeave)
+            @if($staffShowStudentAtt || $staffShowStaffAtt || $staffShowMyAttendance || ($staffShowAttReports && Helper::hasModule('student_attendance')) || ($staffShowStaffAttReports && Helper::hasModule('staff_attendance')) || $staffShowLeave)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Attendance &amp; Leave</span>
+            </li>
+            @endif
+
+            @if($staffShowMyAttendance)
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.my') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.my') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-calendar-user"></i>
+                <div>My Attendance</div>
+              </a>
             </li>
             @endif
 
@@ -570,8 +581,12 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
 
-            @if($staffShowAttReports)
-              @if(Helper::hasModule('student_attendance'))
+            @php
+              $staffCanSeeStudentReports = $staffShowAttReports && Helper::hasModule('student_attendance');
+              $staffCanSeeStaffReports = $staffShowStaffAttReports && Helper::hasModule('staff_attendance');
+            @endphp
+            @if($staffCanSeeStudentReports || $staffCanSeeStaffReports)
+              @if($staffCanSeeStudentReports)
               <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">
                   <i class="menu-icon icon-base ti tabler-chart-bar"></i>
@@ -588,7 +603,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                       <div>Student Monthly</div>
                     </a>
                   </li>
-                  @if(Helper::hasModule('staff_attendance'))
+                  @if($staffCanSeeStaffReports)
                   <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.staff.monthly') ? 'active' : '' }}">
                     <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
                       <div>Staff Monthly</div>
@@ -597,11 +612,11 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                   @endif
                 </ul>
               </li>
-              @elseif(Helper::hasModule('staff_attendance'))
+              @else
               <li class="menu-item {{ request()->routeIs('tenant.attendance.reports.*') ? 'active' : '' }}">
                 <a href="{{ route('tenant.attendance.reports.staff.monthly') }}" class="menu-link">
                   <i class="menu-icon icon-base ti tabler-chart-bar"></i>
-                  <div>Staff Attendance Report</div>
+                  <div>Staff Monthly Report</div>
                 </a>
               </li>
               @endif

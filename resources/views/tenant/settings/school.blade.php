@@ -583,6 +583,35 @@
                                     <div class="form-text">Three-letter ISO currency code (e.g., INR, USD).</div>
                                     @error('currency_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
+
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">
+                                        Attendance Edit Lock Window / उपस्थिति लॉक अवधि
+                                    </label>
+                                    <select name="attendance_lock_days" class="form-select @error('attendance_lock_days') is-invalid @enderror">
+                                        @php
+                                            $lockDays = (int) old('attendance_lock_days', $settings->attendance_lock_days ?? 2);
+                                            $lockOptions = [
+                                                0 => 'Same Day Only (0 days)',
+                                                1 => 'Up to 1 Day Back',
+                                                2 => 'Up to 2 Days Back (Recommended)',
+                                                7 => 'Up to 7 Days Back',
+                                                30 => 'Up to 30 Days Back',
+                                                -1 => 'No Past-Date Lock (Unlimited)',
+                                            ];
+                                        @endphp
+                                        @if(! array_key_exists($lockDays, $lockOptions))
+                                            <option value="{{ $lockDays }}" selected>Custom ({{ $lockDays }} days)</option>
+                                        @endif
+                                        @foreach($lockOptions as $val => $label)
+                                            <option value="{{ $val }}" {{ $lockDays === $val ? 'selected' : '' }}>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="form-text">Prevents non-admin staff from backdating or altering historical attendance records. School Admins can always override.</div>
+                                    @error('attendance_lock_days')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
                             </div>
                         </div>
 

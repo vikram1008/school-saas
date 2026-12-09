@@ -604,6 +604,10 @@ class TimetableController extends Controller
             ? Section::where('class_id', $classId)->orderBy('order')->get()
             : collect();
 
+        $sectionId = ($sectionId && $sections->contains('id', (int) $sectionId))
+            ? (int) $sectionId
+            : null;
+
         $teachers = StaffProfile::where('staff_type', 'teaching')
             ->where('status', 'active')
             ->orderBy('first_name')

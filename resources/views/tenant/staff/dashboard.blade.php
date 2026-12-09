@@ -66,7 +66,7 @@
 <div class="row g-3 mb-4">
   @if(Helper::hasModule('staff_attendance'))
   <div class="col-sm-6 col-xl-3">
-    <div class="card h-100" style="border-radius:1rem;border:none;">
+    <a href="{{ route('tenant.attendance.my') }}" class="card h-100 text-decoration-none text-reset" style="border-radius:1rem;border:none;">
       <div class="card-body d-flex align-items-center gap-3">
         <span class="avatar-initial rounded bg-label-success" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:.85rem!important;font-size:1.4rem;flex-shrink:0;">
           <i class="ti tabler-id-badge text-success"></i>
@@ -77,7 +77,7 @@
           <small class="text-muted">{{ $mp }}P / {{ $ma }}A / {{ $ml }}L of {{ $mt }} days</small>
         </div>
       </div>
-    </div>
+    </a>
   </div>
   @endif
 
@@ -188,16 +188,16 @@
       <div class="card-body d-flex flex-column gap-2">
         @php
           $actions = [];
+          if(Helper::hasModule('staff_attendance'))
+            $actions[] = ['route'=>'tenant.attendance.my','label'=>'My Attendance','sub'=>'Personal monthly attendance log','icon'=>'tabler-calendar-user','color'=>'success'];
           if($user->hasPermission('can_mark_student_attendance'))
             $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-user-check','color'=>'primary'];
           if($user->hasPermission('can_mark_staff_attendance'))
             $actions[] = ['route'=>'tenant.attendance.staff.index','label'=>'Staff Attendance','sub'=>'Mark daily staff attendance','icon'=>'tabler-id-badge','color'=>'primary'];
-          if($user->hasPermission('can_view_attendance_reports')) {
-            if(Helper::hasModule('student_attendance'))
-              $actions[] = ['route'=>'tenant.attendance.reports.daily','label'=>'Attendance Reports','sub'=>'Daily & monthly analytics','icon'=>'tabler-chart-bar','color'=>'info'];
-            elseif(Helper::hasModule('staff_attendance'))
-              $actions[] = ['route'=>'tenant.attendance.reports.staff.monthly','label'=>'Staff Attendance Report','sub'=>'Monthly staff analytics','icon'=>'tabler-chart-bar','color'=>'info'];
-          }
+          if($user->hasPermission('can_view_attendance_reports'))
+            $actions[] = ['route'=>'tenant.attendance.reports.daily','label'=>'Attendance Reports','sub'=>'Student attendance analytics','icon'=>'tabler-chart-bar','color'=>'info'];
+          if($user->hasPermission('can_view_staff_attendance_reports'))
+            $actions[] = ['route'=>'tenant.attendance.reports.staff.monthly','label'=>'Staff Attendance Report','sub'=>'Monthly staff analytics','icon'=>'tabler-report-analytics','color'=>'info'];
           if($user->hasPermission('can_enter_marks'))
             $actions[] = ['route'=>'tenant.results.marks.index','label'=>'Enter Marks','sub'=>'Record exam marks','icon'=>'tabler-pencil','color'=>'success'];
           if($user->hasPermission('can_view_report_cards'))

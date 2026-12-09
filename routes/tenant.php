@@ -148,6 +148,8 @@ Route::middleware([
 
             // ── Staff Attendance ─────────────────────────────────────
             Route::middleware('module:staff_attendance')->group(function () {
+                Route::get('/my-attendance', [StaffAttendanceController::class, 'myAttendance'])
+                    ->name('tenant.attendance.my');
                 Route::get('/attendance/staff', [StaffAttendanceController::class, 'index'])
                     ->name('tenant.attendance.staff.index');
                 Route::post('/attendance/staff', [StaffAttendanceController::class, 'store'])
@@ -155,9 +157,10 @@ Route::middleware([
             });
 
             // ── Attendance Reports ───────────────────────────────────
+            Route::get('/attendance/reports/daily', [AttendanceReportController::class, 'dailySummary'])
+                ->middleware('module:student_attendance,staff_attendance')
+                ->name('tenant.attendance.reports.daily');
             Route::middleware('module:student_attendance')->group(function () {
-                Route::get('/attendance/reports/daily', [AttendanceReportController::class, 'dailySummary'])
-                    ->name('tenant.attendance.reports.daily');
                 Route::get('/attendance/reports/daily/export', [AttendanceReportController::class, 'exportDaily'])
                     ->name('tenant.attendance.reports.daily.export');
                 Route::get('/attendance/reports/students/monthly', [AttendanceReportController::class, 'studentMonthly'])

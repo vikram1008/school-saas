@@ -7,8 +7,10 @@ use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\LeaveApplication;
 use App\Models\StaffAttendance;
 use App\Models\StaffProfile;
+use App\Services\ActivityLogger;
+use App\Services\StaffAccessScope;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -18,13 +20,24 @@ class StaffAttendanceController extends Controller
 
     public function index(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_mark_staff_attendance');
+        $user = $this->tenantUser();
+        $user->authorizePermission('can_mark_staff_attendance');
 
+        $scope = app(StaffAccessScope::class);
         $date = $request->date ?? today()->toDateString();
         $type = $request->staff_type ?? '';
+        $lockReason = $scope->isAttendanceDateLockedFor($user, $date);
 
-        $staff = StaffProfile::where('status', 'active')
+        $staff = StaffProfile::with('user')
+            ->where('status', 'active')
             ->when($type, fn ($q) => $q->where('staff_type', $type))
+            ->when(! $user->isSchoolAdmin(), function ($q) use ($user): void {
+                // Non-admin staff cannot mark or overwrite their own or school admin attendance
+                $q->where(function ($sub) use ($user): void {
+                    $sub->whereNull('user_id')
+                        ->orWhere('user_id', '!=', $user->id);
+                })->whereDoesntHave('user', fn ($uq) => $uq->where('role', 'school_admin'));
+            })
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();
@@ -73,13 +86,15 @@ class StaffAttendanceController extends Controller
             'departments',
             'lastSavedRecord',
             'date',
-            'type'
+            'type',
+            'lockReason'
         ));
     }
 
     public function store(Request $request)
     {
-        $this->tenantUser()->authorizePermission('can_mark_staff_attendance');
+        $user = $this->tenantUser();
+        $user->authorizePermission('can_mark_staff_attendance');
 
         $request->validate([
             'date' => ['required', 'date'],
@@ -90,12 +105,33 @@ class StaffAttendanceController extends Controller
             'attendance.*.remarks' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $markedBy = Auth::guard('tenant')->id();
+        $scope = app(StaffAccessScope::class);
+        $lockReason = $scope->isAttendanceDateLockedFor($user, $request->date);
+        if ($lockReason !== null) {
+            abort(403, $lockReason);
+        }
+
+        $submittedIds = array_map('intval', array_keys($request->attendance));
+        if (! $user->isSchoolAdmin()) {
+            $hasProtectedTarget = StaffProfile::whereIn('id', $submittedIds)
+                ->where(function ($q) use ($user): void {
+                    $q->where('user_id', $user->id)
+                        ->orWhereHas('user', fn ($uq) => $uq->where('role', 'school_admin'));
+                })
+                ->exists();
+
+            if ($hasProtectedTarget) {
+                abort(403, 'Staff cannot modify their own or school admin attendance records.');
+            }
+        }
+
+        $markedBy = $user->id;
 
         DB::beginTransaction();
         try {
+            $updatedExisting = 0;
             foreach ($request->attendance as $staffId => $data) {
-                StaffAttendance::updateOrCreate(
+                $record = StaffAttendance::updateOrCreate(
                     [
                         'staff_profile_id' => $staffId,
                         'date' => $request->date,
@@ -108,8 +144,21 @@ class StaffAttendanceController extends Controller
                         'marked_by' => $markedBy,
                     ]
                 );
+                if (! $record->wasRecentlyCreated && $record->wasChanged()) {
+                    $updatedExisting++;
+                }
             }
             DB::commit();
+
+            ActivityLogger::log(
+                action: 'staff_attendance_saved',
+                description: "Saved staff attendance for {$request->date} (".count($request->attendance).' members)',
+                properties: [
+                    'date' => $request->date,
+                    'staff_count' => count($request->attendance),
+                    'updated_existing' => $updatedExisting,
+                ]
+            );
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Staff attendance save error: '.$e->getMessage(), ['exception' => $e]);
@@ -120,5 +169,55 @@ class StaffAttendanceController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Staff attendance saved for '.count($request->attendance).' members.');
+    }
+
+    /**
+     * Self-service monthly attendance view for the authenticated staff member.
+     */
+    public function myAttendance(Request $request)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isStaffOrAdmin()) {
+            abort(403, 'Only staff members can access personal attendance logs.');
+        }
+
+        $month = max(1, min(12, (int) ($request->month ?? now()->month)));
+        $year = max(2020, min(2100, (int) ($request->year ?? now()->year)));
+
+        $staffProfile = StaffProfile::where('user_id', $user->id)->first();
+        $records = $staffProfile
+            ? StaffAttendance::with('markedBy')
+                ->where('staff_profile_id', $staffProfile->id)
+                ->whereMonth('date', $month)
+                ->whereYear('date', $year)
+                ->orderByDesc('date')
+                ->get()
+            : collect();
+
+        $present = $records->whereIn('status', ['present', 'late'])->count();
+        $absent = $records->where('status', 'absent')->count();
+        $late = $records->where('status', 'late')->count();
+        $halfDay = $records->where('status', 'half_day')->count();
+        $leave = $records->where('status', 'leave')->count();
+        $holiday = $records->where('status', 'holiday')->count();
+        $workingDays = max(0, $records->count() - $holiday);
+        $percentage = $workingDays > 0
+            ? round((($present + ($halfDay * 0.5)) / $workingDays) * 100, 1)
+            : 0;
+
+        $summary = compact('present', 'absent', 'late', 'halfDay', 'leave', 'holiday', 'workingDays', 'percentage');
+
+        $months = collect(range(1, 12))->mapWithKeys(fn ($m) => [
+            $m => Carbon::create()->month($m)->format('F'),
+        ]);
+
+        return view('tenant.attendance.staff.my', compact(
+            'staffProfile',
+            'records',
+            'summary',
+            'month',
+            'year',
+            'months'
+        ));
     }
 }

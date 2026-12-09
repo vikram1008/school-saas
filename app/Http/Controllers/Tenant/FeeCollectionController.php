@@ -452,13 +452,23 @@ class FeeCollectionController extends Controller
     // Waive demand
     public function waiveDemand(Request $request, FeeDemand $demand)
     {
-        $this->tenantUser()->authorizePermission('can_collect_fees');
+        $this->tenantUser()->authorizePermission('can_waive_fees');
 
         $request->validate([
             'waive_reason' => ['required', 'string', 'max:255'],
         ]);
 
         $this->feeService->waivedDemand($demand, $request->waive_reason);
+
+        ActivityLogger::log(
+            action: 'fee_demand_waived',
+            description: "Waived fee demand #{$demand->id} ({$demand->period_label}): {$request->waive_reason}",
+            subject: $demand,
+            properties: [
+                'student_profile_id' => $demand->student_profile_id,
+                'waive_reason' => $request->waive_reason,
+            ]
+        );
 
         return back()->with('success', 'Fee demand waived.');
     }

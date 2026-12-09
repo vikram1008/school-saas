@@ -9,6 +9,7 @@ use App\Models\ParentStudentLink;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
 use App\Services\ParentService;
+use App\Services\StaffAccessScope;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -20,10 +21,16 @@ class ParentController extends Controller
 
     public function index(Request $request)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
+        $scope = app(StaffAccessScope::class);
         $query = ParentProfile::with(['user', 'students'])
             ->orderBy('first_name');
+
+        if (! $scope->hasSchoolWideParentAccess($user)) {
+            $query->whereHas('students', fn ($q) => $scope->applyStudentScope($q, $user));
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -46,7 +53,19 @@ class ParentController extends Controller
 
     public function show(ParentProfile $parent)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
+
+        $scope = app(StaffAccessScope::class);
+        if (! $scope->hasSchoolWideParentAccess($user)) {
+            $hasAccessibleChild = $parent->students()
+                ->where(fn ($q) => $scope->applyStudentScope($q, $user))
+                ->exists();
+
+            if (! $hasAccessibleChild) {
+                abort(403, 'You can only view parents of students in your assigned classes.');
+            }
+        }
 
         $parent->load(['user', 'linkedStaffUser.staffProfile', 'students.class', 'students.section']);
 

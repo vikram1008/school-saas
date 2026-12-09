@@ -42,29 +42,29 @@
     {{-- Filters --}}
     <div class="card mb-4">
         <div class="card-body py-3">
-            <form method="GET">
+            <form method="GET" action="{{ route('tenant.results.report-cards.index') }}" id="reportCardsFilterForm">
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold small">Exam</label>
-                        <select name="exam_id" class="form-select"
+                        <label class="form-label fw-semibold small" for="rcExamSelect">Exam</label>
+                        <select name="exam_id" id="rcExamSelect" class="form-select"
                                 onchange="this.form.submit()">
                             <option value="">Select Exam</option>
                             @foreach($exams as $exam)
                                 <option value="{{ $exam->id }}"
-                                    {{ $examId == $exam->id ? 'selected' : '' }}>
+                                    {{ (int) $examId === (int) $exam->id ? 'selected' : '' }}>
                                     {{ $exam->name }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold small">Class</label>
-                        <select name="class_id" class="form-select"
-                                onchange="this.form.submit()">
+                        <label class="form-label fw-semibold small" for="rcClassSelect">Class</label>
+                        <select name="class_id" id="rcClassSelect" class="form-select"
+                                onchange="document.getElementById('rcSectionSelect') && (document.getElementById('rcSectionSelect').value = ''); this.form.submit();">
                             <option value="">Select Class</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->id }}"
-                                    {{ $classId == $class->id ? 'selected' : '' }}>
+                                    {{ (int) $classId === (int) $class->id ? 'selected' : '' }}>
                                     {{ $class->name }}
                                 </option>
                             @endforeach
@@ -72,17 +72,24 @@
                     </div>
                     @if($sections->count() > 0)
                         <div class="col-md-2">
-                            <label class="form-label fw-semibold small">Section</label>
-                            <select name="section_id" class="form-select"
+                            <label class="form-label fw-semibold small" for="rcSectionSelect">Section</label>
+                            <select name="section_id" id="rcSectionSelect" class="form-select"
                                     onchange="this.form.submit()">
                                 <option value="">All</option>
                                 @foreach($sections as $section)
                                     <option value="{{ $section->id }}"
-                                        {{ $sectionId == $section->id ? 'selected' : '' }}>
+                                        {{ (int) $sectionId === (int) $section->id ? 'selected' : '' }}>
                                         {{ $section->name }}
                                     </option>
                                 @endforeach
                             </select>
+                        </div>
+                    @endif
+                    @if($examId || $classId || $sectionId)
+                        <div class="col-md-auto">
+                            <a href="{{ route('tenant.results.report-cards.index') }}" class="btn btn-outline-secondary">
+                                <i class="icon-base ti tabler-x me-1"></i> Reset
+                            </a>
                         </div>
                     @endif
                 </div>

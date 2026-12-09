@@ -12,6 +12,7 @@ use App\Models\ExamSubject;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Services\ActivityLogger;
+use App\Services\StaffAccessScope;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -122,6 +123,10 @@ class ExamController extends Controller
         $sections = $classId
             ? Section::where('class_id', $classId)->orderBy('order')->get()
             : collect();
+
+        $sectionId = ($sectionId && $sections->contains('id', (int) $sectionId))
+            ? (int) $sectionId
+            : null;
 
         // Existing exam subjects
         $subjects = ($classId)
@@ -272,7 +277,21 @@ class ExamController extends Controller
 
     public function exportMarks(Request $request, Exam $exam)
     {
-        $this->tenantUser()->authorizeAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards');
+        $user = $this->tenantUser();
+        $user->authorizeAnyPermission('can_view_exams', 'can_manage_exams', 'can_enter_marks', 'can_view_report_cards');
+
+        $scope = app(StaffAccessScope::class);
+        $allowedFullClassIds = null;
+        $allowedSectionIds = null;
+
+        if (! $scope->hasSchoolWideAcademicAccess($user)) {
+            if ($request->filled('class_id') && ! $scope->canAccessClassSection($user, (int) $request->class_id, null, false, $exam->academic_year_id)) {
+                abort(403, 'You can only export marks for your assigned classes.');
+            }
+            $teachingScope = $scope->academicTeachingScope($user, $exam->academic_year_id);
+            $allowedFullClassIds = $teachingScope['full_class_ids'];
+            $allowedSectionIds = $teachingScope['section_ids'];
+        }
 
         $filename = 'marks_'.str_replace(' ', '_', strtolower($exam->name)).'_'.now()->format('Ymd').'.xlsx';
 
@@ -280,7 +299,9 @@ class ExamController extends Controller
             new ExamMarksExport(
                 $exam->id,
                 $request->class_id,
-                $request->subject_id
+                $request->subject_id,
+                $allowedFullClassIds,
+                $allowedSectionIds,
             ),
             $filename
         );

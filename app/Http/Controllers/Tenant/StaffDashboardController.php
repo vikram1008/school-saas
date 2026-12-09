@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\StudentProfile;
+use App\Services\StaffAccessScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -196,13 +198,17 @@ class StaffDashboardController extends Controller
                 ->get(['id', 'title', 'visible_to', 'published_at'])
             : collect();
 
-        $totalStudents = $user->hasAnyPermission('can_view_students', 'can_manage_students')
-            ? DB::connection('tenant')
-                ->table('users')
-                ->where('role', 'student')
-                ->where('is_active', true)
-                ->count()
-            : null;
+        $totalStudents = null;
+        if ($user->hasAnyPermission('can_view_students', 'can_manage_students')) {
+            $scope = app(StaffAccessScope::class);
+            $totalStudents = $scope->hasSchoolWideStudentDirectoryAccess($user)
+                ? DB::connection('tenant')
+                    ->table('users')
+                    ->where('role', 'student')
+                    ->where('is_active', true)
+                    ->count()
+                : $scope->applyStudentScope(StudentProfile::where('status', 'active'), $user)->count();
+        }
 
         // Staff's own attendance this month — staff_attendance uses staff_profile_id, not user_id
         $staffProfileForAttendance = (! $school || $school->hasModule('staff_attendance'))

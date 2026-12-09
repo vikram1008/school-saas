@@ -83,6 +83,19 @@
             </a>
         </div>
     </div>
+    @if(! empty($pendingFeeBalance) && $pendingFeeBalance > 0)
+        <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4" role="alert">
+            <div>
+                <i class="icon-base ti tabler-alert-triangle me-1"></i>
+                <strong>Outstanding Fee Notice:</strong> This student has pending fee dues of <strong>{{ \App\Helpers\Helpers::formatCurrency($pendingFeeBalance) }}</strong>. Please clear or confirm fee settlement before issuing TC.
+            </div>
+            @if(auth('tenant')->user()?->hasAnyPermission('can_view_fee_reports', 'can_collect_fees'))
+                <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-sm btn-warning">
+                    View Fee Ledger
+                </a>
+            @endif
+        </div>
+    @endif
     @endif
 
     {{-- Main TC Generation Form --}}

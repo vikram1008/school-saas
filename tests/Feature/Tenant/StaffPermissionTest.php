@@ -387,6 +387,8 @@ test('new fine-grained permissions default to false and control students, parent
         'can_manage_timetable' => true,
         'can_manage_parents' => true,
         'can_view_attendance_reports' => true,
+        'can_view_staff_attendance_reports' => true,
+        'can_view_all_classes' => true,
     ]);
     $teacher->unsetRelation('staffPermission');
     $teacher->refresh();
@@ -467,11 +469,11 @@ test('disabling school module hides those permissions from staff permission ui, 
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/results/exams")->assertForbidden();
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/results/grade-scales")->assertForbidden();
 
-    // Index counts only permissions for modules delivered to the school (23 total - 4 exams_results - 1 student_promotion = 18)
+    // Index counts only permissions for modules delivered to the school (27 total - 4 exams_results - 1 student_promotion = 22)
     $this->actingAs($admin, 'tenant')
         ->get("http://{$domain}/staff-permissions")
         ->assertOk()
-        ->assertSee('/18');
+        ->assertSee('/22');
 
     // Edit page completely hides disabled module group ("Exams & Results") and disabled item ("Promote Students")
     $this->actingAs($admin, 'tenant')

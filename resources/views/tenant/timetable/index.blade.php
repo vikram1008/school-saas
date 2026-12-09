@@ -59,7 +59,7 @@
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small">Class</label>
                         <select name="class_id" class="form-select"
-                                onchange="document.getElementById('ttFilterForm').submit()">
+                                onchange="document.getElementById('ttSectionSelect') && (document.getElementById('ttSectionSelect').value = ''); document.getElementById('ttFilterForm').submit();">
                             <option value="">Select Class</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->id }}"
@@ -72,7 +72,7 @@
                     @if($sections->count() > 0)
                         <div class="col-md-3">
                             <label class="form-label fw-semibold small">Section</label>
-                            <select name="section_id" class="form-select"
+                            <select name="section_id" id="ttSectionSelect" class="form-select"
                                     onchange="document.getElementById('ttFilterForm').submit()">
                                 <option value="">All / No Section</option>
                                 @foreach($sections as $section)

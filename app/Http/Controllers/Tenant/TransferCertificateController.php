@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\ClassSubject;
+use App\Models\FeeDemand;
 use App\Models\SchoolClass;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
@@ -58,6 +59,7 @@ class TransferCertificateController extends Controller
             ->get();
 
         $student = null;
+        $pendingFeeBalance = 0;
         $tcData = [
             'tc_number' => TransferCertificate::generateTcNumber($activeYear),
             'application_date' => now()->toDateString(),
@@ -81,6 +83,10 @@ class TransferCertificateController extends Controller
                 }
                 $workingDaysTotal = (clone $attendanceQuery)->count();
                 $workingDaysPresent = (clone $attendanceQuery)->where('status', 'present')->count();
+
+                $pendingFeeBalance = (float) FeeDemand::where('student_profile_id', $student->id)
+                    ->whereIn('status', ['pending', 'partial', 'overdue'])
+                    ->sum('balance');
 
                 // Get class subjects
                 $subjects = ClassSubject::where('class_id', $student->class_id)
@@ -112,6 +118,7 @@ class TransferCertificateController extends Controller
             'academicYears',
             'classes',
             'student',
+            'pendingFeeBalance',
             'tcData'
         ));
     }
