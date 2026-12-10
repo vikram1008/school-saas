@@ -3,6 +3,8 @@
 use App\Http\Controllers\Tenant\StudentController;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Models\StaffPermission;
 use App\Models\StudentFamilyDetail;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
@@ -197,4 +199,175 @@ test('student show page renders string and pre-formatted annual incomes safely',
 
     expect($html)->toContain('₹800,000')
         ->and($html)->toContain('5 LPA');
+});
+
+test('students index page renders responsive DataTable with expand control column', function () {
+    config(['tenancy.bootstrappers' => []]);
+
+    $tenant = App\Models\Tenant::withoutEvents(fn () => App\Models\Tenant::create([
+        'id' => 'wishcraft-dt-'.uniqid(),
+        'school_name' => 'Wishcraft Academy',
+        'email' => 'dt@wishcraft.test',
+        'per_student_rate' => 150.00,
+        'is_active' => true,
+    ]));
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin-dt@wishcraft.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $response = $this->actingAs($admin, 'tenant')
+        ->get("/school/{$tenant->id}/students");
+
+    $response->assertSuccessful()
+        ->assertSee('id="studentsTable"', false)
+        ->assertSee('id="filtersForm" data-no-loading="true"', false)
+        ->assertSee('id="applyStudentsFilterBtn"', false)
+        ->assertSee('datatables-basic', false)
+        ->assertSee('datatables-bootstrap5', false)
+        ->assertSee('responsive', false)
+        ->assertSee('studentsEmptyStateTpl', false)
+        ->assertSee("type: 'column'", false)
+        ->assertDontSee('<div class="table-responsive">', false);
+});
+
+test('students DataTable endpoint supports pagination, filtering, quick search, sorting, and permission scoping', function () {
+    config(['tenancy.bootstrappers' => []]);
+
+    $tenant = App\Models\Tenant::withoutEvents(fn () => App\Models\Tenant::create([
+        'id' => 'wishcraft-api-'.uniqid(),
+        'school_name' => 'Wishcraft Academy',
+        'email' => 'api@wishcraft.test',
+        'per_student_rate' => 150.00,
+        'is_active' => true,
+    ]));
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin-api@wishcraft.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $year = AcademicYear::create([
+        'name' => '2026-2027',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class10 = SchoolClass::create(['name' => 'Class 10', 'order' => 10, 'academic_year_id' => $year->id]);
+    $class9 = SchoolClass::create(['name' => 'Class 9', 'order' => 9, 'academic_year_id' => $year->id]);
+    $secA = Section::create(['class_id' => $class10->id, 'name' => 'A', 'order' => 1]);
+    $secB = Section::create(['class_id' => $class9->id, 'name' => 'B', 'order' => 1]);
+
+    for ($i = 1; $i <= 12; $i++) {
+        $u = TenantUser::create([
+            'name' => "Student {$i}",
+            'email' => "student{$i}@wishcraft.test",
+            'password' => Hash::make('password'),
+            'role' => 'student',
+            'is_active' => true,
+        ]);
+
+        $profile = StudentProfile::create([
+            'user_id' => $u->id,
+            'admission_number' => sprintf('ADM-%03d', $i),
+            'sr_number' => sprintf('SR-%03d', $i),
+            'first_name' => sprintf('Student%02d', $i),
+            'last_name' => 'Kumar',
+            'academic_year_id' => $year->id,
+            'class_id' => $i <= 10 ? $class10->id : $class9->id,
+            'section_id' => $i <= 10 ? $secA->id : $secB->id,
+            'phone' => '98765432'.sprintf('%02d', $i),
+            'status' => $i === 12 ? 'inactive' : 'active',
+        ]);
+
+        StudentFamilyDetail::create([
+            'student_profile_id' => $profile->id,
+            'father_name' => $i === 5 ? 'Mahesh Verma' : "Father {$i}",
+            'father_mobile' => '90000000'.sprintf('%02d', $i),
+        ]);
+    }
+
+    // Page 1 (10 per page)
+    $page1 = $this->actingAs($admin, 'tenant')
+        ->getJson("/school/{$tenant->id}/students?draw=1&start=0&length=10&order[0][column]=2&order[0][dir]=asc");
+
+    $page1->assertSuccessful()
+        ->assertJson([
+            'draw' => 1,
+            'recordsTotal' => 12,
+            'recordsFiltered' => 12,
+        ]);
+    expect($page1->json('data'))->toHaveCount(10)
+        ->and($page1->json('data.0.full_name'))->toBe('Student01 Kumar')
+        ->and($page1->json('data.0.edit_url'))->not->toBeNull()
+        ->and($page1->json('data.0.destroy_url'))->not->toBeNull();
+
+    // Page 2 (remaining 2)
+    $page2 = $this->actingAs($admin, 'tenant')
+        ->getJson("/school/{$tenant->id}/students?draw=2&start=10&length=10&order[0][column]=2&order[0][dir]=asc");
+
+    $page2->assertSuccessful()
+        ->assertJson([
+            'draw' => 2,
+            'recordsTotal' => 12,
+            'recordsFiltered' => 12,
+        ]);
+    expect($page2->json('data'))->toHaveCount(2);
+
+    // Filter card + DataTable search[value] (father name search)
+    $filtered = $this->actingAs($admin, 'tenant')
+        ->getJson("/school/{$tenant->id}/students?draw=3&start=0&length=10&class_id={$class10->id}&section_id={$secA->id}&status=active&search[value]=Mahesh");
+
+    $filtered->assertSuccessful()
+        ->assertJson([
+            'draw' => 3,
+            'recordsTotal' => 12,
+            'recordsFiltered' => 1,
+        ]);
+    expect($filtered->json('data.0.full_name'))->toBe('Student05 Kumar')
+        ->and($filtered->json('data.0.father_name'))->toBe('Mahesh Verma');
+
+    // Sort by name descending
+    $sortedDesc = $this->actingAs($admin, 'tenant')
+        ->getJson("/school/{$tenant->id}/students?draw=4&start=0&length=1&order[0][column]=2&order[0][dir]=desc");
+
+    $sortedDesc->assertSuccessful();
+    expect($sortedDesc->json('data.0.full_name'))->toBe('Student12 Kumar');
+
+    // View-only teacher scoped to class 9 does not get edit/destroy URLs or class 10 students
+    $teacher = TenantUser::create([
+        'name' => 'Scoped Teacher',
+        'email' => 'teacher-api@wishcraft.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+    StaffPermission::create([
+        'user_id' => $teacher->id,
+        'can_view_students' => true,
+        'can_manage_students' => false,
+        'can_collect_fees' => false,
+        'can_view_fee_reports' => false,
+    ]);
+    $class9->update(['class_teacher_id' => $teacher->id]);
+
+    $teacherResponse = $this->actingAs($teacher, 'tenant')
+        ->getJson("/school/{$tenant->id}/students?draw=5&start=0&length=10");
+
+    $teacherResponse->assertSuccessful()
+        ->assertJson([
+            'draw' => 5,
+            'recordsTotal' => 2,
+            'recordsFiltered' => 2,
+        ]);
+    expect($teacherResponse->json('data.0.edit_url'))->toBeNull()
+        ->and($teacherResponse->json('data.0.destroy_url'))->toBeNull();
 });

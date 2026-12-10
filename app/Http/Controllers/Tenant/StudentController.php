@@ -31,19 +31,22 @@ use App\Services\FeeService;
 use App\Services\ParentService;
 use App\Services\ResultService;
 use App\Services\StaffAccessScope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 
 class StudentController extends Controller
 {
     use TenantAuthorization;
 
-    public function index(Request $request)
+    public function index(Request $request): View|JsonResponse
     {
         $user = $this->tenantUser();
         $user->authorizeAnyPermission('can_view_students', 'can_manage_students');
@@ -67,6 +70,10 @@ class StudentController extends Controller
             }
         }
 
+        if ($request->ajax() || $request->has('draw')) {
+            return $this->dataTableResponse($request, $user, $scope, $activeYear, $hasAllClasses, $classId, $sectionId);
+        }
+
         $query = StudentProfile::with(['class', 'section', 'academicYear', 'familyDetail'])
             ->orderBy('first_name');
 
@@ -74,32 +81,220 @@ class StudentController extends Controller
             $scope->applyStudentScope($query, $user, $activeYear?->id);
         }
 
-        // Filters
-        if ($classId) {
-            $query->where('class_id', $classId);
-        }
-        if ($sectionId) {
-            $query->where('section_id', $sectionId);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('admission_number', 'like', "%{$search}%")
-                    ->orWhere('sr_number', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
+        $this->applyDirectoryFilters($query, $request, $classId, $sectionId);
 
         $students = $query->paginate(20)->withQueryString();
 
         return view('tenant.students.index', compact(
             'students', 'classes', 'activeYear'
         ));
+    }
+
+    /**
+     * Build a server-side DataTables JSON response for the students directory.
+     */
+    private function dataTableResponse(
+        Request $request,
+        TenantUser $user,
+        StaffAccessScope $scope,
+        ?AcademicYear $activeYear,
+        bool $hasAllClasses,
+        ?int $classId,
+        ?int $sectionId
+    ): JsonResponse {
+        $baseQuery = StudentProfile::query();
+        if (! $hasAllClasses) {
+            $scope->applyStudentScope($baseQuery, $user, $activeYear?->id);
+        }
+        $recordsTotal = (clone $baseQuery)->count();
+
+        $query = StudentProfile::with(['class', 'section', 'academicYear', 'familyDetail']);
+        if (! $hasAllClasses) {
+            $scope->applyStudentScope($query, $user, $activeYear?->id);
+        }
+
+        $this->applyDirectoryFilters($query, $request, $classId, $sectionId);
+
+        $dtSearch = $request->input('search.value');
+        if (is_string($dtSearch) && trim($dtSearch) !== '') {
+            $this->applySearchTerm($query, trim($dtSearch));
+        }
+
+        $recordsFiltered = (clone $query)->count();
+
+        $this->applyOrdering($query, $request);
+
+        $start = max(0, $request->integer('start', 0));
+        $requestedLength = $request->integer('length', 20);
+        $length = $requestedLength === -1 ? 100 : min(max($requestedLength, 1), 100);
+
+        $students = $query->offset($start)->limit($length)->get();
+
+        $hasFeesModule = Helpers::hasModule('fees');
+        $canCollectFees = $hasFeesModule && $user->hasPermission('can_collect_fees');
+        $canViewFeeLedger = $hasFeesModule && ($user->hasPermission('can_view_fee_reports') || $canCollectFees);
+        $canManageStudents = $user->hasPermission('can_manage_students');
+
+        $data = $students->map(function (StudentProfile $student) use (
+            $canCollectFees,
+            $canViewFeeLedger,
+            $canManageStudents
+        ): array {
+            $hindiFullName = $student->first_name_hi
+                ? trim($student->first_name_hi.' '.($student->last_name_hi ?? ''))
+                : null;
+
+            return [
+                'id' => $student->id,
+                'sr_or_admission' => $student->sr_number ?? $student->admission_number,
+                'admission_number' => $student->admission_number,
+                'sr_number' => $student->sr_number,
+                'full_name' => $student->full_name,
+                'hindi_name' => $hindiFullName,
+                'initial' => mb_strtoupper(mb_substr((string) $student->first_name, 0, 1)),
+                'photo_url' => $student->photo ? Storage::url($student->photo) : null,
+                'class_section' => $student->class_section,
+                'father_name' => $student->familyDetail?->father_name,
+                'father_name_hi' => $student->familyDetail?->father_name_hi,
+                'mobile' => $student->phone ?? $student->familyDetail?->father_mobile,
+                'status' => $student->status,
+                'status_label' => ucfirst((string) $student->status),
+                'show_url' => route('tenant.students.show', $student, false),
+                'collect_fee_url' => $canCollectFees
+                    ? route('tenant.fees.collections.create', ['student_id' => $student->id], false)
+                    : null,
+                'fee_ledger_url' => $canViewFeeLedger
+                    ? route('tenant.fees.collections.ledger', ['student_id' => $student->id], false)
+                    : null,
+                'edit_url' => $canManageStudents
+                    ? route('tenant.students.edit', $student, false)
+                    : null,
+                'destroy_url' => $canManageStudents
+                    ? route('tenant.students.destroy', $student, false)
+                    : null,
+            ];
+        })->values();
+
+        return response()->json([
+            'draw' => $request->integer('draw', 1),
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $data,
+        ]);
+    }
+
+    /**
+     * Apply directory filter card constraints to the student query.
+     */
+    private function applyDirectoryFilters(
+        Builder $query,
+        Request $request,
+        ?int $classId,
+        ?int $sectionId
+    ): void {
+        if ($classId) {
+            $query->where('class_id', $classId);
+        }
+
+        if ($sectionId) {
+            $query->where('section_id', $sectionId);
+        }
+
+        if ($request->filled('status') && is_string($request->input('status'))) {
+            $query->where('status', $request->input('status'));
+        }
+
+        $filterSearch = $request->input('filter_search');
+        if (! is_string($filterSearch) || trim($filterSearch) === '') {
+            $rawSearch = $request->input('search');
+            $filterSearch = is_string($rawSearch) ? $rawSearch : null;
+        }
+
+        if (is_string($filterSearch) && trim($filterSearch) !== '') {
+            $this->applySearchTerm($query, trim($filterSearch));
+        }
+    }
+
+    /**
+     * Filter students by name, admission/SR numbers, phone, or father details.
+     */
+    private function applySearchTerm(Builder $query, string $term): void
+    {
+        $like = '%'.$term.'%';
+        $tokens = preg_split('/\s+/', $term, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $query->where(function (Builder $q) use ($like, $tokens): void {
+            $q->where('first_name', 'like', $like)
+                ->orWhere('last_name', 'like', $like)
+                ->orWhere('first_name_hi', 'like', $like)
+                ->orWhere('last_name_hi', 'like', $like)
+                ->orWhere('admission_number', 'like', $like)
+                ->orWhere('sr_number', 'like', $like)
+                ->orWhere('phone', 'like', $like)
+                ->orWhereHas('familyDetail', function (Builder $familyQuery) use ($like): void {
+                    $familyQuery->where('father_name', 'like', $like)
+                        ->orWhere('father_name_hi', 'like', $like)
+                        ->orWhere('father_mobile', 'like', $like);
+                });
+
+            if (count($tokens) > 1) {
+                $q->orWhere(function (Builder $nameQuery) use ($tokens): void {
+                    foreach ($tokens as $token) {
+                        $tokenLike = '%'.$token.'%';
+                        $nameQuery->where(function (Builder $partQuery) use ($tokenLike): void {
+                            $partQuery->where('first_name', 'like', $tokenLike)
+                                ->orWhere('last_name', 'like', $tokenLike)
+                                ->orWhere('first_name_hi', 'like', $tokenLike)
+                                ->orWhere('last_name_hi', 'like', $tokenLike);
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * Apply DataTables column sorting, defaulting to student name ascending.
+     */
+    private function applyOrdering(Builder $query, Request $request): void
+    {
+        $orderColIndex = $request->input('order.0.column');
+        $orderDir = strtolower((string) $request->input('order.0.dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        if ($orderColIndex === null) {
+            $query->orderBy('student_profiles.first_name')->orderBy('student_profiles.last_name');
+
+            return;
+        }
+
+        match ((int) $orderColIndex) {
+            1 => $query->orderByRaw('COALESCE(student_profiles.sr_number, student_profiles.admission_number) '.$orderDir),
+            2 => $query->orderBy('student_profiles.first_name', $orderDir)
+                ->orderBy('student_profiles.last_name', $orderDir),
+            3 => $query->orderBy(
+                SchoolClass::select('order')
+                    ->whereColumn('classes.id', 'student_profiles.class_id')
+                    ->limit(1),
+                $orderDir
+            )->orderBy(
+                Section::select('name')
+                    ->whereColumn('sections.id', 'student_profiles.section_id')
+                    ->limit(1),
+                $orderDir
+            ),
+            4 => $query->orderBy(
+                StudentFamilyDetail::select('father_name')
+                    ->whereColumn('student_family_details.student_profile_id', 'student_profiles.id')
+                    ->limit(1),
+                $orderDir
+            ),
+            5 => $query->orderBy('student_profiles.phone', $orderDir),
+            6 => $query->orderBy('student_profiles.status', $orderDir),
+            default => $query->orderBy('student_profiles.first_name', 'asc')
+                ->orderBy('student_profiles.last_name', 'asc'),
+        };
+
+        $query->orderBy('student_profiles.id', $orderDir);
     }
 
     public function create()
