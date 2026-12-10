@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
-use App\Models\ClassSubject;
 use App\Models\LeaveApplication;
 use App\Models\LibraryMember;
 use App\Models\SchoolClass;
@@ -15,12 +14,12 @@ use App\Models\StaffAttendance;
 use App\Models\StaffDocument;
 use App\Models\StaffPermission;
 use App\Models\StaffProfile;
-use App\Models\StaffSubjectAssignment;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
 use App\Services\ParentService;
+use App\Services\SubjectAllocationService;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -190,17 +189,10 @@ class StaffController extends Controller
 
             // Subject assignments (teaching staff only)
             if ($request->staff_type === 'teaching' && $request->has('assignments')) {
-                foreach ($request->assignments as $assignment) {
-                    if (! empty($assignment['class_id']) && ! empty($assignment['subject_name'])) {
-                        StaffSubjectAssignment::create([
-                            'staff_profile_id' => $staff->id,
-                            'class_id' => $assignment['class_id'],
-                            'section_id' => $assignment['section_id'] ?? null,
-                            'subject_name' => $assignment['subject_name'],
-                            'subject_name_hi' => $assignment['subject_name_hi'] ?? null,
-                        ]);
-                    }
-                }
+                app(SubjectAllocationService::class)->syncFromStaffForm(
+                    $staff,
+                    (array) $request->input('assignments', [])
+                );
             }
 
             // Documents
@@ -306,7 +298,11 @@ class StaffController extends Controller
                 ->orderBy('order')->get()
             : collect();
 
-        return view('tenant.staff.edit', compact('staff', 'activeYear', 'classes'));
+        $editableAssignments = $staff->staff_type === 'teaching'
+            ? app(SubjectAllocationService::class)->allocationsForStaff($staff, $activeYear)
+            : collect();
+
+        return view('tenant.staff.edit', compact('staff', 'activeYear', 'classes', 'editableAssignments'));
     }
 
     public function update(Request $request, StaffProfile $staff)
@@ -334,7 +330,7 @@ class StaffController extends Controller
                     ->store('staff/photos', 'public');
             }
 
-            $staff->update($request->except(['photo', 'documents', 'assignments', '_token', '_method']));
+            $staff->update($request->except(['photo', 'documents', 'assignments', 'sync_assignments', '_token', '_method']));
 
             $staff->address()->updateOrCreate(
                 ['staff_profile_id' => $staff->id],
@@ -352,22 +348,12 @@ class StaffController extends Controller
                 ])
             );
 
-            // Update subject assignments
-            if ($staff->staff_type === 'teaching') {
-                $staff->subjectAssignments()->delete();
-                if ($request->has('assignments')) {
-                    foreach ($request->assignments as $assignment) {
-                        if (! empty($assignment['class_id']) && ! empty($assignment['subject_name'])) {
-                            StaffSubjectAssignment::create([
-                                'staff_profile_id' => $staff->id,
-                                'class_id' => $assignment['class_id'],
-                                'section_id' => $assignment['section_id'] ?? null,
-                                'subject_name' => $assignment['subject_name'],
-                                'subject_name_hi' => $assignment['subject_name_hi'] ?? null,
-                            ]);
-                        }
-                    }
-                }
+            // Update subject assignments across StaffSubjectAssignment, ClassSubject, and SectionSubjectTeacher
+            if ($staff->staff_type === 'teaching' && ($request->boolean('sync_assignments') || $request->has('assignments'))) {
+                app(SubjectAllocationService::class)->syncFromStaffForm(
+                    $staff,
+                    (array) $request->input('assignments', [])
+                );
             }
 
             // Documents
@@ -479,7 +465,7 @@ class StaffController extends Controller
      *     classTeacherClasses: Collection<int, SchoolClass>,
      *     classTeacherSections: Collection<int, Section>,
      *     mergedSubjects: Collection<int, array{class_name: string, section_name: string, subject_name: string, subject_name_hi: ?string, periods_per_week: ?int, source: string}>,
-     *     timetableGrid: array<int, array<int, TimetableEntry>>,
+     *     timetableGrid: array<int, array<int, list<TimetableEntry>>>,
      *     timetablePeriods: array<int, int>,
      *     timetableEntriesCount: int
      * }
@@ -488,7 +474,6 @@ class StaffController extends Controller
     {
         $classTeacherClasses = collect();
         $classTeacherSections = collect();
-        $assignedClassSubjects = collect();
         $timetableGrid = [];
         $timetablePeriods = [];
         $timetableEntriesCount = 0;
@@ -513,27 +498,20 @@ class StaffController extends Controller
                 }
             }
 
-            if ($activeClassIds->isNotEmpty()) {
-                $assignedClassSubjects = ClassSubject::with('class')
-                    ->whereIn('class_id', $activeClassIds)
-                    ->where('teacher_id', $staff->id)
-                    ->where('is_active', true)
-                    ->orderBy('class_id')
-                    ->orderBy('sort_order')
-                    ->get();
-            }
-
             if ($hasTimetableModule && $staff->staff_type === 'teaching') {
                 $entries = TimetableEntry::with(['class', 'section'])
                     ->where('academic_year_id', $activeYear->id)
                     ->where('teacher_id', $staff->id)
                     ->orderBy('period_number')
                     ->orderBy('day_of_week')
+                    ->orderBy('class_id')
+                    ->orderBy('section_id')
+                    ->orderBy('id')
                     ->get();
 
                 $timetableEntriesCount = $entries->count();
                 foreach ($entries as $entry) {
-                    $timetableGrid[$entry->period_number][$entry->day_of_week] = $entry;
+                    $timetableGrid[$entry->period_number][$entry->day_of_week][] = $entry;
                     $timetablePeriods[$entry->period_number] = $entry->period_number;
                 }
                 ksort($timetablePeriods);
@@ -541,7 +519,9 @@ class StaffController extends Controller
             }
         }
 
-        $mergedSubjects = $this->mergeSubjectAllocations($staff->subjectAssignments, $assignedClassSubjects);
+        $mergedSubjects = $staff->staff_type === 'teaching'
+            ? app(SubjectAllocationService::class)->allocationsForStaff($staff, $activeYear)
+            : collect();
 
         return compact(
             'classTeacherClasses',
@@ -551,52 +531,6 @@ class StaffController extends Controller
             'timetablePeriods',
             'timetableEntriesCount'
         );
-    }
-
-    /**
-     * Merge staff profile subject assignments with active-year class subject allocations without duplicates.
-     *
-     * @param  Collection<int, StaffSubjectAssignment>  $profileAssignments
-     * @param  Collection<int, ClassSubject>  $classSubjects
-     * @return Collection<int, array{class_name: string, section_name: string, subject_name: string, subject_name_hi: ?string, periods_per_week: ?int, source: string}>
-     */
-    private function mergeSubjectAllocations(Collection $profileAssignments, Collection $classSubjects): Collection
-    {
-        $items = collect();
-        $seenKeys = [];
-
-        foreach ($classSubjects as $subject) {
-            $key = ($subject->class_id ?? 0).'|'.mb_strtolower(trim($subject->subject_name));
-            $seenKeys[$key] = true;
-
-            $items->push([
-                'class_name' => $subject->class?->name ?? '—',
-                'section_name' => 'All',
-                'subject_name' => $subject->subject_name,
-                'subject_name_hi' => $subject->subject_name_hi,
-                'periods_per_week' => $subject->periods_per_week,
-                'source' => 'curriculum',
-            ]);
-        }
-
-        foreach ($profileAssignments as $assignment) {
-            $key = ($assignment->class_id ?? 0).'|'.mb_strtolower(trim($assignment->subject_name));
-
-            if ($assignment->section_id === null && isset($seenKeys[$key])) {
-                continue;
-            }
-
-            $items->push([
-                'class_name' => $assignment->class?->name ?? '—',
-                'section_name' => $assignment->section?->name ?? 'All',
-                'subject_name' => $assignment->subject_name,
-                'subject_name_hi' => $assignment->subject_name_hi,
-                'periods_per_week' => null,
-                'source' => 'profile',
-            ]);
-        }
-
-        return $items;
     }
 
     /**

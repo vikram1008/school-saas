@@ -285,10 +285,17 @@
                                             </td>
                                             <td>
                                                 {{-- Inline teacher change --}}
+                                                @php
+                                                    $subjKey = mb_strtolower(trim($subject->subject_name));
+                                                    $effectiveTeacherId = ($sectionId && isset($sectionTeacherIds[$subjKey]))
+                                                        ? $sectionTeacherIds[$subjKey]
+                                                        : $subject->teacher_id;
+                                                @endphp
                                                 <form action="{{ route('tenant.subjects.update', $subject) }}"
                                                       method="POST"
                                                       class="d-flex gap-1 align-items-center">
                                                     @csrf @method('PUT')
+                                                    <input type="hidden" name="section_id" value="{{ $sectionId }}">
                                                     <input type="hidden" name="subject_name"
                                                            value="{{ $subject->subject_name }}">
                                                     <input type="hidden" name="subject_name_hi"
@@ -304,7 +311,7 @@
                                                         <option value="">— No Teacher —</option>
                                                         @foreach($teachers as $teacher)
                                                             <option value="{{ $teacher->id }}"
-                                                                {{ $subject->teacher_id == $teacher->id ? 'selected' : '' }}>
+                                                                {{ (int) $effectiveTeacherId === (int) $teacher->id ? 'selected' : '' }}>
                                                                 {{ $teacher->full_name }}
                                                                 @if($teacher->designation)
                                                                     ({{ $teacher->designation }})

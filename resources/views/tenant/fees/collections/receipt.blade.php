@@ -484,9 +484,15 @@
                         </tr>
                     @endif
                     @if($feeCollection->student->familyDetail?->father_mobile)
+                        @php
+                            $receiptViewer = auth('tenant')->user();
+                            $maskReceiptMobile = $receiptViewer?->isStaff() && ! $receiptViewer->hasPermission('can_view_student_contact_info');
+                        @endphp
                         <tr>
                             <td class="sr-info-key">Mobile</td>
-                            <td class="sr-info-val tabular-nums">{{ $feeCollection->student->familyDetail->father_mobile }}</td>
+                            <td class="sr-info-val tabular-nums">
+                                {{ $maskReceiptMobile ? \App\Helpers\Helpers::maskPhone($feeCollection->student->familyDetail->father_mobile) : $feeCollection->student->familyDetail->father_mobile }}
+                            </td>
                         </tr>
                     @endif
                 </table>

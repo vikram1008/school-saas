@@ -117,9 +117,15 @@
                                 </div>
                             </td>
                             <td>
-                                <p class="fw-semibold mb-0 small">{{ $parent->mobile ?? $parent->phone ?? '—' }}</p>
+                                @php
+                                    $rawParentMobile = $parent->mobile ?? $parent->phone;
+                                    $showFullContact = $canViewContactInfo ?? (bool) (auth('tenant')->user()?->isSchoolAdmin() || auth('tenant')->user()?->hasPermission('can_view_student_contact_info'));
+                                @endphp
+                                <p class="fw-semibold mb-0 small font-monospace">
+                                    {{ $rawParentMobile ? ($showFullContact ? $rawParentMobile : \App\Helpers\Helpers::maskPhone($rawParentMobile)) : '—' }}
+                                </p>
                                 <p class="text-muted small mb-0">
-                                    Login: {{ $parent->user?->email ?? '—' }}
+                                    Login: {{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}
                                 </p>
                             </td>
                             <td>

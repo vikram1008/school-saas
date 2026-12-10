@@ -254,6 +254,7 @@ test('student details page hides module links and overview tabs when staff lacks
     StaffPermission::create([
         'user_id' => $librarian->id,
         'can_view_students' => true,
+        'can_view_all_classes' => true,
         'can_manage_students' => false,
         'can_collect_fees' => false,
         'can_view_fee_reports' => false,

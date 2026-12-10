@@ -26,7 +26,6 @@ class StaffAccessScope
     public function hasSchoolWideStudentDirectoryAccess(TenantUser $user): bool
     {
         return $user->isSchoolAdmin()
-            || ! $user->isTeacher()
             || $user->hasAnyPermission(
                 'can_view_all_classes',
                 'can_manage_students',
@@ -44,8 +43,17 @@ class StaffAccessScope
     public function hasSchoolWideParentAccess(TenantUser $user): bool
     {
         return $user->isSchoolAdmin()
-            || ! $user->isTeacher()
             || $user->hasAnyPermission('can_view_all_classes', 'can_manage_parents');
+    }
+
+    /**
+     * Whether the user is authorized to see unmasked student/parent contact info
+     * (mobile numbers, WhatsApp, email, and residential address).
+     */
+    public function canViewStudentContactInfo(TenantUser $user): bool
+    {
+        return $user->isSchoolAdmin()
+            || $user->hasPermission('can_view_student_contact_info');
     }
 
     /**
@@ -243,17 +251,59 @@ class StaffAccessScope
     }
 
     /**
+     * Resolve directory access scope. When explicit allowed_class_ids are configured on
+     * StaffPermission, directory access is strictly limited to those active classes;
+     * otherwise it falls back to the staff member's academic teaching scope.
+     *
+     * @return array{
+     *     full_class_ids: list<int>,
+     *     section_ids: list<int>,
+     *     class_ids: list<int>,
+     *     period_ids: list<int>,
+     *     subject_scopes: list<array{class_id: int, section_id: ?int, subject: string}>
+     * }
+     */
+    public function studentDirectoryScope(TenantUser $user, ?int $academicYearId = null): array
+    {
+        if ($user->isStaff()) {
+            $configuredIds = $user->resolvedPermissions()->allowed_class_ids ?? [];
+            if (is_array($configuredIds) && $configuredIds !== []) {
+                $activeClassIds = $this->resolveActiveClassIds($academicYearId);
+                $explicitClassIds = $activeClassIds === []
+                    ? []
+                    : array_values(array_intersect(
+                        $activeClassIds,
+                        array_map('intval', $configuredIds)
+                    ));
+
+                return [
+                    'full_class_ids' => $explicitClassIds,
+                    'section_ids' => [],
+                    'class_ids' => $explicitClassIds,
+                    'period_ids' => [],
+                    'subject_scopes' => [],
+                ];
+            }
+        }
+
+        return $this->academicTeachingScope($user, $academicYearId);
+    }
+
+    /**
      * Restrict a StudentProfile query to the staff member's assigned classes/sections.
      */
     public function applyStudentScope(
         Builder $query,
         TenantUser $user,
         ?int $academicYearId = null,
-        bool $classTeacherOnly = false
+        bool $classTeacherOnly = false,
+        bool $forDirectory = false
     ): Builder {
         $scope = $classTeacherOnly
             ? $this->classTeacherScope($user, $academicYearId)
-            : $this->academicTeachingScope($user, $academicYearId);
+            : ($forDirectory
+                ? $this->studentDirectoryScope($user, $academicYearId)
+                : $this->academicTeachingScope($user, $academicYearId));
 
         if ($scope['full_class_ids'] === [] && $scope['section_ids'] === []) {
             return $query->whereRaw('0 = 1');
@@ -288,7 +338,9 @@ class StaffAccessScope
 
         $scope = $classTeacherOnly
             ? $this->classTeacherScope($user, $student->academic_year_id)
-            : $this->academicTeachingScope($user, $student->academic_year_id);
+            : ($forDirectory
+                ? $this->studentDirectoryScope($user, $student->academic_year_id)
+                : $this->academicTeachingScope($user, $student->academic_year_id));
 
         if (in_array((int) $student->class_id, $scope['full_class_ids'], true)) {
             return true;
@@ -304,9 +356,10 @@ class StaffAccessScope
     public function accessibleClasses(
         TenantUser $user,
         ?int $academicYearId = null,
-        bool $classTeacherOnly = false
+        bool $classTeacherOnly = false,
+        bool $forDirectory = false
     ): Collection {
-        if ($this->hasSchoolWideAcademicAccess($user)) {
+        if ($forDirectory ? $this->hasSchoolWideStudentDirectoryAccess($user) : $this->hasSchoolWideAcademicAccess($user)) {
             return $academicYearId
                 ? SchoolClass::where('academic_year_id', $academicYearId)->orderBy('order')->get()
                 : SchoolClass::orderBy('order')->get();
@@ -314,7 +367,9 @@ class StaffAccessScope
 
         $scope = $classTeacherOnly
             ? $this->classTeacherScope($user, $academicYearId)
-            : $this->academicTeachingScope($user, $academicYearId);
+            : ($forDirectory
+                ? $this->studentDirectoryScope($user, $academicYearId)
+                : $this->academicTeachingScope($user, $academicYearId));
 
         if ($scope['class_ids'] === []) {
             return collect();
@@ -335,15 +390,18 @@ class StaffAccessScope
         TenantUser $user,
         int $classId,
         ?int $academicYearId = null,
-        bool $classTeacherOnly = false
+        bool $classTeacherOnly = false,
+        bool $forDirectory = false
     ): ?array {
-        if ($this->hasSchoolWideAcademicAccess($user)) {
+        if ($forDirectory ? $this->hasSchoolWideStudentDirectoryAccess($user) : $this->hasSchoolWideAcademicAccess($user)) {
             return null;
         }
 
         $scope = $classTeacherOnly
             ? $this->classTeacherScope($user, $academicYearId)
-            : $this->academicTeachingScope($user, $academicYearId);
+            : ($forDirectory
+                ? $this->studentDirectoryScope($user, $academicYearId)
+                : $this->academicTeachingScope($user, $academicYearId));
 
         if (in_array($classId, $scope['full_class_ids'], true)) {
             return null;
@@ -368,9 +426,10 @@ class StaffAccessScope
         TenantUser $user,
         int $classId,
         ?int $academicYearId = null,
-        bool $classTeacherOnly = false
+        bool $classTeacherOnly = false,
+        bool $forDirectory = false
     ): Collection {
-        $allowedIds = $this->allowedSectionIdsForClass($user, $classId, $academicYearId, $classTeacherOnly);
+        $allowedIds = $this->allowedSectionIdsForClass($user, $classId, $academicYearId, $classTeacherOnly, $forDirectory);
 
         if ($allowedIds === null) {
             return Section::where('class_id', $classId)->orderBy('order')->get();
@@ -391,13 +450,14 @@ class StaffAccessScope
         int $classId,
         ?int $sectionId = null,
         bool $classTeacherOnly = false,
-        ?int $academicYearId = null
+        ?int $academicYearId = null,
+        bool $forDirectory = false
     ): bool {
-        if ($this->hasSchoolWideAcademicAccess($user)) {
+        if ($forDirectory ? $this->hasSchoolWideStudentDirectoryAccess($user) : $this->hasSchoolWideAcademicAccess($user)) {
             return true;
         }
 
-        $allowedIds = $this->allowedSectionIdsForClass($user, $classId, $academicYearId, $classTeacherOnly);
+        $allowedIds = $this->allowedSectionIdsForClass($user, $classId, $academicYearId, $classTeacherOnly, $forDirectory);
         if ($allowedIds === null) {
             return true;
         }

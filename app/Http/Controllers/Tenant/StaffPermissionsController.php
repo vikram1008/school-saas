@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
 use App\Models\StaffPermission;
 use App\Models\TenantUser;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class StaffPermissionsController extends Controller
@@ -46,13 +49,23 @@ class StaffPermissionsController extends Controller
             ]))
             ->groupBy('group');
 
-        return view('tenant.staff.permissions.edit', compact('staffUser', 'permissions', 'grouped'));
+        $activeYear = AcademicYear::active();
+        $classes = $activeYear
+            ? SchoolClass::where('academic_year_id', $activeYear->id)->orderBy('order')->get()
+            : SchoolClass::orderBy('order')->get();
+
+        return view('tenant.staff.permissions.edit', compact('staffUser', 'permissions', 'grouped', 'classes'));
     }
 
     public function update(Request $request, int $userId): RedirectResponse
     {
         $staffUser = TenantUser::whereIn('role', TenantUser::STAFF_ROLES)
             ->findOrFail($userId);
+
+        $request->validate([
+            'allowed_class_ids' => ['nullable', 'array'],
+            'allowed_class_ids.*' => ['integer', Rule::exists(SchoolClass::class, 'id')],
+        ]);
 
         $permissionKeys = array_keys(StaffPermission::permissionMeta());
         $currentTenant = function_exists('tenant') ? tenant() : null;
@@ -65,6 +78,9 @@ class StaffPermissionsController extends Controller
             }
             $data[$key] = $request->boolean($key);
         }
+
+        $allowedClassIds = array_values(array_unique(array_map('intval', $request->input('allowed_class_ids', []))));
+        $data['allowed_class_ids'] = $allowedClassIds !== [] ? $allowedClassIds : null;
 
         StaffPermission::updateOrCreate(
             ['user_id' => $staffUser->id],
@@ -83,7 +99,10 @@ class StaffPermissionsController extends Controller
 
         StaffPermission::updateOrCreate(
             ['user_id' => $staffUser->id],
-            StaffPermission::defaultsForRole($staffUser->role)
+            array_merge(
+                StaffPermission::defaultsForRole($staffUser->role),
+                ['allowed_class_ids' => null]
+            )
         );
 
         return redirect()

@@ -25,20 +25,23 @@ class ParentController extends Controller
         $user->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
         $scope = app(StaffAccessScope::class);
+        $canViewContactInfo = $scope->canViewStudentContactInfo($user);
         $query = ParentProfile::with(['user', 'students'])
             ->orderBy('first_name');
 
         if (! $scope->hasSchoolWideParentAccess($user)) {
-            $query->whereHas('students', fn ($q) => $scope->applyStudentScope($q, $user));
+            $query->whereHas('students', fn ($q) => $scope->applyStudentScope($q, $user, forDirectory: true));
         }
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search, $canViewContactInfo): void {
                 $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('mobile', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('last_name', 'like', "%{$search}%");
+                if ($canViewContactInfo) {
+                    $q->orWhere('mobile', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                }
             });
         }
 
@@ -48,7 +51,7 @@ class ParentController extends Controller
 
         $parents = $query->paginate(20)->withQueryString();
 
-        return view('tenant.parents.index', compact('parents'));
+        return view('tenant.parents.index', compact('parents', 'canViewContactInfo'));
     }
 
     public function show(ParentProfile $parent)
@@ -57,9 +60,12 @@ class ParentController extends Controller
         $user->authorizeAnyPermission('can_view_parents', 'can_manage_parents');
 
         $scope = app(StaffAccessScope::class);
+        $canViewContactInfo = $scope->canViewStudentContactInfo($user);
+        $canManageParents = $user->isSchoolAdmin() || $user->hasPermission('can_manage_parents');
+
         if (! $scope->hasSchoolWideParentAccess($user)) {
             $hasAccessibleChild = $parent->students()
-                ->where(fn ($q) => $scope->applyStudentScope($q, $user))
+                ->where(fn ($q) => $scope->applyStudentScope($q, $user, forDirectory: true))
                 ->exists();
 
             if (! $hasAccessibleChild) {
@@ -78,7 +84,7 @@ class ParentController extends Controller
                 ->all()
             : [];
 
-        return view('tenant.parents.show', compact('parent', 'accessibleStudentIds'));
+        return view('tenant.parents.show', compact('parent', 'accessibleStudentIds', 'canViewContactInfo', 'canManageParents'));
     }
 
     public function edit(ParentProfile $parent)

@@ -14,6 +14,7 @@
     $canManageLibrary = $canManageLibrary ?? false;
     $canManageTc = $canManageTc ?? false;
     $canViewParents = $canViewParents ?? false;
+    $canViewContactInfo = $canViewContactInfo ?? (bool) (auth('tenant')->user()?->isSchoolAdmin() || auth('tenant')->user()?->hasPermission('can_view_student_contact_info'));
     $canViewLeaves = $canViewLeaves ?? false;
     $pendingDemands = $pendingDemands ?? collect();
     $recentFeeCollections = $recentFeeCollections ?? collect();
@@ -298,9 +299,15 @@
                                 <div class="info-label">Mobile</div>
                                 <div class="info-value">
                                     @if($student->phone)
-                                        <a href="tel:{{ $student->phone }}" class="text-dark text-decoration-none">
-                                            <i class="ti tabler-phone text-muted me-1"></i>{{ $student->phone }}
-                                        </a>
+                                        @if($canViewContactInfo)
+                                            <a href="tel:{{ $student->phone }}" class="text-dark text-decoration-none">
+                                                <i class="ti tabler-phone text-muted me-1"></i>{{ $student->phone }}
+                                            </a>
+                                        @else
+                                            <span class="text-dark font-monospace">
+                                                <i class="ti tabler-phone text-muted me-1"></i>{{ \App\Helpers\Helpers::maskPhone($student->phone) }}
+                                            </span>
+                                        @endif
                                     @else
                                         <span class="text-muted">—</span>
                                     @endif
@@ -310,9 +317,15 @@
                                 <div class="info-label">WhatsApp</div>
                                 <div class="info-value">
                                     @if($student->whatsapp)
-                                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $student->whatsapp) }}" target="_blank" class="text-success text-decoration-none">
-                                            <i class="ti tabler-brand-whatsapp me-1"></i>{{ $student->whatsapp }}
-                                        </a>
+                                        @if($canViewContactInfo)
+                                            <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $student->whatsapp) }}" target="_blank" class="text-success text-decoration-none">
+                                                <i class="ti tabler-brand-whatsapp me-1"></i>{{ $student->whatsapp }}
+                                            </a>
+                                        @else
+                                            <span class="text-muted font-monospace">
+                                                <i class="ti tabler-brand-whatsapp me-1"></i>{{ \App\Helpers\Helpers::maskPhone($student->whatsapp) }}
+                                            </span>
+                                        @endif
                                     @else
                                         <span class="text-muted">—</span>
                                     @endif
@@ -511,7 +524,7 @@
                                             @endif
                                             <small class="text-muted text-capitalize">{{ $parent->pivot?->relationship ?? 'Parent' }}</small>
                                             @if($parent->user)
-                                                <code class="d-block small text-primary mt-1">{{ $parent->user->email }}</code>
+                                                <code class="d-block small text-primary mt-1">{{ $canViewContactInfo ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email) }}</code>
                                             @endif
                                         </div>
                                         <div>
@@ -692,7 +705,11 @@
                                 <div class="col-sm-6">
                                     <div class="info-label">Jan Aadhaar Number</div>
                                     <div class="info-value font-monospace">
-                                        {{ $student->jan_aadhaar_number ?? '—' }}
+                                        @if($student->jan_aadhaar_number)
+                                            {{ ($canViewContactInfo || $canManageStudents) ? $student->jan_aadhaar_number : \App\Helpers\Helpers::maskPhone($student->jan_aadhaar_number) }}
+                                        @else
+                                            —
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
@@ -717,7 +734,7 @@
                                 <div class="col-sm-6">
                                     <div class="info-label">Primary Email Address</div>
                                     <div class="info-value">
-                                        {{ $student->email ?? '—' }}
+                                        {{ $student->email ? ($canViewContactInfo ? $student->email : \App\Helpers\Helpers::maskEmail($student->email)) : '—' }}
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
@@ -773,8 +790,8 @@
                                         </div>
                                         <div class="col-sm-4">
                                             <div class="info-label">Mobile Number</div>
-                                            <div class="info-value">
-                                                {{ $student->familyDetail->father_mobile ?? '—' }}
+                                            <div class="info-value font-monospace">
+                                                {{ $student->familyDetail->father_mobile ? ($canViewContactInfo ? $student->familyDetail->father_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->father_mobile)) : '—' }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
@@ -816,8 +833,8 @@
                                         </div>
                                         <div class="col-sm-4">
                                             <div class="info-label">Mobile Number</div>
-                                            <div class="info-value">
-                                                {{ $student->familyDetail->mother_mobile ?? '—' }}
+                                            <div class="info-value font-monospace">
+                                                {{ $student->familyDetail->mother_mobile ? ($canViewContactInfo ? $student->familyDetail->mother_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->mother_mobile)) : '—' }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
@@ -855,7 +872,7 @@
                                             </div>
                                             <div class="col-sm-6">
                                                 <div class="info-label">Mobile</div>
-                                                <div class="info-value">{{ $student->familyDetail->guardian_mobile ?? '—' }}</div>
+                                                <div class="info-value font-monospace">{{ $student->familyDetail->guardian_mobile ? ($canViewContactInfo ? $student->familyDetail->guardian_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->guardian_mobile)) : '—' }}</div>
                                             </div>
                                             <div class="col-sm-6">
                                                 <div class="info-label">Occupation</div>
@@ -893,7 +910,20 @@
                             @endif
                         </div>
                         <div class="card-body p-4">
-                            @if($student->address)
+                            @php
+                                $studentAddress = $student->relationLoaded('address')
+                                    ? $student->getRelation('address')
+                                    : $student->address()->first();
+                            @endphp
+                            @if(! $canViewContactInfo)
+                                <x-empty-state
+                                    icon="shield-lock"
+                                    color="secondary"
+                                    compact
+                                    title="Residential address is hidden for privacy."
+                                    description="Contact your school admin to request Student & Parent Contact Info access."
+                                />
+                            @elseif($studentAddress)
                                 <div class="row g-4">
                                     {{-- Permanent Address --}}
                                     <div class="col-md-6">
@@ -902,19 +932,19 @@
                                                 <i class="ti tabler-home text-primary"></i> Permanent Address
                                             </h6>
                                             <p class="mb-1 fw-medium text-dark">
-                                                {{ $student->address->perm_house_no }} {{ $student->address->perm_street }}
+                                                {{ $studentAddress->perm_house_no }} {{ $studentAddress->perm_street }}
                                             </p>
                                             <p class="text-muted small mb-1">
-                                                {{ $student->address->perm_village_city }}, {{ $student->address->perm_tehsil }}
+                                                {{ $studentAddress->perm_village_city }}, {{ $studentAddress->perm_tehsil }}
                                             </p>
                                             <p class="text-muted small mb-0">
-                                                {{ $student->address->perm_district }}, {{ $student->address->perm_state }} - <strong>{{ $student->address->perm_pincode }}</strong>
+                                                {{ $studentAddress->perm_district }}, {{ $studentAddress->perm_state }} - <strong>{{ $studentAddress->perm_pincode }}</strong>
                                             </p>
-                                            @if($student->address->perm_village_city_hi)
+                                            @if($studentAddress->perm_village_city_hi)
                                                 <div class="mt-2 pt-2 border-top">
                                                     <small class="text-muted">
                                                         <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $student->address->perm_house_no_hi }} {{ $student->address->perm_street_hi }} {{ $student->address->perm_village_city_hi }}
+                                                        {{ $studentAddress->perm_house_no_hi }} {{ $studentAddress->perm_street_hi }} {{ $studentAddress->perm_village_city_hi }}
                                                     </small>
                                                 </div>
                                             @endif
@@ -927,20 +957,20 @@
                                             <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-1">
                                                 <i class="ti tabler-mail-fast text-info"></i> Correspondence Address
                                             </h6>
-                                            @if($student->address->same_as_permanent)
+                                            @if($studentAddress->same_as_permanent)
                                                 <span class="badge bg-label-info mb-2">Same as Permanent</span>
                                                 <p class="mb-1 fw-medium text-dark">
-                                                    {{ $student->address->perm_house_no }} {{ $student->address->perm_street }}
+                                                    {{ $studentAddress->perm_house_no }} {{ $studentAddress->perm_street }}
                                                 </p>
                                                 <p class="text-muted small mb-0">
-                                                    {{ $student->address->perm_village_city }}, {{ $student->address->perm_district }} - {{ $student->address->perm_pincode }}
+                                                    {{ $studentAddress->perm_village_city }}, {{ $studentAddress->perm_district }} - {{ $studentAddress->perm_pincode }}
                                                 </p>
                                             @else
                                                 <p class="mb-1 fw-medium text-dark">
-                                                    {{ $student->address->corr_house_no }} {{ $student->address->corr_street }}
+                                                    {{ $studentAddress->corr_house_no }} {{ $studentAddress->corr_street }}
                                                 </p>
                                                 <p class="text-muted small mb-0">
-                                                    {{ $student->address->corr_village_city }}, {{ $student->address->corr_district }} - {{ $student->address->corr_pincode }}
+                                                    {{ $studentAddress->corr_village_city }}, {{ $studentAddress->corr_district }} - {{ $studentAddress->corr_pincode }}
                                                 </p>
                                             @endif
                                         </div>

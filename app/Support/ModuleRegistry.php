@@ -30,6 +30,7 @@ class ModuleRegistry
         'can_view_fee_reports' => ['fees'],
         'can_manage_fee_setup' => ['fees'],
         'can_view_students' => [],
+        'can_view_student_contact_info' => [],
         'can_view_all_classes' => [],
         'can_manage_students' => [],
         'can_promote_students' => ['student_promotion'],

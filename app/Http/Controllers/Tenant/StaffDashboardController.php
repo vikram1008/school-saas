@@ -221,7 +221,7 @@ class StaffDashboardController extends Controller
                     ->where('role', 'student')
                     ->where('is_active', true)
                     ->count()
-                : $scope->applyStudentScope(StudentProfile::where('status', 'active'), $user)->count();
+                : $scope->applyStudentScope(StudentProfile::where('status', 'active'), $user, forDirectory: true)->count();
         }
 
         // Staff's own attendance this month — staff_attendance uses staff_profile_id, not user_id

@@ -1515,21 +1515,33 @@
                                                         <tr>
                                                             <td class="text-center align-middle fw-bold text-heading">P{{ $periodNum }}</td>
                                                         @foreach($timetableDays as $dayNum => $dayName)
-                                                            @php $entry = $timetableGrid[$periodNum][$dayNum] ?? null; @endphp
+                                                            @php
+                                                                $cellEntries = $timetableGrid[$periodNum][$dayNum] ?? [];
+                                                                $hasConflict = count($cellEntries) > 1;
+                                                            @endphp
                                                             <td class="staff-timetable-cell p-2">
-                                                                    @if($entry)
-                                                                        <div class="staff-timetable-slot">
-                                                                            <div class="fw-semibold text-primary small text-truncate" title="{{ $entry->subject_name }}">
-                                                                                {{ $entry->subject_name }}
-                                                                            </div>
-                                                                            <div class="text-muted" style="font-size: 0.72rem;">
-                                                                                {{ $entry->class?->name ?? 'Class' }}{{ $entry->section ? ' - '.$entry->section->name : '' }}
-                                                                            </div>
-                                                                            @if($entry->room_number)
-                                                                                <div class="text-muted" style="font-size: 0.68rem;">
-                                                                                    Rm {{ $entry->room_number }}
-                                                                                </div>
+                                                                    @if($cellEntries !== [])
+                                                                        <div class="d-flex flex-column gap-1">
+                                                                            @if($hasConflict)
+                                                                                <span class="badge bg-label-warning align-self-start" style="font-size: 0.65rem;">
+                                                                                    Clash ({{ count($cellEntries) }})
+                                                                                </span>
                                                                             @endif
+                                                                            @foreach($cellEntries as $entry)
+                                                                                <div class="staff-timetable-slot {{ $hasConflict ? 'border border-warning-subtle rounded p-1' : '' }}">
+                                                                                    <div class="fw-semibold text-primary small text-truncate" title="{{ $entry->subject_name }}">
+                                                                                        {{ $entry->subject_name }}
+                                                                                    </div>
+                                                                                    <div class="text-muted" style="font-size: 0.72rem;">
+                                                                                        {{ $entry->class?->name ?? 'Class' }}{{ $entry->section ? ' - '.$entry->section->name : '' }}
+                                                                                    </div>
+                                                                                    @if($entry->room_number)
+                                                                                        <div class="text-muted" style="font-size: 0.68rem;">
+                                                                                            Rm {{ $entry->room_number }}
+                                                                                        </div>
+                                                                                    @endif
+                                                                                </div>
+                                                                            @endforeach
                                                                         </div>
                                                                     @else
                                                                         <div class="text-center text-muted small py-2">&mdash;</div>

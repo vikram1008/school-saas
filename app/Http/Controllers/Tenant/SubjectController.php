@@ -7,7 +7,9 @@ use App\Models\AcademicYear;
 use App\Models\ClassSubject;
 use App\Models\SchoolClass;
 use App\Models\Section;
+use App\Models\SectionSubjectTeacher;
 use App\Models\StaffProfile;
+use App\Services\SubjectAllocationService;
 use Illuminate\Http\Request;
 
 class SubjectController extends Controller
@@ -82,20 +84,47 @@ class SubjectController extends Controller
             'subject_name' => ['required', 'string', 'max:100'],
         ]);
 
-        $subject->update([
+        $oldName = $subject->subject_name;
+        $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
+        $allocations = app(SubjectAllocationService::class);
+
+        if ($sectionId !== null && $request->exists('teacher_id')) {
+            $overrideTeacherId = $request->filled('teacher_id') ? (int) $request->teacher_id : null;
+            $allocations->syncFromClassSubject($subject, $sectionId, $overrideTeacherId);
+
+            return redirect()
+                ->back()
+                ->with('success', 'Section subject teacher updated.');
+        }
+
+        $payload = [
             'subject_name' => $request->subject_name,
             'subject_name_hi' => $request->subject_name_hi,
             'periods_per_week' => $request->periods_per_week ?? $subject->periods_per_week,
             'is_active' => $request->boolean('is_active'),
-        ]);
+        ];
+        if ($request->exists('teacher_id')) {
+            $payload['teacher_id'] = $request->filled('teacher_id') ? (int) $request->teacher_id : null;
+        }
+
+        $subject->update($payload);
+
+        if (mb_strtolower(trim($oldName)) !== mb_strtolower(trim($subject->subject_name)) || $subject->wasChanged('subject_name_hi')) {
+            $allocations->renameSubject((int) $subject->class_id, $oldName, $subject->subject_name, $subject->subject_name_hi);
+        }
+
+        if ($request->exists('teacher_id')) {
+            $allocations->syncFromClassSubject($subject);
+        }
 
         return redirect()
-            ->route('tenant.subjects.index')
+            ->back()
             ->with('success', 'Subject updated.');
     }
 
     public function destroy(ClassSubject $subject)
     {
+        app(SubjectAllocationService::class)->removeSubjectAllocations((int) $subject->class_id, $subject->subject_name);
         $subject->delete();
 
         return redirect()
@@ -114,7 +143,7 @@ class SubjectController extends Controller
             : collect();
 
         $classId = $request->class_id;
-        $sectionId = $request->section_id;
+        $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
 
         $sections = $classId
             ? Section::where('class_id', $classId)->orderBy('order')->get()
@@ -127,6 +156,20 @@ class SubjectController extends Controller
                 ->orderBy('sort_order')
                 ->get()
             : collect();
+
+        $sectionTeacherIds = [];
+        if ($classId && $sectionId) {
+            $overrides = SectionSubjectTeacher::where('class_id', $classId)
+                ->where('section_id', $sectionId)
+                ->get();
+            if ($overrides->isNotEmpty()) {
+                $staffByUserId = StaffProfile::whereIn('user_id', $overrides->pluck('user_id')->filter())
+                    ->pluck('id', 'user_id');
+                foreach ($overrides as $ov) {
+                    $sectionTeacherIds[mb_strtolower(trim($ov->subject_name))] = $staffByUserId->get($ov->user_id);
+                }
+            }
+        }
 
         // Available subject names (from all existing subjects in the system)
         $availableSubjects = ClassSubject::select('subject_name', 'subject_name_hi')
@@ -141,7 +184,7 @@ class SubjectController extends Controller
 
         return view('tenant.subjects.assign', compact(
             'classes', 'sections', 'classId', 'sectionId',
-            'assignedSubjects', 'availableSubjects', 'teachers', 'activeYear'
+            'assignedSubjects', 'sectionTeacherIds', 'availableSubjects', 'teachers', 'activeYear'
         ));
     }
 
@@ -152,20 +195,43 @@ class SubjectController extends Controller
             'subject_name' => ['required', 'string', 'max:100'],
         ]);
 
-        $subject = ClassSubject::updateOrCreate(
-            [
-                'class_id' => $request->class_id,
-                'subject_name' => $request->subject_name,
-            ],
-            [
-                'subject_name_hi' => $request->subject_name_hi,
-                'teacher_id' => $request->teacher_id ?: null,
-                'periods_per_week' => $request->periods_per_week ?? 5,
-                'sort_order' => ClassSubject::where('class_id', $request->class_id)
-                    ->max('sort_order') + 1,
-                'is_active' => true,
-            ]
-        );
+        $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
+        $teacherId = $request->filled('teacher_id') ? (int) $request->teacher_id : null;
+        $allocations = app(SubjectAllocationService::class);
+
+        if ($sectionId !== null) {
+            $subject = ClassSubject::firstOrCreate(
+                [
+                    'class_id' => $request->class_id,
+                    'subject_name' => $request->subject_name,
+                ],
+                [
+                    'subject_name_hi' => $request->subject_name_hi,
+                    'teacher_id' => null,
+                    'periods_per_week' => $request->periods_per_week ?? 5,
+                    'sort_order' => ClassSubject::where('class_id', $request->class_id)
+                        ->max('sort_order') + 1,
+                    'is_active' => true,
+                ]
+            );
+            $allocations->syncFromClassSubject($subject, $sectionId, $teacherId);
+        } else {
+            $subject = ClassSubject::updateOrCreate(
+                [
+                    'class_id' => $request->class_id,
+                    'subject_name' => $request->subject_name,
+                ],
+                [
+                    'subject_name_hi' => $request->subject_name_hi,
+                    'teacher_id' => $teacherId,
+                    'periods_per_week' => $request->periods_per_week ?? 5,
+                    'sort_order' => ClassSubject::where('class_id', $request->class_id)
+                        ->max('sort_order') + 1,
+                    'is_active' => true,
+                ]
+            );
+            $allocations->syncFromClassSubject($subject);
+        }
 
         return redirect()
             ->route('tenant.subjects.assign', [
@@ -178,6 +244,7 @@ class SubjectController extends Controller
     public function removeAssign(ClassSubject $subject)
     {
         $classId = $subject->class_id;
+        app(SubjectAllocationService::class)->removeSubjectAllocations((int) $classId, $subject->subject_name);
         $subject->delete();
 
         return redirect()

@@ -469,11 +469,11 @@ test('disabling school module hides those permissions from staff permission ui, 
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/results/exams")->assertForbidden();
     $this->actingAs($teacher, 'tenant')->get("http://{$domain}/results/grade-scales")->assertForbidden();
 
-    // Index counts only permissions for modules delivered to the school (27 total - 4 exams_results - 1 student_promotion = 22)
+    // Index counts only permissions for modules delivered to the school (28 total - 4 exams_results - 1 student_promotion = 23)
     $this->actingAs($admin, 'tenant')
         ->get("http://{$domain}/staff-permissions")
         ->assertOk()
-        ->assertSee('/22');
+        ->assertSee('/23');
 
     // Edit page completely hides disabled module group ("Exams & Results") and disabled item ("Promote Students")
     $this->actingAs($admin, 'tenant')

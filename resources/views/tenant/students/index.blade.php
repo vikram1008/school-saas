@@ -367,7 +367,8 @@
                                 @endif
                             </td>
                             <td class="small text-nowrap">
-                                {{ $student->phone ?? $student->familyDetail?->father_mobile ?? '—' }}
+                                @php $rawMobile = $student->phone ?? $student->familyDetail?->father_mobile; @endphp
+                                {{ $rawMobile ? (($canViewContactInfo ?? true) ? $rawMobile : \App\Helpers\Helpers::maskPhone($rawMobile)) : '—' }}
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-label-{{ $student->status === 'active' ? 'success' : ($student->status === 'graduated' ? 'info' : 'secondary') }}">
@@ -770,6 +771,8 @@
                 },
                 {
                     targets: 5,
+                    orderable: @json((bool) ($canViewContactInfo ?? true)),
+                    searchable: @json((bool) ($canViewContactInfo ?? true)),
                     responsivePriority: 6,
                     render: function (data, type, row) {
                         return `<span class="small text-nowrap">${escapeHtml(row.mobile || '—')}</span>`;

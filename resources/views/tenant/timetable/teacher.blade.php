@@ -65,6 +65,15 @@
         @endphp
 
         {{-- Teacher Summary --}}
+        @if(($conflictSlotsCount ?? 0) > 0)
+            <div class="alert alert-warning d-flex align-items-center mb-4">
+                <i class="icon-base ti tabler-alert-triangle me-2"></i>
+                <div>
+                    Schedule conflict detected: this teacher is assigned to multiple classes in <strong>{{ $conflictSlotsCount }}</strong> time slot(s).
+                </div>
+            </div>
+        @endif
+
         <div class="card mb-4">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-3">
@@ -117,25 +126,34 @@
                                 </td>
                                 @foreach($days as $dayNum => $dayName)
                                     @php
-                                        $entry   = $grid[$period][$dayNum] ?? null;
-                                        $isBusy  = in_array("{$dayNum}-{$period}", $busySlots);
+                                        $cellEntries = $grid[$period][$dayNum] ?? [];
+                                        $hasConflict = count($cellEntries) > 1;
                                     @endphp
                                     <td class="text-center align-middle p-1"
                                         style="min-width:110px;">
-                                        @if($entry)
-                                            <div class="rounded p-2 bg-label-primary">
-                                                <p class="fw-semibold mb-0 small text-primary">
-                                                    {{ $entry->subject_name }}
-                                                </p>
-                                                <p class="text-muted mb-0" style="font-size:10px">
-                                                    {{ $entry->class?->name }}
-                                                    {{ $entry->section ? '('.$entry->section->name.')' : '' }}
-                                                </p>
-                                                @if($entry->room_number)
-                                                    <p class="text-muted mb-0" style="font-size:10px">
-                                                        Room: {{ $entry->room_number }}
-                                                    </p>
+                                        @if($cellEntries !== [])
+                                            <div class="d-flex flex-column gap-1">
+                                                @if($hasConflict)
+                                                    <span class="badge bg-label-warning mx-auto" style="font-size:10px">
+                                                        Clash ({{ count($cellEntries) }})
+                                                    </span>
                                                 @endif
+                                                @foreach($cellEntries as $entry)
+                                                    <div class="rounded p-2 {{ $hasConflict ? 'bg-label-warning border border-warning' : 'bg-label-primary' }}">
+                                                        <p class="fw-semibold mb-0 small {{ $hasConflict ? 'text-warning-emphasis' : 'text-primary' }}">
+                                                            {{ $entry->subject_name }}
+                                                        </p>
+                                                        <p class="text-muted mb-0" style="font-size:10px">
+                                                            {{ $entry->class?->name }}
+                                                            {{ $entry->section ? '('.$entry->section->name.')' : '' }}
+                                                        </p>
+                                                        @if($entry->room_number)
+                                                            <p class="text-muted mb-0" style="font-size:10px">
+                                                                Room: {{ $entry->room_number }}
+                                                            </p>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         @else
                                             <div class="rounded p-2 bg-label-success" style="opacity:0.5">

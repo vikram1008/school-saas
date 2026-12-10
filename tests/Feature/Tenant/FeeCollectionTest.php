@@ -386,6 +386,7 @@ test('only school admin can access and update collected fee payments and non-adm
         'can_collect_fees' => true,
         'can_view_fee_reports' => true,
         'can_view_students' => true,
+        'can_view_all_classes' => true,
     ]);
 
     $studentUser = TenantUser::create([

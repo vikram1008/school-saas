@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Helpers\Helpers;
 use App\Models\StudentProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
@@ -28,6 +29,8 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
         protected ?string $search = null,
         protected ?array $allowedFullClassIds = null,
         protected ?array $allowedSectionIds = null,
+        protected bool $maskContactInfo = false,
+        protected bool $maskAadhaar = false,
     ) {}
 
     public function title(): string
@@ -119,6 +122,22 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
     /** @param StudentProfile $row */
     public function map($row): array
     {
+        $phone = $this->maskContactInfo && $row->phone
+            ? Helpers::maskPhone($row->phone)
+            : $row->phone;
+        $email = $this->maskContactInfo && $row->email
+            ? Helpers::maskEmail($row->email)
+            : $row->email;
+        $fatherMobile = $this->maskContactInfo && $row->familyDetail?->father_mobile
+            ? Helpers::maskPhone($row->familyDetail->father_mobile)
+            : $row->familyDetail?->father_mobile;
+        $motherMobile = $this->maskContactInfo && $row->familyDetail?->mother_mobile
+            ? Helpers::maskPhone($row->familyDetail->mother_mobile)
+            : $row->familyDetail?->mother_mobile;
+        $aadhaar = $this->maskAadhaar && $row->aadhaar_number
+            ? 'XXXX XXXX '.substr($row->aadhaar_number, -4)
+            : $row->aadhaar_number;
+
         return [
             $row->sr_number,
             $row->admission_number,
@@ -130,18 +149,18 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             $row->date_of_birth?->format('d/m/Y'),
             $row->category,
             $row->blood_group,
-            $row->phone,
-            $row->email,
+            $phone,
+            $email,
             $row->class?->name,
             $row->section?->name,
             $row->academicYear?->name,
             $row->status,
             $row->admission_date?->format('d/m/Y'),
             $row->familyDetail?->father_name,
-            $row->familyDetail?->father_mobile,
+            $fatherMobile,
             $row->familyDetail?->mother_name,
-            $row->familyDetail?->mother_mobile,
-            $row->aadhaar_number,
+            $motherMobile,
+            $aadhaar,
             $row->city,
             $row->state,
             $row->pincode,

@@ -56,14 +56,19 @@
 
                     <hr>
 
+                    @php
+                        $rawParentMobile = $parent->mobile ?? $parent->phone;
+                        $showFullContact = $canViewContactInfo ?? (bool) (auth('tenant')->user()?->isSchoolAdmin() || auth('tenant')->user()?->hasPermission('can_view_student_contact_info'));
+                        $allowManageParents = $canManageParents ?? (bool) (auth('tenant')->user()?->isSchoolAdmin() || auth('tenant')->user()?->hasPermission('can_manage_parents'));
+                    @endphp
                     <ul class="list-unstyled mb-0">
                         <li class="mb-3 d-flex">
                             <span class="fw-semibold me-2" style="min-width:110px">Mobile:</span>
-                            <span class="text-muted">{{ $parent->mobile ?? $parent->phone ?? '—' }}</span>
+                            <span class="text-muted font-monospace">{{ $rawParentMobile ? ($showFullContact ? $rawParentMobile : \App\Helpers\Helpers::maskPhone($rawParentMobile)) : '—' }}</span>
                         </li>
                         <li class="mb-3 d-flex">
                             <span class="fw-semibold me-2" style="min-width:110px">Login Email:</span>
-                            <span class="text-muted small">{{ $parent->user?->email ?? '—' }}</span>
+                            <span class="text-muted small">{{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}</span>
                         </li>
                         <li class="mb-3 d-flex">
                             <span class="fw-semibold me-2" style="min-width:110px">Relation:</span>
@@ -87,12 +92,12 @@
                     <hr>
 
                     <div class="d-flex flex-column gap-2">
+                        @if($allowManageParents)
                         <button type="button" class="btn btn-outline-primary"
                                 data-bs-toggle="modal"
                                 data-bs-target="#loginCredentialsModal">
                             <i class="icon-base ti tabler-lock-square-rounded me-1"></i> Login Details
                         </button>
-                        @if(auth('tenant')->user()?->hasPermission('can_manage_parents'))
                         <a href="{{ route('tenant.parents.edit', $parent) }}"
                            class="btn btn-primary">
                             <i class="icon-base ti tabler-edit me-1"></i> Edit
@@ -201,7 +206,7 @@
                         <div class="col-sm-6">
                             <p class="text-muted small mb-1">Username (Email)</p>
                             <p class="fw-semibold mb-0 font-monospace small">
-                                {{ $parent->user?->email ?? '—' }}
+                                {{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}
                             </p>
                         </div>
                         <div class="col-12">
@@ -218,6 +223,7 @@
     </div>
 </div>
 
+@if($allowManageParents)
 {{-- Reset Password Modal --}}
 <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="parentResetPasswordLabel">
     <div class="modal-dialog modal-sm">
@@ -235,7 +241,7 @@
                     <div class="alert alert-info small mb-3">
                         <i class="icon-base ti tabler-info-circle me-1"></i>
                         Leave blank to reset to the <strong>mobile number</strong>
-                        <code class="ms-1">{{ $parent->mobile ?? $parent->phone ?? 'parent123' }}</code>.
+                        <code class="ms-1">{{ $showFullContact ? ($parent->mobile ?? $parent->phone ?? 'parent123') : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone) }}</code>.
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal">(optional)</span></label>
@@ -308,10 +314,11 @@
     'portalLabel' => 'Parent Portal',
     'portalKey' => \App\Models\TenantUser::PORTAL_PARENT,
     'personName' => $parent->full_name,
-    'loginMobile' => $parent->mobile ?? $parent->phone,
-    'defaultPasswordNote' => 'Student Admission No. (or on reset: ' . ($parent->mobile ?? $parent->phone ?? 'parent123') . ')',
+    'loginMobile' => $showFullContact ? ($parent->mobile ?? $parent->phone) : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone),
+    'defaultPasswordNote' => 'Student Admission No. (or on reset: ' . ($showFullContact ? ($parent->mobile ?? $parent->phone ?? 'parent123') : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone)) . ')',
     'defaultPasswordValue' => $parent->students->first()?->admission_number,
-    'canManage' => (bool) auth('tenant')->user()?->hasPermission('can_manage_parents'),
+    'canManage' => true,
 ])
+@endif
 
 @endsection

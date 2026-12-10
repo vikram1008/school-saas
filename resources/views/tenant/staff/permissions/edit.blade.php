@@ -90,6 +90,45 @@
         </div>
       </div>
     @endforelse
+
+    @if(isset($classes) && $classes->isNotEmpty())
+      @php
+        $selectedClassIds = collect(old('allowed_class_ids', $permissions->allowed_class_ids ?? []))->map(fn ($id) => (int) $id)->all();
+        $hasSchoolWideAccess = (bool) $permissions->can_view_all_classes;
+      @endphp
+      <div class="col-12">
+        <div class="card" style="border-radius:1rem;border:none;">
+          <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <h6 class="mb-0 fw-bold text-uppercase small text-muted">Limited Class Access (Student &amp; Parent Directory Scope)</h6>
+              <div class="text-muted small mt-1">
+                When <strong>School-Wide Academic Access</strong> is OFF: check specific classes below to strictly limit this staff member's Student &amp; Parent directory to <strong>only</strong> those classes. Leave all unchecked to fall back to their assigned teaching/class-teacher classes (none for non-teaching staff).
+              </div>
+            </div>
+            <span id="classScopeBadge" class="badge bg-label-{{ $hasSchoolWideAccess ? 'success' : 'warning' }}">
+              {{ $hasSchoolWideAccess ? 'School-Wide Enabled (All Classes)' : 'Limited Class Access Active' }}
+            </span>
+          </div>
+          <div class="card-body">
+            <div class="row g-2" id="allowedClassesContainer">
+              @foreach($classes as $schoolClass)
+                <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+                  <label class="d-flex align-items-center gap-2 p-2 rounded-3 border w-100 {{ $hasSchoolWideAccess ? 'opacity-50' : '' }}" style="cursor:pointer;">
+                    <input type="checkbox"
+                           class="form-check-input mt-0 js-allowed-class-checkbox"
+                           name="allowed_class_ids[]"
+                           value="{{ $schoolClass->id }}"
+                           {{ in_array((int) $schoolClass->id, $selectedClassIds, true) ? 'checked' : '' }}
+                           {{ $hasSchoolWideAccess ? 'disabled' : '' }}>
+                    <span class="small fw-semibold">{{ $schoolClass->name }}</span>
+                  </label>
+                </div>
+              @endforeach
+            </div>
+          </div>
+        </div>
+      </div>
+    @endif
   </div>
 
   <div class="d-flex justify-content-end gap-2 mt-4">
@@ -99,4 +138,34 @@
     </button>
   </div>
 </form>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const schoolWideToggle = document.getElementById('perm_can_view_all_classes');
+    const classCheckboxes = document.querySelectorAll('.js-allowed-class-checkbox');
+    const badge = document.getElementById('classScopeBadge');
+    if (!schoolWideToggle || !classCheckboxes.length) {
+        return;
+    }
+
+    const syncClassScopeUi = () => {
+        const allAllowed = schoolWideToggle.checked;
+        classCheckboxes.forEach((cb) => {
+            cb.disabled = allAllowed;
+            cb.closest('label')?.classList.toggle('opacity-50', allAllowed);
+        });
+        if (badge) {
+            badge.textContent = allAllowed
+                ? 'School-Wide Enabled (All Classes)'
+                : 'Limited Class Access Active';
+            badge.className = 'badge bg-label-' + (allAllowed ? 'success' : 'warning');
+        }
+    };
+
+    schoolWideToggle.addEventListener('change', syncClassScopeUi);
+    syncClassScopeUi();
+});
+</script>
+@endpush
 @endsection

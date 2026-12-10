@@ -474,8 +474,19 @@
                             Subject assignments are only for teaching staff.
                         </div>
                     @else
+                        @php
+                            $assignmentsForForm = ($editableAssignments ?? $staff->subjectAssignments)
+                                ->map(fn ($item): array => is_array($item) ? $item : [
+                                    'class_id' => (int) $item->class_id,
+                                    'section_id' => $item->section_id ? (int) $item->section_id : null,
+                                    'subject_name' => (string) $item->subject_name,
+                                    'subject_name_hi' => $item->subject_name_hi,
+                                ])
+                                ->values();
+                        @endphp
+                        <input type="hidden" name="sync_assignments" value="1">
                         <div id="assignmentsContainer">
-                            @forelse($staff->subjectAssignments as $i => $assignment)
+                            @forelse($assignmentsForForm as $i => $assignment)
                                 <div class="assignment-row border rounded p-3 mb-3">
                                     <div class="row g-3 align-items-end">
                                         <div class="col-sm-4">
@@ -486,7 +497,7 @@
                                                 <option value="">— Select Class —</option>
                                                 @foreach($classes as $class)
                                                     <option value="{{ $class->id }}"
-                                                        {{ $assignment->class_id == $class->id ? 'selected' : '' }}>
+                                                        {{ (int) $assignment['class_id'] === (int) $class->id ? 'selected' : '' }}>
                                                         {{ $class->name }}
                                                     </option>
                                                 @endforeach
@@ -505,14 +516,14 @@
                                             <select name="assignments[{{ $i }}][subject_name]"
                                                     id="subject-select-{{ $i }}"
                                                     class="form-select form-select-sm"
-                                                    data-selected="{{ $assignment->subject_name }}"
+                                                    data-selected="{{ $assignment['subject_name'] }}"
                                                     onchange="syncSubjectHi(this, {{ $i }})">
                                                 <option value="">— Select Subject —</option>
                                             </select>
                                             <input type="hidden"
                                                    name="assignments[{{ $i }}][subject_name_hi]"
                                                    id="subject-hi-{{ $i }}"
-                                                   value="{{ $assignment->subject_name_hi }}">
+                                                   value="{{ $assignment['subject_name_hi'] }}">
                                         </div>
                                         <div class="col-sm-1">
                                             <button type="button"
@@ -839,37 +850,45 @@ document.addEventListener('DOMContentLoaded', function () {
         if (subjectSelect) {
             try {
                 const subjects = await (await fetch(subjectsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)))).json();
+                const normalizedRestore = restoreSubject ? restoreSubject.trim().toLowerCase() : '';
+                let matched = false;
                 subjects.forEach(s => {
                     const opt      = new Option(s.subject_name + (s.subject_name_hi ? ' · ' + s.subject_name_hi : ''), s.subject_name);
                     opt.dataset.hi = s.subject_name_hi || '';
-                    if (restoreSubject && s.subject_name === restoreSubject) {
+                    if (normalizedRestore && s.subject_name.trim().toLowerCase() === normalizedRestore) {
                         opt.selected = true;
+                        matched = true;
                         const h = document.getElementById(`subject-hi-${idx}`);
                         if (h) h.value = s.subject_name_hi || '';
                     }
                     subjectSelect.add(opt);
                 });
+                if (restoreSubject && !matched) {
+                    const fallbackOpt = new Option(restoreSubject, restoreSubject);
+                    fallbackOpt.selected = true;
+                    subjectSelect.add(fallbackOpt);
+                }
             } catch(e) { console.warn('Subjects load failed', e); }
         }
     };
 
     // Restore existing assignments on load
-    @foreach($staff->subjectAssignments as $i => $assignment)
-        @if($assignment->class_id)
+    @foreach($assignmentsForForm ?? collect() as $i => $assignment)
+        @if(!empty($assignment['class_id']))
         (async () => {
             const sel = document.querySelector(`[name="assignments[{{ $i }}][class_id]"]`);
             if (sel) {
                 await loadSectionsForAssignment(
                     sel, {{ $i }},
-                    '{{ $assignment->section_id ?? '' }}',
-                    '{{ addslashes($assignment->subject_name) }}'
+                    '{{ $assignment['section_id'] ?? '' }}',
+                    '{{ addslashes($assignment['subject_name']) }}'
                 );
             }
         })();
         @endif
     @endforeach
 
-    let assignmentCount = {{ max($staff->subjectAssignments->count(), 1) }};
+    let assignmentCount = {{ max(($assignmentsForForm ?? collect())->count(), 1) }};
     const classOptions  = [
         '<option value="">— Select Class —</option>',
         @foreach($classes as $class)

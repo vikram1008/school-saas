@@ -758,15 +758,21 @@ class TimetableController extends Controller
         $grid = [];
         $periods = [];
         $days = TimetableSlot::dayLabels();
+        $conflictSlotsCount = 0;
 
         if ($teacherId && $activeYear) {
             $entries = TimetableEntry::with(['class', 'section'])
                 ->where('academic_year_id', $activeYear->id)
                 ->where('teacher_id', $teacherId)
+                ->orderBy('period_number')
+                ->orderBy('day_of_week')
+                ->orderBy('class_id')
+                ->orderBy('section_id')
+                ->orderBy('id')
                 ->get();
 
             foreach ($entries as $entry) {
-                $grid[$entry->period_number][$entry->day_of_week] = $entry;
+                $grid[$entry->period_number][$entry->day_of_week][] = $entry;
                 $periods[$entry->period_number] = $entry->period_number;
             }
             ksort($periods);
@@ -777,14 +783,19 @@ class TimetableController extends Controller
         $allPeriods = range(1, 8);
         $busySlots = [];
         foreach ($grid as $period => $dayEntries) {
-            foreach ($dayEntries as $day => $entry) {
-                $busySlots[] = "{$day}-{$period}";
+            foreach ($dayEntries as $day => $cellEntries) {
+                if ($cellEntries !== []) {
+                    $busySlots[] = "{$day}-{$period}";
+                    if (count($cellEntries) > 1) {
+                        $conflictSlotsCount++;
+                    }
+                }
             }
         }
 
         return view('tenant.timetable.teacher', compact(
             'teachers', 'teacherId', 'grid',
-            'periods', 'days', 'activeYear', 'busySlots', 'allPeriods'
+            'periods', 'days', 'activeYear', 'busySlots', 'allPeriods', 'conflictSlotsCount'
         ));
     }
 

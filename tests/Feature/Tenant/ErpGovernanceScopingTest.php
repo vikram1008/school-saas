@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\Tenant\ExamController;
+use App\Http\Controllers\Tenant\StudentController;
 use App\Models\AcademicYear;
 use App\Models\ActivityLog;
 use App\Models\AttendancePeriod;
 use App\Models\ClassSubject;
 use App\Models\Exam;
 use App\Models\ExamSubject;
+use App\Models\FeeCollection;
 use App\Models\FeeDemand;
 use App\Models\FeeHead;
 use App\Models\LeaveApplication;
@@ -18,12 +20,16 @@ use App\Models\SectionSubjectTeacher;
 use App\Models\StaffAttendance;
 use App\Models\StaffDocument;
 use App\Models\StaffProfile;
+use App\Models\StudentAddress;
 use App\Models\StudentAttendance;
 use App\Models\StudentBankDetail;
+use App\Models\StudentFamilyDetail;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
+use App\Models\TimetableEntry;
+use App\Services\StaffAccessScope;
 use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -1388,4 +1394,435 @@ test('report cards, marks dropdown, marks export, and profile tabs enforce stric
         ->assertOk()
         ->assertSee(route('tenant.students.show', $stu7A))
         ->assertDontSee(route('tenant.students.show', $stu8));
+});
+
+test('non-teacher staff respect limited class access and student/parent contact info is masked to last 4 digits unless permitted', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $admin = createGovUser('school_admin', 'admin');
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class1 = SchoolClass::create(['name' => 'Class 1', 'order' => 1, 'academic_year_id' => $year->id]);
+    $class2 = SchoolClass::create(['name' => 'Class 2', 'order' => 2, 'academic_year_id' => $year->id]);
+
+    $stu1 = createGovStudent($year, $class1, null, 'Ananya', 'Sharma');
+    $stu1->update([
+        'gender' => 'female',
+        'phone' => '9876543210',
+        'whatsapp' => '9876543211',
+        'email' => 'ananya.sharma@student.test',
+        'aadhaar_number' => '123456789012',
+        'jan_aadhaar_number' => '9988776655',
+    ]);
+    StudentFamilyDetail::create([
+        'student_profile_id' => $stu1->id,
+        'father_name' => 'Rajeev Sharma',
+        'father_mobile' => '9811223344',
+        'mother_name' => 'Kavita Sharma',
+        'mother_mobile' => '9822334455',
+        'guardian_name' => 'Suresh Sharma',
+        'guardian_mobile' => '9833445566',
+    ]);
+    StudentAddress::create([
+        'student_profile_id' => $stu1->id,
+        'perm_house_no' => '42-B',
+        'perm_street' => 'Rose Garden Lane',
+        'perm_village_city' => 'Jaipur',
+        'perm_district' => 'Jaipur',
+        'perm_state' => 'Rajasthan',
+        'perm_pincode' => '302001',
+        'same_as_permanent' => true,
+    ]);
+
+    $stu2 = createGovStudent($year, $class2, null, 'Priya', 'Verma');
+    $stu2->update(['gender' => 'female', 'phone' => '9111222333']);
+
+    $parentUser1 = createGovUser('parent', 'rajeev');
+    $parent1 = ParentProfile::create([
+        'user_id' => $parentUser1->id,
+        'first_name' => 'Rajeev',
+        'last_name' => 'Sharma',
+        'mobile' => '9811223344',
+        'is_active' => true,
+    ]);
+    $parent1->students()->attach($stu1->id, ['relationship' => 'father']);
+
+    $parentUser2 = createGovUser('parent', 'vijay');
+    $parent2 = ParentProfile::create([
+        'user_id' => $parentUser2->id,
+        'first_name' => 'Vijay',
+        'last_name' => 'Verma',
+        'mobile' => '9111222333',
+        'is_active' => true,
+    ]);
+    $parent2->students()->attach($stu2->id, ['relationship' => 'father']);
+
+    // 1. Receptionist by default has can_view_all_classes = false and can_view_student_contact_info = false
+    $receptionist = createGovUser('receptionist', 'desk');
+    expect($receptionist->hasPermission('can_view_all_classes'))->toBeFalse()
+        ->and($receptionist->hasPermission('can_view_student_contact_info'))->toBeFalse();
+
+    // Without assigned classes, receptionist sees 0 students & 0 parents
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students")
+        ->assertOk()
+        ->assertDontSee('Ananya Sharma')
+        ->assertDontSee('Priya Verma');
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students/{$stu1->id}")
+        ->assertForbidden();
+
+    // 2. School Admin assigns ONLY Class 1 to the receptionist via Staff Permissions UI
+    $this->actingAs($admin, 'tenant')
+        ->put("http://{$domain}/staff-permissions/{$receptionist->id}", [
+            'can_view_students' => '1',
+            'can_view_parents' => '1',
+            'can_view_fee_reports' => '1',
+            'can_view_all_classes' => '0',
+            'can_view_student_contact_info' => '0',
+            'allowed_class_ids' => [$class1->id],
+        ])
+        ->assertRedirect();
+
+    $receptionist->unsetRelation('staffPermission');
+    $receptionist->refresh();
+
+    // Sees Class 1 student & parent ONLY, blocked from Class 2
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students")
+        ->assertOk()
+        ->assertSee('Ananya Sharma')
+        ->assertSee('XXXXXX3210')
+        ->assertDontSee('9876543210')
+        ->assertDontSee('Priya Verma');
+
+    // DataTables JSON also masks mobile number
+    $dtResp = $this->actingAs($receptionist, 'tenant')
+        ->getJson("http://{$domain}/students?draw=1&start=0&length=10");
+    $dtResp->assertOk()
+        ->assertJson([
+            'recordsTotal' => 1,
+            'recordsFiltered' => 1,
+        ]);
+    expect($dtResp->json('data.0.mobile'))->toBe('XXXXXX3210');
+
+    // Cannot enumerate full mobile number via search when contact info is masked
+    $enumSearch = $this->actingAs($receptionist, 'tenant')
+        ->getJson("http://{$domain}/students?draw=2&start=0&length=10&filter_search=9876543210");
+    $enumSearch->assertOk()
+        ->assertJson(['recordsFiltered' => 0]);
+
+    // Blocked from Class 2 student & parent
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students/{$stu2->id}")
+        ->assertForbidden();
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/parents/{$parent2->id}")
+        ->assertForbidden();
+
+    // Student profile masks all numbers, removes tel:/wa.me links, and hides address
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students/{$stu1->id}")
+        ->assertOk()
+        ->assertSee('XXXXXX3210')
+        ->assertSee('XXXXXX3211')
+        ->assertSee('XXXXXX3344')
+        ->assertSee('XXXXXX4455')
+        ->assertSee('XXXXXX5566')
+        ->assertSee('XXXXXX6655')
+        ->assertSee('an***@student.test')
+        ->assertDontSee('9876543210')
+        ->assertDontSee('tel:9876543210')
+        ->assertDontSee('wa.me/9876543211')
+        ->assertDontSee('9811223344')
+        ->assertDontSee('9822334455')
+        ->assertDontSee('9833445566')
+        ->assertDontSee('9988776655')
+        ->assertDontSee('Rose Garden Lane');
+
+    // Parent index & show mask mobile/email and omit Login Details modal for view-only staff
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/parents")
+        ->assertOk()
+        ->assertSee('Rajeev Sharma')
+        ->assertSee('XXXXXX3344')
+        ->assertDontSee('9811223344')
+        ->assertDontSee('Vijay Verma');
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/parents?search=9811223344")
+        ->assertOk()
+        ->assertDontSee('Rajeev Sharma');
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/parents/{$parent1->id}")
+        ->assertOk()
+        ->assertSee('XXXXXX3344')
+        ->assertDontSee('9811223344')
+        ->assertDontSee('loginCredentialsModal');
+
+    // Fee receipt also masks father_mobile for staff without contact permission, while parent sees full number
+    $collection = FeeCollection::create([
+        'receipt_number' => 'RCP-MASK-01',
+        'student_profile_id' => $stu1->id,
+        'collected_by' => $admin->id,
+        'payment_mode' => 'cash',
+        'total_amount' => 1000,
+        'collection_date' => now()->toDateString(),
+    ]);
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/fees/collections/receipt/{$collection->id}")
+        ->assertOk()
+        ->assertSee('XXXXXX3344')
+        ->assertDontSee('9811223344');
+
+    $this->actingAs($parentUser1, 'tenant')
+        ->get("http://{$domain}/parent-portal/fees/{$stu1->id}/receipt/{$collection->id}")
+        ->assertOk()
+        ->assertSee('9811223344');
+
+    // Export masks contacts & Aadhaar and writes an ActivityLog entry
+    Excel::fake();
+    app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
+    Auth::guard('tenant')->login($receptionist);
+    app(StudentController::class)->export(Request::create('/students/export', 'GET'));
+
+    Excel::assertDownloaded('students-'.now()->format('Y-m-d').'.xlsx', function ($export) {
+        $rows = $export->query()->get();
+        if ($rows->count() !== 1) {
+            return false;
+        }
+        $mapped = $export->map($rows->first());
+
+        return $mapped[10] === 'XXXXXX3210'
+            && $mapped[11] === 'an***@student.test'
+            && $mapped[18] === 'XXXXXX3344'
+            && $mapped[20] === 'XXXXXX4455'
+            && $mapped[21] === 'XXXX XXXX 9012';
+    });
+
+    expect(ActivityLog::where('action', 'student.exported')->exists())->toBeTrue();
+
+    // 3. Granting can_view_student_contact_info unlocks full contact info & phone search
+    $receptionist->resolvedPermissions()->update(['can_view_student_contact_info' => true]);
+    $receptionist->unsetRelation('staffPermission');
+    $receptionist->refresh();
+
+    $this->actingAs($receptionist, 'tenant')
+        ->get("http://{$domain}/students/{$stu1->id}")
+        ->assertOk()
+        ->assertSee('9876543210')
+        ->assertSee('9811223344')
+        ->assertSee('Rose Garden Lane');
+
+    $unmaskedSearch = $this->actingAs($receptionist, 'tenant')
+        ->getJson("http://{$domain}/students?draw=3&start=0&length=10&filter_search=9876543210");
+    $unmaskedSearch->assertOk()
+        ->assertJson(['recordsFiltered' => 1]);
+    expect($unmaskedSearch->json('data.0.mobile'))->toBe('9876543210');
+
+    // School Admin always sees full contact info and all classes
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/students")
+        ->assertOk()
+        ->assertSee('Ananya Sharma')
+        ->assertSee('Priya Verma')
+        ->assertSee('9876543210');
+
+    // 4. Teacher who teaches a subject across multiple classes (e.g. PE) is strictly limited
+    //    to allowed_class_ids in the student directory when allowed_class_ids is configured
+    $peTeacher = createGovUser('teacher', 'pe');
+    $peProfile = createGovStaff($peTeacher);
+    ClassSubject::create(['class_id' => $class1->id, 'subject_name' => 'Physical Education', 'teacher_id' => $peProfile->id, 'is_active' => true]);
+    ClassSubject::create(['class_id' => $class2->id, 'subject_name' => 'Physical Education', 'teacher_id' => $peProfile->id, 'is_active' => true]);
+
+    $peTeacher->resolvedPermissions()->update([
+        'can_view_students' => true,
+        'can_view_all_classes' => false,
+        'allowed_class_ids' => [$class2->id],
+    ]);
+    $peTeacher->unsetRelation('staffPermission');
+    $peTeacher->refresh();
+
+    $this->actingAs($peTeacher, 'tenant')
+        ->get("http://{$domain}/students")
+        ->assertOk()
+        ->assertSee('Priya Verma')
+        ->assertDontSee('Ananya Sharma');
+
+    $this->actingAs($peTeacher, 'tenant')
+        ->get("http://{$domain}/students/{$stu1->id}")
+        ->assertForbidden();
+});
+
+test('staff profile and teacher timetable render identical entries and flag clashes when multiple classes occupy one slot', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $admin = createGovUser('school_admin', 'admin');
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class8 = SchoolClass::create(['name' => 'Class 8', 'order' => 1, 'academic_year_id' => $year->id]);
+    $sec8B = Section::create(['class_id' => $class8->id, 'name' => 'B', 'order' => 1]);
+    $class10 = SchoolClass::create(['name' => 'Class 10', 'order' => 2, 'academic_year_id' => $year->id]);
+    $sec10B = Section::create(['class_id' => $class10->id, 'name' => 'B', 'order' => 1]);
+
+    $teacher = createGovUser('teacher', 'balwinder');
+    $staff = createGovStaff($teacher);
+
+    TimetableEntry::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class8->id,
+        'section_id' => $sec8B->id,
+        'teacher_id' => $staff->id,
+        'day_of_week' => 5,
+        'period_number' => 1,
+        'subject_name' => 'Physical Education',
+        'room_number' => 'Room 82',
+    ]);
+    TimetableEntry::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class10->id,
+        'section_id' => $sec10B->id,
+        'teacher_id' => $staff->id,
+        'day_of_week' => 5,
+        'period_number' => 1,
+        'subject_name' => 'Physical Education',
+        'room_number' => 'Room 102',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/staff/{$staff->id}")
+        ->assertOk()
+        ->assertSee('Clash (2)')
+        ->assertSee('Class 8 - B')
+        ->assertSee('Rm Room 82')
+        ->assertSee('Class 10 - B')
+        ->assertSee('Rm Room 102');
+
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/timetable/teacher?teacher_id={$staff->id}")
+        ->assertOk()
+        ->assertSee('Schedule conflict detected')
+        ->assertSee('Clash (2)')
+        ->assertSee('Class 8')
+        ->assertSee('Room: Room 82')
+        ->assertSee('Class 10')
+        ->assertSee('Room: Room 102');
+});
+
+test('subject assignments stay synchronized across staff edit, staff show, subjects assign, and access scope', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $admin = createGovUser('school_admin', 'admin');
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class9 = SchoolClass::create(['name' => 'Class 9', 'order' => 1, 'academic_year_id' => $year->id, 'has_sections' => true]);
+    $sec9A = Section::create(['class_id' => $class9->id, 'name' => 'A', 'order' => 1]);
+    $sec9B = Section::create(['class_id' => $class9->id, 'name' => 'B', 'order' => 2]);
+
+    $teacherA = createGovUser('teacher', 'teachera');
+    $staffA = createGovStaff($teacherA);
+    $teacherB = createGovUser('teacher', 'teacherb');
+    $staffB = createGovStaff($teacherB);
+
+    // 1. Seeded/legacy ClassSubject + SectionSubjectTeacher entries prefill on staff/{id}/edit
+    $classSubject = ClassSubject::create([
+        'class_id' => $class9->id,
+        'subject_name' => 'Mathematics',
+        'subject_name_hi' => 'गणित',
+        'teacher_id' => $staffA->id,
+        'periods_per_week' => 6,
+        'sort_order' => 1,
+        'is_active' => true,
+    ]);
+    SectionSubjectTeacher::create([
+        'class_id' => $class9->id,
+        'section_id' => $sec9A->id,
+        'user_id' => $teacherA->id,
+        'subject_name' => 'Mathematics',
+    ]);
+    SectionSubjectTeacher::create([
+        'class_id' => $class9->id,
+        'section_id' => $sec9B->id,
+        'user_id' => $teacherA->id,
+        'subject_name' => 'Mathematics',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/staff/{$staffA->id}/edit")
+        ->assertOk()
+        ->assertSee('data-selected="Mathematics"', false);
+
+    // 2. Reassigning class-wide teacher via Subjects -> Assign (PUT /subjects/{id})
+    //    clears stale SectionSubjectTeacher overrides and updates StaffSubjectAssignment + edit prefill
+    $this->actingAs($admin, 'tenant')
+        ->put("http://{$domain}/subjects/{$classSubject->id}", [
+            'subject_name' => 'Mathematics',
+            'subject_name_hi' => 'गणित',
+            'periods_per_week' => 6,
+            'is_active' => '1',
+            'teacher_id' => $staffB->id,
+        ])
+        ->assertRedirect();
+
+    expect($classSubject->fresh()->teacher_id)->toBe($staffB->id)
+        ->and(SectionSubjectTeacher::where('class_id', $class9->id)->where('subject_name', 'Mathematics')->count())->toBe(0);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/staff/{$staffA->id}/edit")
+        ->assertOk()
+        ->assertDontSee('data-selected="Mathematics"', false);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/staff/{$staffB->id}/edit")
+        ->assertOk()
+        ->assertSee('data-selected="Mathematics"', false);
+
+    // Teacher A no longer has teaching access to Class 9; Teacher B now does
+    $scope = app(StaffAccessScope::class);
+    expect($scope->teachesSubject($teacherA, $class9->id, $sec9A->id, 'Mathematics', $year->id))->toBeFalse()
+        ->and($scope->teachesSubject($teacherB, $class9->id, $sec9A->id, 'Mathematics', $year->id))->toBeTrue();
+
+    // 3. Updating assignments from Staff Edit (PUT /staff/{id}) syncs back to ClassSubject & SectionSubjectTeacher
+    $this->actingAs($admin, 'tenant')
+        ->put("http://{$domain}/staff/{$staffB->id}", [
+            'first_name' => $staffB->first_name,
+            'last_name' => $staffB->last_name,
+            'gender' => $staffB->gender,
+            'sync_assignments' => '1',
+            'assignments' => [
+                [
+                    'class_id' => $class9->id,
+                    'section_id' => $sec9A->id,
+                    'subject_name' => 'Mathematics',
+                    'subject_name_hi' => 'गणित',
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect($classSubject->fresh()->teacher_id)->toBeNull()
+        ->and(SectionSubjectTeacher::where('class_id', $class9->id)->where('section_id', $sec9A->id)->where('user_id', $teacherB->id)->exists())->toBeTrue()
+        ->and($scope->teachesSubject($teacherB, $class9->id, $sec9A->id, 'Mathematics', $year->id))->toBeTrue()
+        ->and($scope->teachesSubject($teacherB, $class9->id, $sec9B->id, 'Mathematics', $year->id))->toBeFalse();
 });

@@ -27,6 +27,7 @@ use App\Models\StudentProfile;
 use App\Models\StudentSubject;
 use App\Models\TenantUser;
 use App\Models\TransferCertificate;
+use App\Services\ActivityLogger;
 use App\Services\FeeService;
 use App\Services\ParentService;
 use App\Services\ResultService;
@@ -54,10 +55,11 @@ class StudentController extends Controller
         $scope = app(StaffAccessScope::class);
         $activeYear = AcademicYear::active();
         $hasAllClasses = $scope->hasSchoolWideStudentDirectoryAccess($user);
+        $canViewContactInfo = $scope->canViewStudentContactInfo($user);
 
         $classes = $hasAllClasses
             ? ($activeYear ? SchoolClass::where('academic_year_id', $activeYear->id)->orderBy('order')->get() : collect())
-            : $scope->accessibleClasses($user, $activeYear?->id);
+            : $scope->accessibleClasses($user, $activeYear?->id, forDirectory: true);
 
         $classId = $request->filled('class_id') ? (int) $request->class_id : null;
         $sectionId = $classId
@@ -65,28 +67,28 @@ class StudentController extends Controller
             : ($request->filled('section_id') ? (int) $request->section_id : null);
 
         if (! $hasAllClasses && $classId) {
-            if (! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id)) {
+            if (! $scope->canAccessClassSection($user, $classId, $sectionId, false, $activeYear?->id, forDirectory: true)) {
                 abort(403, 'You can only view students from your assigned classes.');
             }
         }
 
         if ($request->ajax() || $request->has('draw')) {
-            return $this->dataTableResponse($request, $user, $scope, $activeYear, $hasAllClasses, $classId, $sectionId);
+            return $this->dataTableResponse($request, $user, $scope, $activeYear, $hasAllClasses, $canViewContactInfo, $classId, $sectionId);
         }
 
         $query = StudentProfile::with(['class', 'section', 'academicYear', 'familyDetail'])
             ->orderBy('first_name');
 
         if (! $hasAllClasses) {
-            $scope->applyStudentScope($query, $user, $activeYear?->id);
+            $scope->applyStudentScope($query, $user, $activeYear?->id, forDirectory: true);
         }
 
-        $this->applyDirectoryFilters($query, $request, $classId, $sectionId);
+        $this->applyDirectoryFilters($query, $request, $classId, $sectionId, $canViewContactInfo);
 
         $students = $query->paginate(20)->withQueryString();
 
         return view('tenant.students.index', compact(
-            'students', 'classes', 'activeYear'
+            'students', 'classes', 'activeYear', 'canViewContactInfo'
         ));
     }
 
@@ -99,30 +101,31 @@ class StudentController extends Controller
         StaffAccessScope $scope,
         ?AcademicYear $activeYear,
         bool $hasAllClasses,
+        bool $canViewContactInfo,
         ?int $classId,
         ?int $sectionId
     ): JsonResponse {
         $baseQuery = StudentProfile::query();
         if (! $hasAllClasses) {
-            $scope->applyStudentScope($baseQuery, $user, $activeYear?->id);
+            $scope->applyStudentScope($baseQuery, $user, $activeYear?->id, forDirectory: true);
         }
         $recordsTotal = (clone $baseQuery)->count();
 
         $query = StudentProfile::with(['class', 'section', 'academicYear', 'familyDetail']);
         if (! $hasAllClasses) {
-            $scope->applyStudentScope($query, $user, $activeYear?->id);
+            $scope->applyStudentScope($query, $user, $activeYear?->id, forDirectory: true);
         }
 
-        $this->applyDirectoryFilters($query, $request, $classId, $sectionId);
+        $this->applyDirectoryFilters($query, $request, $classId, $sectionId, $canViewContactInfo);
 
         $dtSearch = $request->input('search.value');
         if (is_string($dtSearch) && trim($dtSearch) !== '') {
-            $this->applySearchTerm($query, trim($dtSearch));
+            $this->applySearchTerm($query, trim($dtSearch), $canViewContactInfo);
         }
 
         $recordsFiltered = (clone $query)->count();
 
-        $this->applyOrdering($query, $request);
+        $this->applyOrdering($query, $request, $canViewContactInfo);
 
         $start = max(0, $request->integer('start', 0));
         $requestedLength = $request->integer('length', 20);
@@ -138,10 +141,15 @@ class StudentController extends Controller
         $data = $students->map(function (StudentProfile $student) use (
             $canCollectFees,
             $canViewFeeLedger,
-            $canManageStudents
+            $canManageStudents,
+            $canViewContactInfo
         ): array {
             $hindiFullName = $student->first_name_hi
                 ? trim($student->first_name_hi.' '.($student->last_name_hi ?? ''))
+                : null;
+            $rawMobile = $student->phone ?? $student->familyDetail?->father_mobile;
+            $displayMobile = $rawMobile
+                ? ($canViewContactInfo ? $rawMobile : Helpers::maskPhone($rawMobile))
                 : null;
 
             return [
@@ -156,7 +164,7 @@ class StudentController extends Controller
                 'class_section' => $student->class_section,
                 'father_name' => $student->familyDetail?->father_name,
                 'father_name_hi' => $student->familyDetail?->father_name_hi,
-                'mobile' => $student->phone ?? $student->familyDetail?->father_mobile,
+                'mobile' => $displayMobile,
                 'status' => $student->status,
                 'status_label' => ucfirst((string) $student->status),
                 'show_url' => route('tenant.students.show', $student, false),
@@ -190,7 +198,8 @@ class StudentController extends Controller
         Builder $query,
         Request $request,
         ?int $classId,
-        ?int $sectionId
+        ?int $sectionId,
+        bool $canViewContactInfo = true
     ): void {
         if ($classId) {
             $query->where('class_id', $classId);
@@ -211,30 +220,30 @@ class StudentController extends Controller
         }
 
         if (is_string($filterSearch) && trim($filterSearch) !== '') {
-            $this->applySearchTerm($query, trim($filterSearch));
+            $this->applySearchTerm($query, trim($filterSearch), $canViewContactInfo);
         }
     }
 
     /**
-     * Filter students by name, admission/SR numbers, phone, or father details.
+     * Filter students by name, admission/SR numbers, father details, or phone (when authorized).
      */
-    private function applySearchTerm(Builder $query, string $term): void
+    private function applySearchTerm(Builder $query, string $term, bool $canViewContactInfo = true): void
     {
         $like = '%'.$term.'%';
         $tokens = preg_split('/\s+/', $term, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-        $query->where(function (Builder $q) use ($like, $tokens): void {
+        $query->where(function (Builder $q) use ($like, $tokens, $canViewContactInfo): void {
             $q->where('first_name', 'like', $like)
                 ->orWhere('last_name', 'like', $like)
                 ->orWhere('first_name_hi', 'like', $like)
                 ->orWhere('last_name_hi', 'like', $like)
                 ->orWhere('admission_number', 'like', $like)
                 ->orWhere('sr_number', 'like', $like)
-                ->orWhere('phone', 'like', $like)
-                ->orWhereHas('familyDetail', function (Builder $familyQuery) use ($like): void {
+                ->when($canViewContactInfo, fn (Builder $phoneQ) => $phoneQ->orWhere('phone', 'like', $like))
+                ->orWhereHas('familyDetail', function (Builder $familyQuery) use ($like, $canViewContactInfo): void {
                     $familyQuery->where('father_name', 'like', $like)
                         ->orWhere('father_name_hi', 'like', $like)
-                        ->orWhere('father_mobile', 'like', $like);
+                        ->when($canViewContactInfo, fn (Builder $fmQ) => $fmQ->orWhere('father_mobile', 'like', $like));
                 });
 
             if (count($tokens) > 1) {
@@ -256,7 +265,7 @@ class StudentController extends Controller
     /**
      * Apply DataTables column sorting, defaulting to student name ascending.
      */
-    private function applyOrdering(Builder $query, Request $request): void
+    private function applyOrdering(Builder $query, Request $request, bool $canViewContactInfo = true): void
     {
         $orderColIndex = $request->input('order.0.column');
         $orderDir = strtolower((string) $request->input('order.0.dir', 'asc')) === 'desc' ? 'desc' : 'asc';
@@ -288,7 +297,10 @@ class StudentController extends Controller
                     ->limit(1),
                 $orderDir
             ),
-            5 => $query->orderBy('student_profiles.phone', $orderDir),
+            5 => $canViewContactInfo
+                ? $query->orderBy('student_profiles.phone', $orderDir)
+                : $query->orderBy('student_profiles.first_name', 'asc')
+                    ->orderBy('student_profiles.last_name', 'asc'),
             6 => $query->orderBy('student_profiles.status', $orderDir),
             default => $query->orderBy('student_profiles.first_name', 'asc')
                 ->orderBy('student_profiles.last_name', 'asc'),
@@ -596,6 +608,7 @@ class StudentController extends Controller
         $canManageLibrary = Helpers::hasModule('library') && $user->hasPermission('can_manage_library');
         $canManageTc = Helpers::hasModule('transfer_certificates') && $user->hasPermission('can_manage_transfer_certificates');
         $canViewParents = $user->hasPermission('can_view_parents') || $user->hasPermission('can_manage_parents');
+        $canViewContactInfo = $scope->canViewStudentContactInfo($user);
         $canViewLeaves = Helpers::hasModule('leave')
             && ($user->isSchoolAdmin() || ($user->hasPermission('can_approve_student_leave') && $isClassTeacherForStudent));
 
@@ -716,6 +729,7 @@ class StudentController extends Controller
             'canManageLibrary',
             'canManageTc',
             'canViewParents',
+            'canViewContactInfo',
             'canViewLeaves',
             'feeSummary',
             'pendingDemands',
@@ -949,7 +963,7 @@ class StudentController extends Controller
         $scope = app(StaffAccessScope::class);
 
         if (! $scope->hasSchoolWideStudentDirectoryAccess($user) && ! $scope->hasSchoolWideAcademicAccess($user)) {
-            $sections = $scope->accessibleSections($user, $class->id);
+            $sections = $scope->accessibleSections($user, $class->id, forDirectory: true);
         } else {
             $sections = Section::where('class_id', $class->id)
                 ->orderBy('order')
@@ -1002,17 +1016,19 @@ class StudentController extends Controller
         $scope = app(StaffAccessScope::class);
         $allowedFullClassIds = null;
         $allowedSectionIds = null;
+        $canViewContactInfo = $scope->canViewStudentContactInfo($user);
+        $canManageStudents = $user->isSchoolAdmin() || $user->hasPermission('can_manage_students');
 
         if (! $scope->hasSchoolWideStudentDirectoryAccess($user)) {
             if ($request->filled('class_id')) {
                 $requestedSection = $request->filled('section_id') ? (int) $request->section_id : null;
-                if (! $scope->canAccessClassSection($user, (int) $request->class_id, $requestedSection)) {
+                if (! $scope->canAccessClassSection($user, (int) $request->class_id, $requestedSection, forDirectory: true)) {
                     abort(403, 'You can only export students from your assigned classes.');
                 }
             }
-            $teachingScope = $scope->academicTeachingScope($user);
-            $allowedFullClassIds = $teachingScope['full_class_ids'];
-            $allowedSectionIds = $teachingScope['section_ids'];
+            $directoryScope = $scope->studentDirectoryScope($user);
+            $allowedFullClassIds = $directoryScope['full_class_ids'];
+            $allowedSectionIds = $directoryScope['section_ids'];
         }
 
         $format = $request->input('format', 'xlsx');
@@ -1024,6 +1040,19 @@ class StudentController extends Controller
             search: $request->input('search'),
             allowedFullClassIds: $allowedFullClassIds,
             allowedSectionIds: $allowedSectionIds,
+            maskContactInfo: ! $canViewContactInfo,
+            maskAadhaar: ! $canManageStudents,
+        );
+
+        ActivityLogger::log(
+            action: 'student.exported',
+            description: "Exported student list ({$format})",
+            properties: [
+                'format' => $format,
+                'class_id' => $request->input('class_id'),
+                'section_id' => $request->input('section_id'),
+                'masked_contacts' => ! $canViewContactInfo,
+            ]
         );
 
         $filename = 'students-'.now()->format('Y-m-d');

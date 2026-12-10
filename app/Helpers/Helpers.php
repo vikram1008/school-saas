@@ -372,4 +372,49 @@ CSS;
 
         return ModuleRegistry::anyEnabledFor($currentTenant, ...$modules);
     }
+
+    /**
+     * Mask a phone/mobile number so only the last 4 digits remain visible.
+     */
+    public static function maskPhone(?string $phone): string
+    {
+        $raw = trim((string) $phone);
+        if ($raw === '') {
+            return '—';
+        }
+
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if ($digits === '') {
+            return 'XXXX';
+        }
+
+        if (strlen($digits) <= 4) {
+            return str_repeat('X', strlen($digits));
+        }
+
+        $lastFour = substr($digits, -4);
+        $maskedLength = max(4, strlen($digits) - 4);
+
+        return str_repeat('X', $maskedLength).$lastFour;
+    }
+
+    /**
+     * Mask an email address for non-privileged staff views.
+     */
+    public static function maskEmail(?string $email): string
+    {
+        $raw = trim((string) $email);
+        if ($raw === '') {
+            return '—';
+        }
+
+        if (! str_contains($raw, '@')) {
+            return self::maskPhone($raw);
+        }
+
+        [$local, $domain] = explode('@', $raw, 2);
+        $prefix = mb_substr($local, 0, min(2, mb_strlen($local)));
+
+        return $prefix.'***@'.$domain;
+    }
 }
