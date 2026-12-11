@@ -23,8 +23,6 @@
           'subtitle' => 'Sign in to manage classes, academics, and school operations.',
           'loginLabel' => 'Email, Employee Code, or Mobile / ईमेल, कोड या मोबाइल',
           'placeholder' => 'e.g. 9812345678, EMP001, or staff@school.com',
-          'hint' => 'Sign in with your staff email, employee code, or registered 10-digit mobile.',
-          'showForgotPassword' => true,
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_STAFF],
       ],
       \App\Models\TenantUser::PORTAL_PARENT => [
@@ -33,8 +31,6 @@
           'subtitle' => 'Track your child\'s attendance, fees, notices, and exam results.',
           'loginLabel' => 'Mobile Number or Email / मोबाइल या ईमेल',
           'placeholder' => 'e.g. 9812345678',
-          'hint' => 'First-time password is your child\'s Admission Number. Contact admin for resets.',
-          'showForgotPassword' => false,
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_PARENT],
       ],
       \App\Models\TenantUser::PORTAL_STUDENT => [
@@ -43,8 +39,6 @@
           'subtitle' => 'View your timetable, attendance, fee receipts, and exam results.',
           'loginLabel' => 'Admission No. or Email / प्रवेश संख्या या ईमेल',
           'placeholder' => 'e.g. ADM-2026-001 or student@school.com',
-          'hint' => 'First-time password is your Admission Number. Contact admin for resets.',
-          'showForgotPassword' => false,
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_STUDENT],
       ],
   ];
@@ -127,12 +121,6 @@
       opacity: 0.75;
     }
 
-    .portal-hint-box {
-      border-radius: 0.6rem;
-      background-color: rgba(var(--bs-primary-rgb), 0.05);
-      border: 1px dashed rgba(var(--bs-primary-rgb), 0.22);
-      padding: 0.55rem 0.75rem;
-    }
   </style>
 @endsection
 
@@ -189,8 +177,6 @@
                           data-label="{{ $meta['loginLabel'] }}"
                           data-placeholder="{{ $meta['placeholder'] }}"
                           data-subtitle="{{ $meta['subtitle'] }}"
-                          data-hint="{{ $meta['hint'] }}"
-                          data-forgot-password="{{ $meta['showForgotPassword'] ? '1' : '0' }}"
                           aria-selected="{{ $activePortal === $portalKey ? 'true' : 'false' }}"
                           @if(! $meta['enabled'])
                             disabled
@@ -257,7 +243,7 @@
                 <label class="form-label mb-0" for="password">Password</label>
                 <a href="{{ route('tenant.password.request') }}"
                    id="forgotPasswordLink"
-                   class="small text-decoration-none {{ $currentPortalMeta['showForgotPassword'] ? '' : 'd-none' }}">
+                   class="small text-decoration-none">
                   Forgot Password?
                 </a>
               </div>
@@ -275,12 +261,6 @@
               @error('password')
                 <div class="invalid-feedback d-block">{{ $message }}</div>
               @enderror
-            </div>
-
-            {{-- Portal Hint --}}
-            <div class="portal-hint-box mb-5 d-flex align-items-start gap-2 small text-muted" id="portalHintBox">
-              <i class="icon-base ti tabler-info-circle text-primary mt-1 flex-shrink-0"></i>
-              <span id="portalHint">{{ $currentPortalMeta['hint'] }}</span>
             </div>
 
             {{-- Remember Me --}}

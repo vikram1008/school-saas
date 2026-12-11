@@ -11,8 +11,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const portalSubtitle = document.querySelector('#portalSubtitle');
     const loginFieldLabel = document.querySelector('#loginFieldLabel');
     const loginInput = formAuthentication ? formAuthentication.querySelector('[name="login"]') : null;
-    const portalHint = document.querySelector('#portalHint');
-    const forgotPasswordLink = document.querySelector('#forgotPasswordLink');
     const STORAGE_KEY = 'tenant_login_portal';
 
     const portalValidationMessages = {
@@ -63,13 +61,6 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       if (loginInput && targetBtn.dataset.placeholder) {
         loginInput.placeholder = targetBtn.dataset.placeholder;
-      }
-      if (portalHint && targetBtn.dataset.hint) {
-        portalHint.textContent = targetBtn.dataset.hint;
-      }
-      if (forgotPasswordLink) {
-        const showForgot = targetBtn.dataset.forgotPassword === '1';
-        forgotPasswordLink.classList.toggle('d-none', !showForgot);
       }
 
       if (persist) {

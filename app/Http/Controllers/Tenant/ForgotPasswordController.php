@@ -17,9 +17,9 @@ class ForgotPasswordController extends Controller
     {
         $school = tenant();
         $loginSettings = (object) [
-            'school_name' => $school->school_name ?? 'School Portal',
-            'school_name_hi' => $school->school_name_hi ?? '',
-            'logo_url' => $school->logo ? asset('storage/'.$school->logo) : '',
+            'school_name' => $school?->school_name ?? 'School Portal',
+            'school_name_hi' => $school?->school_name_hi ?? '',
+            'logo_url' => $school?->logo_url ?? asset('assets/img/school-logo-placeholder.png'),
         ];
 
         return view('tenant.auth.forgot-password', compact('school', 'loginSettings'));

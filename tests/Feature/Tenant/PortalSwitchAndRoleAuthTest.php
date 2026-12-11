@@ -483,3 +483,67 @@ test('student admission rejects duplicate user email cleanly and deduplicates au
     expect($s1->user->email)->not->toBe($s2->user->email)
         ->and($s2->user->email)->toContain('adm-same-2');
 });
+
+test('forgot password page shows contact your school message and school helpdesk details', function () {
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'forgot-'.uniqid(),
+        'school_name' => 'Vidya Niketan Public School',
+        'email' => 'office@vidyaniketan.test',
+        'phone' => '9876501234',
+        'address_line1' => '12 Station Road',
+        'city' => 'Jaipur',
+        'per_student_rate' => 100,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'active',
+        'is_active' => true,
+    ]));
+
+    $tenant->domains()->create(['domain' => $tenant->id.'.school-saas.test']);
+
+    $this->get("/school/{$tenant->id}/forgot-password")
+        ->assertOk()
+        ->assertSee('Vidya Niketan Public School')
+        ->assertSee('Please contact your school to reset your password.')
+        ->assertSee('9876501234')
+        ->assertSee('office@vidyaniketan.test')
+        ->assertSee('12 Station Road, Jaipur')
+        ->assertSee('Back to Sign In')
+        ->assertDontSee('Parents &amp; Students', false)
+        ->assertDontSee('Admission Number')
+        ->assertDontSee('Send Reset Link');
+
+    $minimalTenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'forgot-min-'.uniqid(),
+        'school_name' => 'Minimal Academy',
+        'email' => '',
+        'per_student_rate' => 100,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'active',
+        'is_active' => true,
+    ]));
+
+    $minimalTenant->domains()->create(['domain' => $minimalTenant->id.'.school-saas.test']);
+
+    $this->get("/school/{$minimalTenant->id}/forgot-password")
+        ->assertOk()
+        ->assertSee('Minimal Academy')
+        ->assertSee('Please contact your school to reset your password.')
+        ->assertSee('Visit or call your school office')
+        ->assertDontSee('Parents &amp; Students', false);
+});
+
+test('login page omits password hint info and shows forgot password link across all 3 portal tabs', function () {
+    $tenant = createSwitchTestTenant();
+
+    foreach (['staff', 'parent', 'student'] as $portal) {
+        $response = $this->get("/school/{$tenant->id}/login?portal={$portal}")
+            ->assertOk()
+            ->assertSee('Forgot Password?')
+            ->assertSee('id="forgotPasswordLink"', false)
+            ->assertDontSee('id="portalHintBox"', false)
+            ->assertDontSee('First-time password is your')
+            ->assertDontSee('Sign in with your staff email');
+
+        expect($response->getContent())->not->toContain('small text-decoration-none d-none');
+    }
+});
