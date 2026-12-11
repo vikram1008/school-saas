@@ -18,8 +18,8 @@ class SubscriptionService
         $anchorDate = $tenant->provisioned_at ?? now()->toDate();
         $periodEnd = $this->calculatePeriodEnd($anchorDate, $cycle);
 
-        // Snapshot student count — 0 at provisioning time
-        $studentCount = 0;
+        // Snapshot live student count from tenant DB (0 when newly provisioned)
+        $studentCount = $this->getStudentCount($tenant);
         $amountDue = $studentCount * $tenant->per_student_rate;
 
         return Subscription::create([
@@ -85,18 +85,16 @@ class SubscriptionService
     {
         try {
             tenancy()->initialize($tenant);
-            $count = DB::connection('tenant')
+
+            return DB::connection('tenant')
                 ->table('users')
                 ->where('role', 'student')
                 ->where('is_active', true)
                 ->count();
-            tenancy()->end();
-
-            return $count;
-        } catch (\Exception $e) {
-            tenancy()->end();
-
+        } catch (\Throwable) {
             return 0;
+        } finally {
+            tenancy()->end();
         }
     }
 

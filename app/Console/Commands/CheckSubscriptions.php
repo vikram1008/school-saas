@@ -89,10 +89,22 @@ class CheckSubscriptions extends Command
 
             $this->warn("  → Overdue {$daysOverdue} days → Status: {$newStatus}");
 
-            $subscription->update([
+            $updateData = [
                 'status' => $newStatus,
                 'days_overdue' => $daysOverdue,
-            ]);
+            ];
+
+            // Backfill student snapshot if none was captured before the cycle ended
+            if ((int) $subscription->student_count_snapshot === 0) {
+                $studentCount = $subscriptionService->getStudentCount($tenant);
+                if ($studentCount > 0) {
+                    $rate = $subscription->per_student_rate ?: $tenant->per_student_rate;
+                    $updateData['student_count_snapshot'] = $studentCount;
+                    $updateData['amount_due'] = $studentCount * $rate;
+                }
+            }
+
+            $subscription->update($updateData);
 
             $tenant->update([
                 'subscription_status' => $newStatus,

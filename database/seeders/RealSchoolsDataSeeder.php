@@ -267,9 +267,6 @@ class RealSchoolsDataSeeder extends Seeder
             $centralDomain = config('tenancy.central_domains')[0] ?? 'school-saas.test';
             $fullDomain = $def['subdomain'].'.'.$centralDomain;
             $tenant->domains()->create(['domain' => $fullDomain]);
-
-            // Central billing subscription
-            app(SubscriptionService::class)->createInitialSubscription($tenant);
         } else {
             // Ensure domain exists
             $centralDomain = config('tenancy.central_domains')[0] ?? 'school-saas.test';
@@ -286,6 +283,11 @@ class RealSchoolsDataSeeder extends Seeder
             $this->seedTenantModules($tenant, $def);
         } finally {
             tenancy()->end();
+        }
+
+        // Create initial subscription after students exist so the snapshot matches live count
+        if (! Subscription::where('tenant_id', $tenant->id)->exists()) {
+            app(SubscriptionService::class)->createInitialSubscription($tenant);
         }
 
         $this->command?->info("    [✓] {$def['school_name']} seeded completely!");
