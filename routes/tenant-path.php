@@ -31,6 +31,7 @@ use App\Http\Controllers\Tenant\NoticeController;
 use App\Http\Controllers\Tenant\NotificationController;
 use App\Http\Controllers\Tenant\ParentController;
 use App\Http\Controllers\Tenant\ParentPortalController;
+use App\Http\Controllers\Tenant\PasswordController;
 use App\Http\Controllers\Tenant\PortalSwitchController;
 use App\Http\Controllers\Tenant\ReportCardController;
 use App\Http\Controllers\Tenant\SchoolHomeController;
@@ -642,6 +643,14 @@ Route::prefix('/school/{tenant}')->middleware([
             ->name('tenant.portal-switch.to-parent');
         Route::post('/portal-switch/staff', [PortalSwitchController::class, 'switchToStaff'])
             ->name('tenant.portal-switch.to-staff');
+
+        // ── Account Security (all authenticated users)
+        Route::prefix('account')->name('tenant.account.')->group(function () {
+            Route::get('/password', [PasswordController::class, 'edit'])
+                ->name('password.edit');
+            Route::put('/password', [PasswordController::class, 'update'])
+                ->name('password.update');
+        });
 
     });
 

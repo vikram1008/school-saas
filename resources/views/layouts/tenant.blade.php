@@ -1219,6 +1219,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     </a>
                   </li>
                   <li><div class="dropdown-divider my-1"></div></li>
+                  <li>
+                    <a class="dropdown-item {{ request()->routeIs('tenant.account.password.*') ? 'active' : '' }}"
+                       href="{{ route('tenant.account.password.edit') }}">
+                      <i class="icon-base ti tabler-key me-1"></i> Change Password
+                    </a>
+                  </li>
+                  <li><div class="dropdown-divider my-1"></div></li>
                   @if($__switchToParentProfile)
                     <li>
                       <form method="POST" action="{{ route('tenant.portal-switch.to-parent') }}">

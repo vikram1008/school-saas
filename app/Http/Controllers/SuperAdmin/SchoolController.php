@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Services\SubscriptionService;
 use App\Support\ModuleRegistry;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -183,6 +184,7 @@ class SchoolController extends Controller
 
         // Pull live counts from the tenant DB
         $stats = ['students' => 0, 'staff' => 0, 'parents' => 0, 'classes' => 0];
+        $schoolAdmin = null;
         try {
             tenancy()->initialize($school);
             $stats['students'] = DB::connection('tenant')->table('users')->where('role', 'student')->count();
@@ -192,6 +194,11 @@ class SchoolController extends Controller
                 ->count();
             $stats['parents'] = DB::connection('tenant')->table('users')->where('role', 'parent')->count();
             $stats['classes'] = DB::connection('tenant')->table('classes')->whereNull('deleted_at')->count();
+            $schoolAdmin = DB::connection('tenant')
+                ->table('users')
+                ->where('role', 'school_admin')
+                ->orderBy('id')
+                ->first(['id', 'name', 'email', 'is_active']);
         } catch (\Throwable) {
             // Tenant DB may not be ready yet
         } finally {
@@ -202,7 +209,7 @@ class SchoolController extends Controller
         $coreModules = ModuleRegistry::core();
         $resolvedModules = $school->resolvedModules();
 
-        return view('superadmin.schools.show', compact('school', 'stats', 'groupedModules', 'coreModules', 'resolvedModules'));
+        return view('superadmin.schools.show', compact('school', 'stats', 'schoolAdmin', 'groupedModules', 'coreModules', 'resolvedModules'));
     }
 
     public function destroy(Tenant $tenant)
@@ -284,5 +291,43 @@ class SchoolController extends Controller
         return redirect()
             ->route('superadmin.schools.show', $school)
             ->with('success', 'School details updated successfully.');
+    }
+
+    /**
+     * Reset the primary school admin password for the given tenant.
+     */
+    public function resetAdminPassword(Request $request, Tenant $school): RedirectResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $adminEmail = null;
+
+        try {
+            tenancy()->initialize($school);
+
+            $admin = TenantUser::where('role', 'school_admin')
+                ->orderBy('id')
+                ->first();
+
+            if (! $admin) {
+                return redirect()
+                    ->route('superadmin.schools.show', $school)
+                    ->with('error', 'No School Admin login account was found for this school.');
+            }
+
+            $admin->update([
+                'password' => Hash::make($validated['password']),
+            ]);
+
+            $adminEmail = $admin->email;
+        } finally {
+            tenancy()->end();
+        }
+
+        return redirect()
+            ->route('superadmin.schools.show', $school)
+            ->with('success', "School Admin password updated successfully for {$adminEmail}.");
     }
 }

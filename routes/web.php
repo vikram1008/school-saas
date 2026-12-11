@@ -35,6 +35,8 @@ foreach (config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'lo
                     ->name('schools.modules.edit');
                 Route::put('/schools/{school}/modules', [SchoolModuleController::class, 'update'])
                     ->name('schools.modules.update');
+                Route::post('/schools/{school}/reset-admin-password', [SchoolController::class, 'resetAdminPassword'])
+                    ->name('schools.reset-admin-password');
                 Route::resource('schools', SchoolController::class);
 
                 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

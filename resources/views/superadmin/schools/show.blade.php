@@ -99,6 +99,25 @@
     </div>
   @endif
 
+  @if(session('error'))
+    <div class="alert alert-danger alert-dismissible mb-4" style="border-radius:.85rem; border:none; border-left: 4px solid #ff4b4b; background:rgba(255,75,75,.1);">
+      <i class="ti tabler-alert-circle me-2 text-danger"></i> {{ session('error') }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  @endif
+
+  @if($errors->any())
+    <div class="alert alert-danger alert-dismissible mb-4" style="border-radius:.85rem; border:none; border-left: 4px solid #ff4b4b; background:rgba(255,75,75,.1);">
+      <i class="ti tabler-alert-circle me-2 text-danger"></i>
+      <ul class="mb-0 ps-3">
+        @foreach($errors->all() as $error)
+          <li>{{ $error }}</li>
+        @endforeach
+      </ul>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  @endif
+
   {{-- ── Stats Row ──────────────────────────────────────────────── --}}
   <div class="row g-4 mb-5">
     @php
@@ -431,6 +450,25 @@
             <i class="ti tabler-chevron-right text-muted"></i>
           </a>
 
+          @if($schoolAdmin)
+            <button type="button"
+                    class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3 w-100 text-start"
+                    data-bs-toggle="modal"
+                    data-bs-target="#resetSchoolAdminPasswordModal"
+                    style="border:1px solid var(--bs-border-color); background:transparent; transition:all .2s ease; cursor:pointer;"
+                    onmouseenter="this.style.borderColor='#696cff';this.style.background='var(--bs-primary-bg-subtle)'"
+                    onmouseleave="this.style.borderColor='var(--bs-border-color)';this.style.background=''">
+              <span class="avatar-initial rounded bg-label-primary" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:.55rem!important;font-size:1rem;flex-shrink:0;">
+                <i class="ti tabler-key text-primary"></i>
+              </span>
+              <div class="flex-grow-1">
+                <div class="fw-semibold text-body" style="font-size:.875rem;">Reset Admin Password</div>
+                <div class="text-muted text-truncate" style="font-size:.75rem; max-width:210px;">{{ $schoolAdmin->email }}</div>
+              </div>
+              <i class="ti tabler-chevron-right text-muted"></i>
+            </button>
+          @endif
+
           <a href="{{ route('superadmin.subscriptions.show', $school) }}" class="d-flex align-items-center gap-3 text-decoration-none p-2 rounded-3" style="border:1px solid var(--bs-border-color); transition:all .2s ease;" onmouseenter="this.style.borderColor='#ffab00';this.style.background='var(--bs-warning-bg-subtle)'" onmouseleave="this.style.borderColor='var(--bs-border-color)';this.style.background=''">
             <span class="avatar-initial rounded bg-label-warning" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:.55rem!important;font-size:1rem;flex-shrink:0;">
               <i class="ti tabler-receipt-rupee text-warning"></i>
@@ -477,4 +515,64 @@
   </div>
 
 </div>
+
+@if($schoolAdmin)
+<div class="modal fade" id="resetSchoolAdminPasswordModal" tabindex="-1" aria-labelledby="resetSchoolAdminPasswordLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <form action="{{ route('superadmin.schools.reset-admin-password', $school) }}" method="POST">
+        @csrf
+        <div class="modal-header border-bottom py-3">
+          <h5 class="modal-title fs-6 fw-bold" id="resetSchoolAdminPasswordLabel">
+            <i class="ti tabler-key me-1 text-primary"></i> Reset School Admin Password
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="small text-muted mb-3">
+            Resetting password for <strong class="text-heading">{{ $schoolAdmin->name }}</strong>
+            (<code class="text-break">{{ $schoolAdmin->email }}</code>).
+          </p>
+          <div class="mb-3 form-password-toggle">
+            <label class="form-label fw-semibold small" for="schoolAdminNewPassword">New Password</label>
+            <div class="input-group input-group-merge input-group-sm">
+              <input type="password"
+                     id="schoolAdminNewPassword"
+                     name="password"
+                     class="form-control"
+                     placeholder="Minimum 8 characters"
+                     minlength="8"
+                     required>
+              <span class="input-group-text cursor-pointer">
+                <i class="icon-base ti tabler-eye-off"></i>
+              </span>
+            </div>
+          </div>
+          <div class="mb-0 form-password-toggle">
+            <label class="form-label fw-semibold small" for="schoolAdminConfirmPassword">Confirm Password</label>
+            <div class="input-group input-group-merge input-group-sm">
+              <input type="password"
+                     id="schoolAdminConfirmPassword"
+                     name="password_confirmation"
+                     class="form-control"
+                     placeholder="Re-enter password"
+                     minlength="8"
+                     required>
+              <span class="input-group-text cursor-pointer">
+                <i class="icon-base ti tabler-eye-off"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">
+            <i class="ti tabler-check me-1"></i> Reset Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+@endif
 @endsection
