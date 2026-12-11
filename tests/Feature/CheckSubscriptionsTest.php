@@ -145,3 +145,211 @@ test('superadmin subscriptions page shows check details button inside success al
         ->assertSee('#checkOutputModal')
         ->assertSee('Subscription Check Details');
 });
+
+test('subscriptions:check generates missing monthly cycles for 4 unpaid months and keeps school suspended', function () {
+    SaasSettings::set('grace_warning_days', 7);
+    SaasSettings::set('grace_readonly_days', 30);
+    SaasSettings::set('suspension_days', 31);
+
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'sub-4mo-'.uniqid(),
+        'school_name' => 'Four Months Unpaid School',
+        'email' => 'fourmo@test.local',
+        'per_student_rate' => 50,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'active',
+        'is_active' => true,
+    ]));
+
+    $firstStart = now()->startOfDay()->subMonths(4);
+    $firstEnd = $firstStart->copy()->addMonth()->subDay();
+
+    Subscription::create([
+        'tenant_id' => $tenant->id,
+        'billing_cycle' => 'monthly',
+        'period_start' => $firstStart,
+        'period_end' => $firstEnd,
+        'due_date' => $firstEnd,
+        'student_count_snapshot' => 20,
+        'per_student_rate' => 50,
+        'amount_due' => 1000,
+        'status' => 'active',
+    ]);
+
+    partialMock(SubscriptionService::class, function ($mock) use ($tenant) {
+        $mock->shouldReceive('getStudentCount')
+            ->once()
+            ->withArgs(fn (Tenant $t) => $t->id === $tenant->id)
+            ->andReturn(20);
+    });
+
+    $this->artisan('subscriptions:check')->assertSuccessful();
+
+    $cycles = Subscription::where('tenant_id', $tenant->id)
+        ->orderBy('period_start')
+        ->get();
+
+    expect($cycles)->toHaveCount(5)
+        ->and($cycles->first()->status)->toBe('suspended')
+        ->and($cycles->last()->status)->toBe('active')
+        ->and((float) $tenant->unpaidSubscriptions()->sum('amount_due'))->toBe(5000.0)
+        ->and($tenant->fresh()->subscription_status)->toBe('suspended')
+        ->and((bool) $tenant->fresh()->is_active)->toBeFalse();
+});
+
+test('superadmin subscriptions views aggregate multi-month unpaid amounts and markPaid does not duplicate existing cycles', function () {
+    SaasSettings::set('grace_warning_days', 7);
+    SaasSettings::set('grace_readonly_days', 30);
+    SaasSettings::set('suspension_days', 31);
+
+    $role = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole($role);
+
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'sub-agg-'.uniqid(),
+        'school_name' => 'Accrual Billing School',
+        'email' => 'accrual@test.local',
+        'per_student_rate' => 100,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'suspended',
+        'is_active' => false,
+    ]));
+
+    $baseStart = now()->startOfDay()->subMonths(3);
+    $cycles = [];
+    for ($i = 0; $i < 4; $i++) {
+        $start = $baseStart->copy()->addMonths($i);
+        $end = $start->copy()->addMonth()->subDay();
+        $daysOverdue = max(0, (int) (now()->startOfDay()->diffInDays($end, false) * -1));
+        $status = match (true) {
+            $daysOverdue >= 31 => 'suspended',
+            $daysOverdue >= 30 => 'grace_readonly',
+            $daysOverdue >= 7 => 'grace_warning',
+            default => 'active',
+        };
+
+        $cycles[] = Subscription::create([
+            'tenant_id' => $tenant->id,
+            'billing_cycle' => 'monthly',
+            'period_start' => $start,
+            'period_end' => $end,
+            'due_date' => $end,
+            'student_count_snapshot' => 10,
+            'per_student_rate' => 100,
+            'amount_due' => 1000,
+            'status' => $status,
+            'days_overdue' => $daysOverdue,
+        ]);
+    }
+
+    $this->actingAs($superAdmin)
+        ->get(route('superadmin.subscriptions.index'))
+        ->assertSuccessful()
+        ->assertSee('Accrual Billing School')
+        ->assertSee('4,000')
+        ->assertSee('4 unpaid cycles');
+
+    $this->actingAs($superAdmin)
+        ->get(route('superadmin.subscriptions.show', $tenant))
+        ->assertSuccessful()
+        ->assertSee('Pay All (4)')
+        ->assertSee('Waive All (4)')
+        ->assertSee('4,000');
+
+    // Settling only the oldest cycle must NOT duplicate Month 2 and must keep school suspended
+    $this->actingAs($superAdmin)
+        ->post(route('superadmin.subscriptions.mark-paid', $cycles[0]), [
+            'amount_paid' => 1000,
+            'payment_reference' => 'UTR-1',
+        ])
+        ->assertRedirect(route('superadmin.subscriptions.show', $tenant));
+
+    expect(Subscription::where('tenant_id', $tenant->id)->count())->toBe(4)
+        ->and($cycles[0]->fresh()->status)->toBe('paid')
+        ->and($tenant->fresh()->subscription_status)->toBe('suspended')
+        ->and((bool) $tenant->fresh()->is_active)->toBeFalse();
+});
+
+test('mark-all-paid and waive-all settle all unpaid cycles and restore tenant active and is_active state', function () {
+    $role = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole($role);
+
+    $makeSuspendedSchool = function (string $suffix): Tenant {
+        $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+            'id' => "sub-settle-{$suffix}-".uniqid(),
+            'school_name' => "Settle School {$suffix}",
+            'email' => "settle-{$suffix}@test.local",
+            'per_student_rate' => 100,
+            'billing_cycle' => 'monthly',
+            'subscription_status' => 'suspended',
+            'is_active' => false,
+        ]));
+
+        $start1 = now()->startOfDay()->subMonths(2);
+        $end1 = $start1->copy()->addMonth()->subDay();
+        Subscription::create([
+            'tenant_id' => $tenant->id,
+            'billing_cycle' => 'monthly',
+            'period_start' => $start1,
+            'period_end' => $end1,
+            'due_date' => $end1,
+            'student_count_snapshot' => 5,
+            'per_student_rate' => 100,
+            'amount_due' => 500,
+            'status' => 'suspended',
+            'days_overdue' => 45,
+        ]);
+
+        $start2 = $end1->copy()->addDay();
+        $end2 = $start2->copy()->addMonth()->subDay();
+        Subscription::create([
+            'tenant_id' => $tenant->id,
+            'billing_cycle' => 'monthly',
+            'period_start' => $start2,
+            'period_end' => $end2,
+            'due_date' => $end2,
+            'student_count_snapshot' => 5,
+            'per_student_rate' => 100,
+            'amount_due' => 500,
+            'status' => 'grace_warning',
+            'days_overdue' => 15,
+        ]);
+
+        return $tenant;
+    };
+
+    $paidTenant = $makeSuspendedSchool('paid');
+    $waivedTenant = $makeSuspendedSchool('waived');
+
+    partialMock(SubscriptionService::class, function ($mock) use ($paidTenant, $waivedTenant) {
+        $mock->shouldReceive('getStudentCount')
+            ->withArgs(fn (Tenant $t) => in_array($t->id, [$paidTenant->id, $waivedTenant->id], true))
+            ->andReturn(5);
+    });
+
+    $this->actingAs($superAdmin)
+        ->post(route('superadmin.subscriptions.mark-all-paid', $paidTenant), [
+            'amount_paid' => 1000,
+            'payment_reference' => 'BULK-001',
+            'notes' => 'Settled both months',
+        ])
+        ->assertRedirect(route('superadmin.subscriptions.show', $paidTenant));
+
+    expect($paidTenant->subscriptions()->where('status', 'paid')->count())->toBe(2)
+        ->and($paidTenant->subscriptions()->where('status', 'active')->count())->toBe(1)
+        ->and($paidTenant->fresh()->subscription_status)->toBe('active')
+        ->and((bool) $paidTenant->fresh()->is_active)->toBeTrue();
+
+    $this->actingAs($superAdmin)
+        ->post(route('superadmin.subscriptions.waive-all', $waivedTenant), [
+            'notes' => 'Approved 2-month waiver',
+        ])
+        ->assertRedirect(route('superadmin.subscriptions.show', $waivedTenant));
+
+    expect($waivedTenant->subscriptions()->where('status', 'waived')->count())->toBe(2)
+        ->and($waivedTenant->subscriptions()->where('status', 'active')->count())->toBe(1)
+        ->and($waivedTenant->fresh()->subscription_status)->toBe('active')
+        ->and((bool) $waivedTenant->fresh()->is_active)->toBeTrue();
+});

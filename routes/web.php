@@ -51,6 +51,10 @@ foreach (config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'lo
                     ->name('subscriptions.mark-paid');
                 Route::post('/subscriptions/{subscription}/waive', [SubscriptionController::class, 'waive'])
                     ->name('subscriptions.waive');
+                Route::post('/subscriptions/{school}/mark-all-paid', [SubscriptionController::class, 'markAllPaid'])
+                    ->name('subscriptions.mark-all-paid');
+                Route::post('/subscriptions/{school}/waive-all', [SubscriptionController::class, 'waiveAll'])
+                    ->name('subscriptions.waive-all');
                 Route::post('/subscriptions/{school}/reactivate', [SubscriptionController::class, 'reactivate'])
                     ->name('subscriptions.reactivate');
                 Route::post('/subscriptions/run-check', [SubscriptionController::class, 'runCheck'])

@@ -70,9 +70,12 @@ class DashboardController extends Controller
             ->pluck('total', 'gender')
             ->toArray();
 
-        // Subscription info from central DB — use latestSubscription() so paid schools
-        // still see their current billing cycle (activeSubscription filters out 'paid').
-        $subscription = $school?->latestSubscription()?->first();
+        // Subscription info from central DB — prioritize oldest unpaid cycle so overdue
+        // schools do not show "good standing", falling back to latest cycle when settled.
+        $subscription = $school?->activeSubscription()?->first()
+            ?? $school?->latestSubscription()?->first();
+        $unpaidCyclesCount = $school ? $school->unpaidSubscriptions()->count() : 0;
+        $totalUnpaidAmount = $school ? (float) $school->unpaidSubscriptions()->sum('amount_due') : 0.0;
 
         // ── Additional dashboard data ──────────────────────────────
 
@@ -155,6 +158,8 @@ class DashboardController extends Controller
             'recentStaff',
             'genderStats',
             'subscription',
+            'unpaidCyclesCount',
+            'totalUnpaidAmount',
             'totalClasses',
             'totalSubjects',
             'activeAcademicYear',

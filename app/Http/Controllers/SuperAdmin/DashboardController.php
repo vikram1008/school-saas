@@ -40,7 +40,7 @@ class DashboardController extends Controller
                 tenancy()->end();
 
                 $totalStudents += $studentCount;
-                $monthlyBill = $studentCount * $school->per_student_rate;
+                $monthlyBill = $school->is_active ? $studentCount * $school->per_student_rate : 0;
                 $currentMonthRev += $monthlyBill;
 
                 $schoolStats[] = [

@@ -39,13 +39,9 @@ class CheckSubscriptions extends Command
         foreach ($tenants as $tenant) {
             $this->line("Processing: {$tenant->school_name} ({$tenant->id})");
 
-            // Get current active subscription (not paid/waived)
-            $subscription = Subscription::where('tenant_id', $tenant->id)
-                ->whereNotIn('status', ['paid', 'waived'])
-                ->latest()
-                ->first();
+            $hasAnySubscription = Subscription::where('tenant_id', $tenant->id)->exists();
 
-            if (! $subscription) {
+            if (! $hasAnySubscription) {
                 $this->warn('  → No active subscription found. Skipping.');
                 $counts['skipped']++;
 
@@ -53,65 +49,105 @@ class CheckSubscriptions extends Command
             }
 
             $today = now()->startOfDay();
-            $periodEnd = $subscription->period_end->startOfDay();
-            $daysOverdue = $today->diffInDays($periodEnd, false) * -1;
-            // negative = future (not overdue), positive = overdue
+            $liveStudentCount = null;
+            $getLiveStudentCount = function () use (&$liveStudentCount, $subscriptionService, $tenant): int {
+                if ($liveStudentCount === null) {
+                    $liveStudentCount = $subscriptionService->getStudentCount($tenant);
+                }
 
-            // Not overdue yet — check if cycle ended and needs renewal
-            if ($daysOverdue <= 0) {
-                $daysRemaining = $today->diffInDays($periodEnd, false);
-                $this->info("  → Active. {$daysRemaining} days remaining.");
+                return $liveStudentCount;
+            };
 
-                // Snapshot student count mid-cycle for accuracy
-                $studentCount = $subscriptionService->getStudentCount($tenant);
-                $amountDue = $studentCount * $tenant->per_student_rate;
+            // Generate any elapsed billing cycles up to today
+            $latestBefore = Subscription::where('tenant_id', $tenant->id)
+                ->orderByDesc('period_end')
+                ->orderByDesc('id')
+                ->first();
 
-                $subscription->update([
-                    'student_count_snapshot' => $studentCount,
-                    'amount_due' => $amountDue,
-                    'days_overdue' => 0,
-                    'status' => 'active',
-                ]);
+            $createdCount = 0;
+            if ($latestBefore && $latestBefore->period_end->copy()->startOfDay()->lt($today)) {
+                $createdCount = $subscriptionService->ensureCyclesUpToDate(
+                    $tenant,
+                    $today,
+                    $getLiveStudentCount()
+                );
+                $counts['renewed'] += $createdCount;
 
-                $tenant->update(['subscription_status' => 'active']);
+                if ($createdCount > 0) {
+                    $this->info("  → Generated {$createdCount} missing billing cycle(s).");
+                }
+            }
+
+            $unpaidSubscriptions = $tenant->unpaidSubscriptions()->get();
+
+            if ($unpaidSubscriptions->isEmpty()) {
+                $subscriptionService->syncTenantStatus($tenant, $warningDays, $readonlyDays, $suspendDays, $today);
+                $this->info('  → All cycles settled. Tenant active.');
                 $counts['active']++;
 
                 continue;
             }
 
-            // Overdue — determine phase using configured thresholds
-            $newStatus = match (true) {
-                $daysOverdue >= $suspendDays => 'suspended',
-                $daysOverdue >= $readonlyDays => 'grace_readonly',
-                $daysOverdue >= $warningDays => 'grace_warning',
-                default => 'active',
-            };
+            foreach ($unpaidSubscriptions as $subscription) {
+                $periodEnd = $subscription->period_end->copy()->startOfDay();
+                $daysOverdue = (int) ($today->diffInDays($periodEnd, false) * -1);
 
-            $this->warn("  → Overdue {$daysOverdue} days → Status: {$newStatus}");
+                if ($daysOverdue <= 0) {
+                    $studentCount = $getLiveStudentCount();
+                    $amountDue = $studentCount * $tenant->per_student_rate;
 
-            $updateData = [
-                'status' => $newStatus,
-                'days_overdue' => $daysOverdue,
-            ];
+                    $subscription->update([
+                        'student_count_snapshot' => $studentCount,
+                        'amount_due' => $amountDue,
+                        'days_overdue' => 0,
+                        'status' => 'active',
+                    ]);
 
-            // Backfill student snapshot if none was captured before the cycle ended
-            if ((int) $subscription->student_count_snapshot === 0) {
-                $studentCount = $subscriptionService->getStudentCount($tenant);
-                if ($studentCount > 0) {
-                    $rate = $subscription->per_student_rate ?: $tenant->per_student_rate;
-                    $updateData['student_count_snapshot'] = $studentCount;
-                    $updateData['amount_due'] = $studentCount * $rate;
+                    continue;
                 }
+
+                $newStatus = $subscriptionService->resolveOverdueStatus(
+                    $daysOverdue,
+                    $warningDays,
+                    $readonlyDays,
+                    $suspendDays
+                );
+
+                $updateData = [
+                    'status' => $newStatus,
+                    'days_overdue' => $daysOverdue,
+                ];
+
+                // Backfill student snapshot if none was captured before the cycle ended
+                if ((int) $subscription->student_count_snapshot === 0) {
+                    $studentCount = $getLiveStudentCount();
+                    if ($studentCount > 0) {
+                        $rate = $subscription->per_student_rate ?: $tenant->per_student_rate;
+                        $updateData['student_count_snapshot'] = $studentCount;
+                        $updateData['amount_due'] = $studentCount * $rate;
+                    }
+                }
+
+                $subscription->update($updateData);
             }
 
-            $subscription->update($updateData);
+            $tenantStatus = $subscriptionService->syncTenantStatus(
+                $tenant,
+                $warningDays,
+                $readonlyDays,
+                $suspendDays,
+                $today
+            );
 
-            $tenant->update([
-                'subscription_status' => $newStatus,
-                'is_active' => $newStatus !== 'suspended',
-            ]);
+            $oldestUnpaid = $unpaidSubscriptions->first()->fresh();
+            if ($oldestUnpaid && $oldestUnpaid->days_overdue > 0) {
+                $this->warn("  → Oldest cycle overdue {$oldestUnpaid->days_overdue} days ({$unpaidSubscriptions->count()} unpaid) → Status: {$tenantStatus}");
+            } else {
+                $daysRemaining = $oldestUnpaid ? $today->diffInDays($oldestUnpaid->period_end->copy()->startOfDay(), false) : 0;
+                $this->info("  → Active. {$daysRemaining} days remaining.");
+            }
 
-            $counts[$newStatus]++;
+            $counts[$tenantStatus]++;
         }
 
         $this->newLine();

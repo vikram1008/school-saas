@@ -190,16 +190,34 @@
 
               {{-- Period --}}
               <td>
+                @php
+                  $unpaidCount = $sub->unpaid_count ?? 1;
+                  $overdueCount = $sub->overdue_count ?? ($sub->days_overdue > 0 ? 1 : 0);
+                  $totalUnpaidAmount = $sub->total_unpaid_amount ?? $sub->amount_due;
+                  $periodEnd = $sub->latest_period_end ?? $sub->period_end;
+                @endphp
                 <span class="small fw-semibold">{{ $sub->period_start->format('d M Y') }}</span>
                 <span class="text-muted small mx-1">→</span>
-                <span class="small fw-semibold">{{ $sub->period_end->format('d M Y') }}</span>
+                <span class="small fw-semibold">{{ $periodEnd->format('d M Y') }}</span>
+                @if($unpaidCount > 1)
+                  <div class="mt-1">
+                    <span class="badge bg-label-danger" style="font-size:.68rem;">
+                      {{ $unpaidCount }} unpaid cycles{{ $overdueCount > 0 ? " ({$overdueCount} overdue)" : '' }}
+                    </span>
+                  </div>
+                @endif
               </td>
 
               {{-- Students --}}
               <td class="text-center fw-semibold">{{ number_format($sub->student_count_snapshot) }}</td>
 
               {{-- Amount --}}
-              <td class="text-end fw-bold">₹{{ number_format($sub->amount_due) }}</td>
+              <td class="text-end fw-bold">
+                ₹{{ number_format($totalUnpaidAmount) }}
+                @if($unpaidCount > 1)
+                  <div class="text-muted fw-normal" style="font-size:.72rem;">across {{ $unpaidCount }} cycles</div>
+                @endif
+              </td>
 
               {{-- Overdue --}}
               <td class="text-center">
@@ -251,28 +269,32 @@
             <div class="modal fade" id="markPaidModal{{ $sub->id }}" tabindex="-1">
               <div class="modal-dialog">
                 <div class="modal-content" style="border-radius:1rem; border:none;">
-                  <form action="{{ route('superadmin.subscriptions.mark-paid', $sub) }}" method="POST">
+                  <form action="{{ $unpaidCount > 1 ? route('superadmin.subscriptions.mark-all-paid', $sub->tenant) : route('superadmin.subscriptions.mark-paid', $sub) }}" method="POST">
                     @csrf
                     <div class="modal-header border-bottom" style="background:var(--bs-success-bg-subtle);">
                       <h5 class="modal-title d-flex align-items-center gap-2">
                         <span class="avatar-initial rounded bg-label-success" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;">
                           <i class="ti tabler-check text-success" style="font-size:1rem;"></i>
                         </span>
-                        Mark as Paid
+                        {{ $unpaidCount > 1 ? "Mark All {$unpaidCount} Cycles as Paid" : 'Mark as Paid' }}
                       </h5>
                       <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                       <div class="p-3 rounded-3 mb-3" style="background:var(--bs-info-bg-subtle); border:1px solid var(--bs-info-border-subtle);">
                         <p class="small mb-1"><strong>{{ $sub->tenant->school_name }}</strong></p>
-                        <p class="small mb-0">Amount due: <strong class="text-success">₹{{ number_format($sub->amount_due) }}</strong>
-                          · {{ $sub->period_start->format('d M Y') }} → {{ $sub->period_end->format('d M Y') }}</p>
+                        <p class="small mb-0">Amount due: <strong class="text-success">₹{{ number_format($totalUnpaidAmount) }}</strong>
+                          · {{ $sub->period_start->format('d M Y') }} → {{ $periodEnd->format('d M Y') }}
+                          @if($unpaidCount > 1)
+                            ({{ $unpaidCount }} cycles)
+                          @endif
+                        </p>
                       </div>
                       <div class="mb-3">
                         <label class="form-label fw-semibold">Amount Received <span class="text-danger">*</span></label>
                         <div class="input-group">
                           <span class="input-group-text fw-bold">₹</span>
-                          <input type="number" name="amount_paid" class="form-control" value="{{ $sub->amount_due }}" step="0.01" min="0" required>
+                          <input type="number" name="amount_paid" class="form-control" value="{{ $totalUnpaidAmount }}" step="0.01" min="0" required>
                         </div>
                       </div>
                       <div class="mb-3">
@@ -299,20 +321,20 @@
             <div class="modal fade" id="waiveModal{{ $sub->id }}" tabindex="-1">
               <div class="modal-dialog">
                 <div class="modal-content" style="border-radius:1rem; border:none;">
-                  <form action="{{ route('superadmin.subscriptions.waive', $sub) }}" method="POST">
+                  <form action="{{ $unpaidCount > 1 ? route('superadmin.subscriptions.waive-all', $sub->tenant) : route('superadmin.subscriptions.waive', $sub) }}" method="POST">
                     @csrf
                     <div class="modal-header border-bottom" style="background:var(--bs-warning-bg-subtle);">
                       <h5 class="modal-title d-flex align-items-center gap-2">
                         <span class="avatar-initial rounded bg-label-warning" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;">
                           <i class="ti tabler-gift text-warning" style="font-size:1rem;"></i>
                         </span>
-                        Waive Subscription
+                        {{ $unpaidCount > 1 ? "Waive All {$unpaidCount} Unpaid Cycles" : 'Waive Subscription' }}
                       </h5>
                       <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
                       <div class="p-3 rounded-3 mb-3" style="background:var(--bs-warning-bg-subtle); border:1px solid var(--bs-warning-border-subtle);">
-                        <p class="small mb-0">Waiving <strong class="text-warning">₹{{ number_format($sub->amount_due) }}</strong> for <strong>{{ $sub->tenant->school_name }}</strong>. A new cycle will be created automatically.</p>
+                        <p class="small mb-0">Waiving <strong class="text-warning">₹{{ number_format($totalUnpaidAmount) }}</strong> for <strong>{{ $sub->tenant->school_name }}</strong>{{ $unpaidCount > 1 ? " ({$unpaidCount} unpaid cycles)" : '' }}. Next active cycle will continue automatically.</p>
                       </div>
                       <div class="mb-3">
                         <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>

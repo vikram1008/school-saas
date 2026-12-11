@@ -299,14 +299,26 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     }
 
     /**
-     * The most recent subscription not yet paid/waived.
-     * Used by CheckSubscriptionStatus middleware and billing banners.
+     * All unpaid subscriptions ordered from oldest cycle to newest.
+     */
+    public function unpaidSubscriptions()
+    {
+        return $this->hasMany(Subscription::class, 'tenant_id')
+            ->whereNotIn('status', ['paid', 'waived'])
+            ->orderBy('period_start')
+            ->orderBy('id');
+    }
+
+    /**
+     * The oldest subscription not yet paid/waived.
+     * Drives overdue enforcement in CheckSubscriptionStatus and billing banners.
      */
     public function activeSubscription()
     {
         return $this->hasOne(Subscription::class, 'tenant_id')
             ->whereNotIn('status', ['paid', 'waived'])
-            ->latest();
+            ->orderBy('period_start')
+            ->orderBy('id');
     }
 
     /**
@@ -316,6 +328,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function latestSubscription()
     {
         return $this->hasOne(Subscription::class, 'tenant_id')
-            ->latest();
+            ->orderByDesc('period_start')
+            ->orderByDesc('id');
     }
 }

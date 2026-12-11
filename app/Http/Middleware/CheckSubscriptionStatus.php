@@ -54,11 +54,14 @@ class CheckSubscriptionStatus
         // Phase 1 & 2 — Share banner data with all tenant views
         if (in_array($status, ['grace_warning', 'grace_readonly'])) {
             $subscription = $tenant->activeSubscription()->first();
+            $overdueAmount = (float) $tenant->unpaidSubscriptions()
+                ->whereIn('status', ['grace_warning', 'grace_readonly', 'suspended'])
+                ->sum('amount_due');
 
             view()->share('subscriptionBanner', [
                 'status' => $status,
                 'days_overdue' => $subscription?->days_overdue ?? 0,
-                'amount_due' => $subscription?->amount_due ?? 0,
+                'amount_due' => $overdueAmount > 0 ? $overdueAmount : ($subscription?->amount_due ?? 0),
                 'support_email' => SaasSettings::get('support_email', 'support@saas.com'),
             ]);
         }

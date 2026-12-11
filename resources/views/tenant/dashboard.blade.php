@@ -305,7 +305,10 @@
           </div>
           <div class="mb-3">
             <p class="text-muted small mb-1">Amount Due</p>
-            <h5 class="fw-bold text-primary mb-0">₹{{ number_format($subscription->amount_due) }}</h5>
+            <h5 class="fw-bold text-primary mb-0">₹{{ number_format(($unpaidCyclesCount ?? 0) > 1 ? ($totalUnpaidAmount ?? $subscription->amount_due) : $subscription->amount_due) }}</h5>
+            @if(($unpaidCyclesCount ?? 0) > 1)
+              <span class="text-muted small">Across {{ $unpaidCyclesCount }} unpaid cycles</span>
+            @endif
           </div>
           @if($subscription->days_overdue > 0)
             <div class="alert alert-danger py-2 mb-0 small"><i class="ti tabler-alert-circle me-1"></i>{{ $subscription->days_overdue }} days overdue. Contact admin.</div>

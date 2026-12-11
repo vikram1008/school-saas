@@ -7,7 +7,8 @@ $configData = Helper::appClasses();
 $atRiskCount = 0;
 try {
     $atRiskCount = \App\Models\Subscription::whereIn('status', ['grace_warning', 'grace_readonly', 'suspended'])
-        ->count();
+        ->distinct('tenant_id')
+        ->count('tenant_id');
 } catch (\Exception) {}
 @endphp
 

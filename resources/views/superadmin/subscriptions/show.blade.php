@@ -17,17 +17,29 @@
                 Subscription history & management
             </p>
         </div>
-        @if($school->subscription_status === 'suspended')
-            <form action="{{ route('superadmin.subscriptions.reactivate', $school) }}"
-                  method="POST"
-                  onsubmit="return confirm('Reactivate {{ $school->school_name }}?')">
-                @csrf
-                <button type="submit" class="btn btn-success">
-                    <i class="icon-base ti tabler-refresh me-1"></i>
-                    Reactivate School
+        <div class="d-flex flex-wrap gap-2">
+            @if(($unpaidCount ?? 0) > 1)
+                <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#markAllPaidModal">
+                    <i class="icon-base ti tabler-checks me-1"></i>
+                    Pay All ({{ $unpaidCount }})
                 </button>
-            </form>
-        @endif
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#waiveAllModal">
+                    <i class="icon-base ti tabler-gift me-1"></i>
+                    Waive All ({{ $unpaidCount }})
+                </button>
+            @endif
+            @if($school->subscription_status === 'suspended')
+                <form action="{{ route('superadmin.subscriptions.reactivate', $school) }}"
+                      method="POST"
+                      onsubmit="return confirm('Reactivate {{ $school->school_name }}?')">
+                    @csrf
+                    <button type="submit" class="btn btn-success">
+                        <i class="icon-base ti tabler-refresh me-1"></i>
+                        Reactivate School
+                    </button>
+                </form>
+            @endif
+        </div>
     </div>
 
     {{-- Alerts --}}
@@ -318,26 +330,33 @@
                     </div>
                     @if($current)
                         <div class="mb-3">
-                            <p class="text-muted small mb-1">Current Period</p>
+                            <p class="text-muted small mb-1">Oldest Unpaid Period</p>
                             <p class="fw-semibold mb-0 small">
                                 {{ $current->period_start->format('d M Y') }}
                                 → {{ $current->period_end->format('d M Y') }}
                             </p>
                         </div>
                         <div class="mb-3">
-                            <p class="text-muted small mb-1">Amount Due</p>
+                            <p class="text-muted small mb-1">Total Pending Balance</p>
                             <h5 class="fw-bold text-primary mb-0">
-                                ₹{{ number_format($current->amount_due) }}
+                                ₹{{ number_format($totalUnpaidAmount ?? $current->amount_due) }}
                             </h5>
-                            <p class="text-muted small">
-                                {{ number_format($current->student_count_snapshot) }}
-                                students × ₹{{ $current->per_student_rate }}
+                            <p class="text-muted small mb-0">
+                                @if(($unpaidCount ?? 1) > 1)
+                                    Across {{ $unpaidCount }} unpaid cycles
+                                    @if(($overdueCount ?? 0) > 0)
+                                        (₹{{ number_format($totalOverdueAmount ?? 0) }} overdue)
+                                    @endif
+                                @else
+                                    {{ number_format($current->student_count_snapshot) }}
+                                    students × ₹{{ $current->per_student_rate }}
+                                @endif
                             </p>
                         </div>
                         @if($current->days_overdue > 0)
                             <div class="alert alert-danger py-2 small mb-0">
                                 <i class="icon-base ti tabler-alert-circle me-1"></i>
-                                <strong>{{ $current->days_overdue }} days overdue</strong>
+                                <strong>{{ $current->days_overdue }} days overdue</strong> (oldest cycle)
                             </div>
                         @endif
                     @endif
@@ -376,4 +395,71 @@
         </div>
     </div>
 </div>
+
+@if(($unpaidCount ?? 0) > 1)
+    <div class="modal fade" id="markAllPaidModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('superadmin.subscriptions.mark-all-paid', $school) }}" method="POST">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Mark All {{ $unpaidCount }} Unpaid Cycles as Paid</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info small">
+                            Total unpaid across {{ $unpaidCount }} cycles: <strong>₹{{ number_format($totalUnpaidAmount) }}</strong>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Amount Received <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" name="amount_paid" class="form-control" value="{{ $totalUnpaidAmount }}" step="0.01" min="0" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Payment Reference</label>
+                            <input type="text" name="payment_reference" class="form-control" placeholder="UPI ref, cheque no...">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Notes</label>
+                            <textarea name="notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Confirm Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="waiveAllModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('superadmin.subscriptions.waive-all', $school) }}" method="POST">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Waive All {{ $unpaidCount }} Unpaid Cycles</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning small">
+                            This will waive all <strong>{{ $unpaidCount }}</strong> unpaid cycles totaling <strong>₹{{ number_format($totalUnpaidAmount) }}</strong>.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
+                            <textarea name="notes" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning">Confirm Waive All</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
 @endsection
