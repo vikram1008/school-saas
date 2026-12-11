@@ -74,7 +74,6 @@
                             <label class="form-label fw-semibold small">Section</label>
                             <select name="section_id" id="ttSectionSelect" class="form-select"
                                     onchange="document.getElementById('ttFilterForm').submit()">
-                                <option value="">All / No Section</option>
                                 @foreach($sections as $section)
                                     <option value="{{ $section->id }}"
                                         {{ $sectionId == $section->id ? 'selected' : '' }}>
@@ -99,6 +98,64 @@
     @endif
 
     @if($classId && $slots->count() > 0)
+
+        @if(count($conflictSummary ?? []) > 0 || ($otherSectionConflictCount ?? 0) > 0)
+            <div class="alert alert-warning mb-4" role="alert">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="icon-base ti tabler-alert-triangle fs-5"></i>
+                        <div>
+                            <strong>Teacher Timetable Conflicts Detected</strong>
+                            <span class="small d-block">
+                                @if(count($conflictSummary ?? []) > 0)
+                                    {{ count($conflictSummary) }} period(s) in this section have a teacher assigned to another class at the same time.
+                                @endif
+                                @if(($otherSectionConflictCount ?? 0) > 0)
+                                    ({{ $otherSectionConflictCount }} additional conflict(s) exist in other sections of this class.)
+                                @endif
+                            </span>
+                        </div>
+                    </div>
+                    @if(count($conflictSummary ?? []) > 0)
+                        <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="collapse" data-bs-target="#ttConflictDetails">
+                            View Conflicts ({{ count($conflictSummary) }})
+                        </button>
+                    @endif
+                </div>
+                @if(count($conflictSummary ?? []) > 0)
+                    <div class="collapse mt-3" id="ttConflictDetails">
+                        <div class="table-responsive bg-white rounded border">
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Day &amp; Period</th>
+                                        <th>Subject</th>
+                                        <th>Teacher</th>
+                                        <th>Also Assigned In</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($conflictSummary as $item)
+                                        <tr>
+                                            <td class="small fw-semibold">{{ $item['day'] }} · P{{ $item['period'] }}</td>
+                                            <td class="small">{{ $item['subject'] }}</td>
+                                            <td class="small">{{ $item['teacher_name'] }}</td>
+                                            <td class="small text-danger">{{ $item['clashes'] }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ route('tenant.timetable.teacher', ['teacher_id' => $item['teacher_id']]) }}" class="btn btn-xs btn-outline-primary">
+                                                    Teacher View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
 
         {{-- Timetable Grid --}}
         <div class="card">
@@ -141,6 +198,11 @@
                                     @else
                                         @php
                                             $entry = $grid[$slot->period_number][$dayNum] ?? null;
+                                            $cellConflicts = $entry ? ($entryConflicts[$entry->id] ?? []) : [];
+                                            $hasCellConflict = count($cellConflicts) > 0;
+                                            $conflictTooltip = $hasCellConflict
+                                                ? 'Teacher also assigned in: '.collect($cellConflicts)->pluck('label')->implode(', ')
+                                                : '';
                                         @endphp
                                         <td class="timetable-cell p-1 align-middle"
                                             style="min-width:120px; cursor:pointer;"
@@ -151,10 +213,11 @@
                                             data-subject-hi="{{ $entry?->subject_name_hi }}"
                                             data-teacher="{{ $entry?->teacher_id }}"
                                             data-room="{{ $entry?->room_number }}"
+                                            title="{{ $conflictTooltip }}"
                                             onclick="openEntryModal(this)">
                                             @if($entry)
-                                                <div class="rounded p-1 bg-label-primary h-100 text-center">
-                                                    <p class="fw-semibold mb-0 small text-primary">
+                                                <div class="rounded p-1 {{ $hasCellConflict ? 'bg-label-warning border border-warning' : 'bg-label-primary' }} h-100 text-center">
+                                                    <p class="fw-semibold mb-0 small {{ $hasCellConflict ? 'text-warning-emphasis' : 'text-primary' }}">
                                                         {{ $entry->subject_name }}
                                                     </p>
                                                     @if($entry->subject_name_hi)
@@ -164,7 +227,7 @@
                                                         </p>
                                                     @endif
                                                     @if($entry->teacher)
-                                                        <p class="text-success mb-0"
+                                                        <p class="{{ $hasCellConflict ? 'text-danger fw-semibold' : 'text-success' }} mb-0"
                                                            style="font-size:10px">
                                                             <i class="icon-base ti tabler-user"
                                                                style="font-size:9px"></i>
@@ -175,6 +238,11 @@
                                                         <p class="text-muted mb-0"
                                                            style="font-size:10px">
                                                             Room: {{ $entry->room_number }}
+                                                        </p>
+                                                    @endif
+                                                    @if($hasCellConflict)
+                                                        <p class="text-danger fw-semibold mb-0 mt-1" style="font-size:9px">
+                                                            ⚠ Clash: {{ $cellConflicts[0]['label'] }}{{ count($cellConflicts) > 1 ? ' +'.(count($cellConflicts) - 1) : '' }}
                                                         </p>
                                                     @endif
                                                 </div>

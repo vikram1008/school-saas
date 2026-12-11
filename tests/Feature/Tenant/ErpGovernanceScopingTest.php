@@ -29,6 +29,7 @@ use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
+use App\Models\TimetableSlot;
 use App\Services\StaffAccessScope;
 use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1825,4 +1826,92 @@ test('subject assignments stay synchronized across staff edit, staff show, subje
         ->and(SectionSubjectTeacher::where('class_id', $class9->id)->where('section_id', $sec9A->id)->where('user_id', $teacherB->id)->exists())->toBeTrue()
         ->and($scope->teachesSubject($teacherB, $class9->id, $sec9A->id, 'Mathematics', $year->id))->toBeTrue()
         ->and($scope->teachesSubject($teacherB, $class9->id, $sec9B->id, 'Mathematics', $year->id))->toBeFalse();
+});
+
+test('class timetable index shows teacher conflicts, falls back to class-wide slots, and blocks conflicting saves', function () {
+    $tenant = createGovTenant();
+    $domain = $tenant->domains()->first()->domain;
+
+    $admin = createGovUser('school_admin', 'admin');
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+
+    $class6 = SchoolClass::create(['name' => 'Class 6', 'order' => 1, 'academic_year_id' => $year->id, 'has_sections' => true]);
+    $sec6B = Section::create(['class_id' => $class6->id, 'name' => 'B', 'order' => 1]);
+    $class7 = SchoolClass::create(['name' => 'Class 7', 'order' => 2, 'academic_year_id' => $year->id, 'has_sections' => true]);
+    $sec7A = Section::create(['class_id' => $class7->id, 'name' => 'A', 'order' => 1]);
+    $sec7B = Section::create(['class_id' => $class7->id, 'name' => 'B', 'order' => 2]);
+
+    // Class-wide period slot (section_id = null)
+    TimetableSlot::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class7->id,
+        'section_id' => null,
+        'period_number' => 1,
+        'period_name' => 'Period 1',
+        'start_time' => '08:30',
+        'end_time' => '09:15',
+        'is_break' => false,
+        'is_active' => true,
+    ]);
+
+    $teacher = createGovUser('teacher', 'clash');
+    $staff = createGovStaff($teacher);
+
+    // Same teacher booked in Class 6-B and Class 7-A & 7-B at Friday Period 1
+    TimetableEntry::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class6->id,
+        'section_id' => $sec6B->id,
+        'teacher_id' => $staff->id,
+        'day_of_week' => 5,
+        'period_number' => 1,
+        'subject_name' => 'Physical Education',
+    ]);
+    TimetableEntry::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class7->id,
+        'section_id' => $sec7A->id,
+        'teacher_id' => $staff->id,
+        'day_of_week' => 5,
+        'period_number' => 1,
+        'subject_name' => 'Physical Education',
+    ]);
+    TimetableEntry::create([
+        'academic_year_id' => $year->id,
+        'class_id' => $class7->id,
+        'section_id' => $sec7B->id,
+        'teacher_id' => $staff->id,
+        'day_of_week' => 5,
+        'period_number' => 1,
+        'subject_name' => 'Physical Education',
+    ]);
+
+    // Opening /timetable?class_id=class7 auto-selects section A, loads class-wide slots,
+    // shows conflict details for Section A and reports additional conflict in Section B
+    $this->actingAs($admin, 'tenant')
+        ->get("http://{$domain}/timetable?class_id={$class7->id}")
+        ->assertOk()
+        ->assertSee('Teacher Timetable Conflicts Detected')
+        ->assertSee('View Conflicts (1)')
+        ->assertSee('1 additional conflict(s) exist in other sections of this class')
+        ->assertSee('Clash: Class 6 - B +1');
+
+    // Saving a new entry with an already-booked teacher returns 422 conflict
+    $this->actingAs($admin, 'tenant')
+        ->postJson("http://{$domain}/timetable/entries", [
+            'academic_year_id' => $year->id,
+            'class_id' => $class7->id,
+            'section_id' => null,
+            'day_of_week' => 5,
+            'period_number' => 1,
+            'subject_name' => 'Sports',
+            'teacher_id' => $staff->id,
+        ])
+        ->assertStatus(422)
+        ->assertJson(['conflict' => true]);
 });

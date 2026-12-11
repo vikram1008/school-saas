@@ -607,7 +607,7 @@ class TimetableController extends Controller
 
         $sectionId = ($sectionId && $sections->contains('id', (int) $sectionId))
             ? (int) $sectionId
-            : null;
+            : ($sections->isNotEmpty() ? (int) $sections->first()->id : null);
 
         $teachers = StaffProfile::where('staff_type', 'teaching')
             ->where('status', 'active')
@@ -618,24 +618,93 @@ class TimetableController extends Controller
         $slots = collect();
         $entries = collect();
         $grid = [];
+        $entryConflicts = [];
+        $conflictSummary = [];
+        $otherSectionConflictCount = 0;
 
         if ($classId && $activeYear) {
             $slots = TimetableSlot::where('academic_year_id', $activeYear->id)
                 ->where('class_id', $classId)
-                ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+                ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId), fn ($q) => $q->whereNull('section_id'))
                 ->where('is_active', true)
                 ->orderBy('period_number')
                 ->get();
 
+            if ($sectionId && $slots->isEmpty()) {
+                $slots = TimetableSlot::where('academic_year_id', $activeYear->id)
+                    ->where('class_id', $classId)
+                    ->whereNull('section_id')
+                    ->where('is_active', true)
+                    ->orderBy('period_number')
+                    ->get();
+            }
+
             $entries = TimetableEntry::with('teacher')
                 ->where('academic_year_id', $activeYear->id)
                 ->where('class_id', $classId)
-                ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+                ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId), fn ($q) => $q->whereNull('section_id'))
                 ->get();
 
             // Build grid: grid[period][day] = entry
             foreach ($entries as $entry) {
                 $grid[$entry->period_number][$entry->day_of_week] = $entry;
+            }
+
+            // Detect teacher double-booking conflicts across the active academic year
+            $classEntries = $sections->count() > 1
+                ? TimetableEntry::with(['teacher', 'section'])
+                    ->where('academic_year_id', $activeYear->id)
+                    ->where('class_id', $classId)
+                    ->whereNotNull('teacher_id')
+                    ->get()
+                : $entries->filter(fn (TimetableEntry $e): bool => $e->teacher_id !== null);
+
+            $teacherIds = $classEntries->pluck('teacher_id')->filter()->unique()->values()->all();
+            if ($teacherIds !== []) {
+                $yearEntriesByTeacherSlot = TimetableEntry::with(['class', 'section'])
+                    ->where('academic_year_id', $activeYear->id)
+                    ->whereIn('teacher_id', $teacherIds)
+                    ->get()
+                    ->groupBy(fn (TimetableEntry $e): string => "{$e->teacher_id}|{$e->day_of_week}|{$e->period_number}");
+
+                $dayLabels = TimetableSlot::dayLabels();
+
+                foreach ($classEntries as $classEntry) {
+                    $key = "{$classEntry->teacher_id}|{$classEntry->day_of_week}|{$classEntry->period_number}";
+                    $clashes = $yearEntriesByTeacherSlot->get($key, collect())
+                        ->filter(fn (TimetableEntry $other): bool => (int) $other->id !== (int) $classEntry->id)
+                        ->values();
+
+                    if ($clashes->isEmpty()) {
+                        continue;
+                    }
+
+                    $isCurrentSection = $sectionId === null
+                        ? $classEntry->section_id === null
+                        : (int) $classEntry->section_id === $sectionId;
+
+                    if (! $isCurrentSection) {
+                        $otherSectionConflictCount++;
+
+                        continue;
+                    }
+
+                    $clashItems = $clashes->map(fn (TimetableEntry $other): array => [
+                        'label' => ($other->class?->name ?? 'Class').($other->section ? ' - '.$other->section->name : ''),
+                        'class_id' => (int) $other->class_id,
+                        'section_id' => $other->section_id ? (int) $other->section_id : null,
+                    ])->all();
+
+                    $entryConflicts[$classEntry->id] = $clashItems;
+                    $conflictSummary[] = [
+                        'day' => $dayLabels[$classEntry->day_of_week] ?? "Day {$classEntry->day_of_week}",
+                        'period' => (int) $classEntry->period_number,
+                        'subject' => $classEntry->subject_name,
+                        'teacher_id' => (int) $classEntry->teacher_id,
+                        'teacher_name' => $classEntry->teacher?->full_name ?? 'Teacher',
+                        'clashes' => collect($clashItems)->pluck('label')->implode(', '),
+                    ];
+                }
             }
         }
 
@@ -644,7 +713,7 @@ class TimetableController extends Controller
         return view('tenant.timetable.index', compact(
             'activeYear', 'classes', 'sections', 'teachers',
             'slots', 'entries', 'grid', 'days',
-            'classId', 'sectionId'
+            'classId', 'sectionId', 'entryConflicts', 'conflictSummary', 'otherSectionConflictCount'
         ));
     }
 
@@ -653,14 +722,15 @@ class TimetableController extends Controller
         $this->tenantUser()->authorizePermission('can_manage_timetable');
 
         $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'class_id' => ['required', 'exists:classes,id'],
+            'academic_year_id' => ['required', Rule::exists(AcademicYear::class, 'id')],
+            'class_id' => ['required', Rule::exists(SchoolClass::class, 'id')],
             'day_of_week' => ['required', 'integer', 'min:1', 'max:6'],
             'period_number' => ['required', 'integer', 'min:1'],
             'subject_name' => ['required', 'string', 'max:100'],
         ]);
 
         // Conflict check — same teacher at same time
+        $requestSectionId = $request->filled('section_id') ? (int) $request->section_id : null;
         $conflict = null;
         if ($request->teacher_id) {
             $conflict = TimetableEntry::with(['class', 'section'])
@@ -668,9 +738,16 @@ class TimetableController extends Controller
                 ->where('teacher_id', $request->teacher_id)
                 ->where('day_of_week', $request->day_of_week)
                 ->where('period_number', $request->period_number)
-                ->where(function ($q) use ($request) {
-                    $q->where('class_id', '!=', $request->class_id)
-                        ->orWhere('section_id', '!=', $request->section_id);
+                ->where(function ($q) use ($request, $requestSectionId): void {
+                    $q->where('class_id', '!=', $request->class_id);
+                    if ($requestSectionId === null) {
+                        $q->orWhereNotNull('section_id');
+                    } else {
+                        $q->orWhere(function ($sq) use ($requestSectionId): void {
+                            $sq->whereNull('section_id')
+                                ->orWhere('section_id', '!=', $requestSectionId);
+                        });
+                    }
                 })
                 ->first();
 
@@ -822,10 +899,19 @@ class TimetableController extends Controller
 
         $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
             ->where('class_id', $classId)
-            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId), fn ($q) => $q->whereNull('section_id'))
             ->where('is_active', true)
             ->orderBy('period_number')
             ->get();
+
+        if ($sectionId && $slots->isEmpty()) {
+            $slots = TimetableSlot::where('academic_year_id', $activeYear?->id)
+                ->where('class_id', $classId)
+                ->whereNull('section_id')
+                ->where('is_active', true)
+                ->orderBy('period_number')
+                ->get();
+        }
 
         $entries = TimetableEntry::with('teacher')
             ->where('academic_year_id', $activeYear?->id)
