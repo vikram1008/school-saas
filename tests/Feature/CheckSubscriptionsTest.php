@@ -3,8 +3,10 @@
 use App\Models\SaasSettings;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 
 use function Pest\Laravel\partialMock;
 
@@ -126,4 +128,20 @@ test('subscriptions:check backfills zero student snapshot on overdue subscriptio
         ->amount_due->toBe('480.00')
         ->status->toBe('suspended')
         ->days_overdue->toBe(45);
+});
+
+test('superadmin subscriptions page shows check details button inside success alert and opens modal', function () {
+    $role = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole($role);
+
+    $response = $this->actingAs($superAdmin)
+        ->followingRedirects()
+        ->post(route('superadmin.subscriptions.run-check'));
+
+    $response->assertSuccessful()
+        ->assertSee('Subscription check completed successfully.')
+        ->assertSee('View Details')
+        ->assertSee('#checkOutputModal')
+        ->assertSee('Subscription Check Details');
 });

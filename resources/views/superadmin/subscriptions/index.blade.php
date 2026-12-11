@@ -33,13 +33,39 @@
   {{-- ── Alerts ──────────────────────────────────────────────────── --}}
   @if(session('success'))
     <x-alert color="success" class="mb-4">
-      {{ session('success') }}
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span>{{ session('success') }}</span>
+        @if(session('check_output'))
+          <button type="button" class="btn btn-sm btn-outline-success fw-semibold" data-bs-toggle="modal" data-bs-target="#checkOutputModal">
+            <i class="icon-base ti tabler-file-text me-1"></i> View Details
+          </button>
+        @endif
+      </div>
     </x-alert>
   @endif
+
   @if(session('check_output'))
-    <x-alert color="info" title="Check Output:" class="mb-4">
-      <pre class="mb-0 mt-2 small text-wrap">{{ session('check_output') }}</pre>
-    </x-alert>
+    <div class="modal fade" id="checkOutputModal" tabindex="-1" aria-labelledby="checkOutputModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content" style="border-radius:1rem; border:none;">
+          <div class="modal-header border-bottom" style="background:var(--bs-info-bg-subtle);">
+            <h5 class="modal-title d-flex align-items-center gap-2" id="checkOutputModalLabel">
+              <span class="avatar-initial rounded bg-label-info" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;">
+                <i class="ti tabler-terminal-2 text-info" style="font-size:1rem;"></i>
+              </span>
+              Subscription Check Details
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <pre class="mb-0 p-3 rounded-3 small bg-dark text-light" style="white-space: pre; overflow-x: auto; font-family: var(--bs-font-monospace); line-height: 1.55;">{{ trim(session('check_output')) }}</pre>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
   @endif
 
   {{-- ── Stat Cards ───────────────────────────────────────────────── --}}
