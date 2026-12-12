@@ -8,6 +8,7 @@ use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
+use App\Support\LoginRateLimiter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -61,6 +62,9 @@ class AuthController extends Controller
         $password = (string) $request->input('password');
         $selectedPortal = $request->filled('portal') ? (string) $request->input('portal') : null;
         $school = tenant();
+        $throttleScope = 'tenant:'.($school?->id ?? 'default');
+
+        LoginRateLimiter::ensureIsNotRateLimited($request, $throttleScope, $loginValue, $inputField);
 
         if ($selectedPortal !== null && ! $this->isPortalEnabledFor($school, $selectedPortal)) {
             return $this->loginError($request, $inputField, $this->disabledPortalMessage($selectedPortal));
@@ -74,6 +78,8 @@ class AuthController extends Controller
 
                 if ($otherPortalMatch) {
                     if (! $otherPortalMatch->is_active) {
+                        LoginRateLimiter::hit($request, $throttleScope, $loginValue);
+
                         return $this->loginError($request, $inputField, 'Your account has been deactivated. Contact your school administrator.');
                     }
 
@@ -83,6 +89,7 @@ class AuthController extends Controller
                     }
 
                     $label = $this->portalDisplayName($otherPortal);
+                    LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
                     return $this->loginError(
                         $request,
@@ -92,10 +99,14 @@ class AuthController extends Controller
                 }
             }
 
+            LoginRateLimiter::hit($request, $throttleScope, $loginValue);
+
             return $this->loginError($request, $inputField, 'These credentials do not match our records.');
         }
 
         if (! $matchedUser->is_active) {
+            LoginRateLimiter::hit($request, $throttleScope, $loginValue);
+
             return $this->loginError($request, $inputField, 'Your account has been deactivated. Contact your school administrator.');
         }
 
@@ -110,6 +121,7 @@ class AuthController extends Controller
         ];
 
         if (Auth::guard('tenant')->attempt($credentials, $request->boolean('remember'))) {
+            LoginRateLimiter::clear($request, $throttleScope, $loginValue);
             $request->session()->regenerate();
             $request->session()->forget(['portal_switch_staff_user_id', 'portal_switch_parent_user_id']);
 
@@ -117,6 +129,8 @@ class AuthController extends Controller
 
             return redirect()->intended(route($authUser->getDashboardRoute()));
         }
+
+        LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
         return $this->loginError($request, $inputField, 'These credentials do not match our records.');
     }

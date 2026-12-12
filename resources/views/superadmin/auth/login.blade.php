@@ -70,16 +70,7 @@ $configData = Helper::appClasses();
                 <span class="input-group-text cursor-pointer"><i class="icon-base ti tabler-eye-off"></i></span>
               </div>
             </div>
-            
-            <div class="my-8">
-              <div class="d-flex justify-content-between">
-                <div class="form-check mb-0 ms-2">
-                  <input class="form-check-input" type="checkbox" id="remember-me" name="remember" />
-                  <label class="form-check-label" for="remember-me"> Remember Me </label>
-                </div>
-              </div>
-            </div>
-            
+
             <div class="mb-6">
               <button class="btn btn-primary d-grid w-100" type="submit">Secure Login</button>
             </div>

@@ -5,6 +5,7 @@ use App\Http\Middleware\CheckStaffPermission;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\EnsureNotParent;
 use App\Http\Middleware\ParentOnly;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StudentOnly;
 use App\Http\Middleware\TenantAdminOnly;
 use App\Http\Middleware\TenantAssetUrl;
@@ -25,7 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(append: [
+            SecurityHeaders::class,
+        ]);
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
