@@ -353,3 +353,74 @@ test('mark-all-paid and waive-all settle all unpaid cycles and restore tenant ac
         ->and($waivedTenant->fresh()->subscription_status)->toBe('active')
         ->and((bool) $waivedTenant->fresh()->is_active)->toBeTrue();
 });
+
+test('superadmin subscription details page supports status filter pills and renders KPI summary cards', function () {
+    $role = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+    $superAdmin = User::factory()->create();
+    $superAdmin->assignRole($role);
+
+    $tenant = Tenant::withoutEvents(fn () => Tenant::create([
+        'id' => 'sub-filter-'.uniqid(),
+        'school_name' => 'Filter Test School',
+        'email' => 'filter@test.local',
+        'per_student_rate' => 50,
+        'billing_cycle' => 'monthly',
+        'subscription_status' => 'grace_warning',
+        'is_active' => true,
+    ]));
+
+    $start1 = now()->startOfDay()->subMonths(2);
+    $end1 = $start1->copy()->addMonth()->subDay();
+    Subscription::create([
+        'tenant_id' => $tenant->id,
+        'billing_cycle' => 'monthly',
+        'period_start' => $start1,
+        'period_end' => $end1,
+        'due_date' => $end1,
+        'student_count_snapshot' => 10,
+        'per_student_rate' => 50,
+        'amount_due' => 500,
+        'amount_paid' => 500,
+        'paid_at' => now()->subMonth(),
+        'payment_reference' => 'REF-PAID-1',
+        'status' => 'paid',
+    ]);
+
+    $start2 = $end1->copy()->addDay();
+    $end2 = $start2->copy()->addMonth()->subDay();
+    Subscription::create([
+        'tenant_id' => $tenant->id,
+        'billing_cycle' => 'monthly',
+        'period_start' => $start2,
+        'period_end' => $end2,
+        'due_date' => $end2,
+        'student_count_snapshot' => 10,
+        'per_student_rate' => 50,
+        'amount_due' => 500,
+        'status' => 'grace_warning',
+        'days_overdue' => 10,
+        'notes' => 'Pending NEFT confirmation',
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->get(route('superadmin.subscriptions.show', $tenant))
+        ->assertSuccessful()
+        ->assertSee('Pending Balance')
+        ->assertSee('Total Collected')
+        ->assertSee('All (2)')
+        ->assertSee('Unpaid (1)')
+        ->assertSee('Paid (1)')
+        ->assertSee('Pending NEFT confirmation');
+
+    $this->actingAs($superAdmin)
+        ->get(route('superadmin.subscriptions.show', [$tenant, 'status' => 'paid']))
+        ->assertSuccessful()
+        ->assertSee('REF-PAID-1')
+        ->assertDontSee('Pending NEFT confirmation');
+
+    $this->actingAs($superAdmin)
+        ->get(route('superadmin.subscriptions.show', [$tenant, 'status' => 'unpaid']))
+        ->assertSuccessful()
+        ->assertSee('Pending NEFT confirmation')
+        ->assertDontSee('REF-PAID-1');
+});

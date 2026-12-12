@@ -120,10 +120,15 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     // ── Accessors (previously lived on SchoolSettings) ─────────────────────
 
+    public function hasLogo(): bool
+    {
+        return (bool) ($this->logo && Storage::disk('public')->exists($this->logo));
+    }
+
     public function getLogoUrlAttribute(): string
     {
-        if ($this->logo && Storage::disk('public')->exists($this->logo)) {
-            return Storage::url($this->logo);
+        if ($this->hasLogo()) {
+            return asset('storage/'.ltrim($this->logo, '/'));
         }
 
         return asset('assets/img/school-logo-placeholder.png');

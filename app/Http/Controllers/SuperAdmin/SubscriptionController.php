@@ -60,17 +60,34 @@ class SubscriptionController extends Controller
         ));
     }
 
-    public function show(Tenant $school)
+    public function show(Request $request, Tenant $school)
     {
         $school->load('domains');
 
-        // Full history — all cycles (newest first)
-        $history = Subscription::where('tenant_id', $school->id)
+        $statusFilter = $request->query('status');
+        $allowedFilters = ['unpaid', 'paid', 'waived'];
+        if (! in_array($statusFilter, $allowedFilters, true)) {
+            $statusFilter = null;
+        }
+
+        // Full history — all cycles (newest first), optionally filtered
+        $historyQuery = Subscription::where('tenant_id', $school->id);
+        if ($statusFilter === 'unpaid') {
+            $historyQuery->whereNotIn('status', ['paid', 'waived']);
+        } elseif ($statusFilter !== null) {
+            $historyQuery->where('status', $statusFilter);
+        }
+
+        $history = $historyQuery
             ->orderByDesc('period_start')
             ->orderByDesc('id')
-            ->paginate(10);
+            ->get();
 
-        $unpaidCycles = $school->unpaidSubscriptions()->get();
+        $allCycles = Subscription::where('tenant_id', $school->id)->get();
+        $unpaidCycles = $allCycles
+            ->whereNotIn('status', ['paid', 'waived'])
+            ->sortBy([['period_start', 'asc'], ['id', 'asc']])
+            ->values();
 
         // Oldest unpaid subscription (drives enforcement)
         $current = $unpaidCycles->first();
@@ -80,6 +97,16 @@ class SubscriptionController extends Controller
         $overdueCount = $overdueCycles->count();
         $totalOverdueAmount = (float) $overdueCycles->sum('amount_due');
 
+        $paidCycles = $allCycles->where('status', 'paid');
+        $waivedCycles = $allCycles->where('status', 'waived');
+        $totalPaidAmount = (float) $paidCycles->sum('amount_paid');
+        $cycleCounts = [
+            'all' => $allCycles->count(),
+            'unpaid' => $unpaidCount,
+            'paid' => $paidCycles->count(),
+            'waived' => $waivedCycles->count(),
+        ];
+
         return view('superadmin.subscriptions.show', compact(
             'school',
             'history',
@@ -87,7 +114,10 @@ class SubscriptionController extends Controller
             'unpaidCount',
             'totalUnpaidAmount',
             'overdueCount',
-            'totalOverdueAmount'
+            'totalOverdueAmount',
+            'totalPaidAmount',
+            'cycleCounts',
+            'statusFilter'
         ));
     }
 
