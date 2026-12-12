@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\AcademicYear;
+use App\Models\AttendanceDateUnlock;
 use App\Models\AttendancePeriod;
+use App\Models\AttendanceUnlockRequest;
 use App\Models\ClassSubject;
 use App\Models\SchoolClass;
 use App\Models\Section;
@@ -624,8 +626,14 @@ class StaffAccessScope
      * Check whether attendance date edits are locked for this user based on school policy.
      * Returns an error message when locked, or null when editable.
      */
-    public function isAttendanceDateLockedFor(TenantUser $user, string $date): ?string
-    {
+    public function isAttendanceDateLockedFor(
+        TenantUser $user,
+        string $date,
+        ?int $classId = null,
+        ?int $sectionId = null,
+        ?string $attendanceType = null,
+        ?int $periodId = null,
+    ): ?string {
         if ($user->isSchoolAdmin()) {
             return null;
         }
@@ -651,6 +659,10 @@ class StaffAccessScope
 
         $daysOld = (int) $target->diffInDays($today);
         if ($daysOld > $lockDays) {
+            if ($this->hasActiveAttendanceUnlock($user, $target->toDateString(), $classId, $sectionId, $attendanceType, $periodId)) {
+                return null;
+            }
+
             if ($lockDays === 0) {
                 return 'Same-day attendance lock is enabled. Only today\'s attendance can be modified by staff.';
             }
@@ -659,6 +671,62 @@ class StaffAccessScope
         }
 
         return null;
+    }
+
+    /**
+     * Determine whether an active admin date unlock or approved staff unlock request
+     * permits editing attendance for the given date and optional class/section/period context.
+     */
+    public function hasActiveAttendanceUnlock(
+        TenantUser $user,
+        string $date,
+        ?int $classId = null,
+        ?int $sectionId = null,
+        ?string $attendanceType = null,
+        ?int $periodId = null,
+    ): bool {
+        $hasDirectUnlock = AttendanceDateUnlock::active()
+            ->whereDate('date', $date)
+            ->where(function (Builder $q) use ($classId): void {
+                $q->whereNull('class_id');
+                if ($classId !== null) {
+                    $q->orWhere('class_id', $classId);
+                }
+            })
+            ->where(function (Builder $q) use ($sectionId): void {
+                $q->whereNull('section_id');
+                if ($sectionId !== null) {
+                    $q->orWhere('section_id', $sectionId);
+                }
+            })
+            ->exists();
+
+        if ($hasDirectUnlock) {
+            return true;
+        }
+
+        if ($classId === null) {
+            return false;
+        }
+
+        return AttendanceUnlockRequest::activeApproved()
+            ->where('tenant_user_id', $user->id)
+            ->whereDate('date', $date)
+            ->where('class_id', $classId)
+            ->where(function (Builder $q) use ($sectionId): void {
+                $q->whereNull('section_id');
+                if ($sectionId !== null) {
+                    $q->orWhere('section_id', $sectionId);
+                }
+            })
+            ->when($attendanceType !== null, fn (Builder $q) => $q->where('attendance_type', $attendanceType))
+            ->where(function (Builder $q) use ($periodId): void {
+                $q->whereNull('period_id');
+                if ($periodId !== null) {
+                    $q->orWhere('period_id', $periodId);
+                }
+            })
+            ->exists();
     }
 
     /**

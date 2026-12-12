@@ -75,8 +75,27 @@
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Student Attendance / छात्र उपस्थिति</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.88);">Mark and review daily class-wise or period-wise attendance for students.</p>
                 </div>
-                @if(auth('tenant')->user()?->hasPermission('can_view_attendance_reports'))
                 <div class="d-flex gap-2 flex-wrap flex-shrink-0">
+                    @if(auth('tenant')->user()?->isSchoolAdmin())
+                    <a href="{{ route('tenant.attendance.students.unlock-requests.index') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-shield-lock me-1"></i> Unlock Requests
+                        @if(($pendingUnlockRequestsCount ?? 0) > 0)
+                            <span class="badge bg-warning text-dark ms-1">{{ $pendingUnlockRequestsCount }}</span>
+                        @endif
+                    </a>
+                    @if(! $isFutureDate)
+                    <button type="button"
+                            class="btn fw-semibold px-3"
+                            style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;"
+                            data-bs-toggle="modal"
+                            data-bs-target="#adminUnlockDateModal">
+                        <i class="ti tabler-lock-open me-1"></i> Unlock Date
+                    </button>
+                    @endif
+                    @endif
+                    @if(auth('tenant')->user()?->hasPermission('can_view_attendance_reports'))
                     <a href="{{ route('tenant.attendance.reports.daily', ['date' => $date]) }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); color: #fff; border-radius: .75rem;">
@@ -87,8 +106,8 @@
                        style="background: rgba(255,255,255,.24); border: 1px solid rgba(255,255,255,.38); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-chart-bar me-1"></i> Monthly Report
                     </a>
+                    @endif
                 </div>
-                @endif
             </div>
         </div>
     </div>
@@ -109,9 +128,99 @@
     @endif
 
     @if(! empty($lockReason))
-        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
-            <i class="icon-base ti tabler-lock fs-5"></i>
-            <div><strong>Attendance Locked:</strong> {{ $lockReason }}</div>
+        <div class="alert alert-warning d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-4" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="icon-base ti tabler-lock fs-5"></i>
+                <div><strong>Attendance Locked:</strong> {{ $lockReason }}</div>
+            </div>
+            @if(! $isFutureDate && $canShowWorkspace)
+                <button type="button" class="btn btn-sm btn-warning fw-semibold flex-shrink-0" data-bs-toggle="modal" data-bs-target="#requestUnlockModal">
+                    <i class="ti tabler-lock-open me-1"></i> Request Unlock
+                </button>
+            @endif
+        </div>
+    @elseif(! empty($isUnlockedViaOverride))
+        <div class="alert alert-info d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="icon-base ti tabler-lock-open fs-5"></i>
+            <div><strong>Temporary Unlock Active:</strong> You have been granted temporary access to log or update attendance for this locked date.</div>
+        </div>
+    @endif
+
+    @if(! auth('tenant')->user()?->isSchoolAdmin() && isset($myUnlockRequests) && $myUnlockRequests->isNotEmpty())
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header py-2 d-flex align-items-center justify-content-between">
+                <span class="fw-semibold small"><i class="ti tabler-history me-1"></i> Your Unlock Requests for {{ $carbonDate->format('d M Y') }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Class / Section</th>
+                            <th>Type</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($myUnlockRequests as $req)
+                        <tr>
+                            <td class="small fw-semibold">
+                                {{ $req->schoolClass?->name ?? 'Class' }}
+                                @if($req->section) - {{ $req->section->name }} @endif
+                            </td>
+                            <td class="small text-muted">
+                                {{ $req->attendance_type === 'subject_wise' ? 'Subject-wise' : 'Class-wise' }}
+                                @if($req->period) ({{ $req->period->subject_name ?? 'P'.$req->period->period_number }}) @endif
+                            </td>
+                            <td class="small">{{ $req->reason }}</td>
+                            <td>
+                                @if($req->status === 'approved')
+                                    @if($req->isActiveApproved())
+                                        <span class="badge bg-label-success">Approved</span>
+                                    @else
+                                        <span class="badge bg-label-secondary">Expired</span>
+                                    @endif
+                                @elseif($req->status === 'rejected')
+                                    <span class="badge bg-label-danger">Rejected</span>
+                                @else
+                                    <span class="badge bg-label-warning">Pending</span>
+                                @endif
+                            </td>
+                            <td class="small text-muted">
+                                @if($req->status === 'approved' && $req->expires_at)
+                                    Expires {{ $req->expires_at->diffForHumans() }}
+                                @elseif($req->admin_remarks)
+                                    {{ $req->admin_remarks }}
+                                @else
+                                    —
+                                @endif
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
+    @if(auth('tenant')->user()?->isSchoolAdmin() && (($pendingUnlockRequestsCount ?? 0) > 0 || ($activeDateUnlocksCount ?? 0) > 0))
+        <div class="alert alert-primary d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-4" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="ti tabler-shield-lock fs-5"></i>
+                <div>
+                    <strong>Attendance Unlock Governance:</strong>
+                    @if(($pendingUnlockRequestsCount ?? 0) > 0)
+                        <span class="badge bg-label-warning ms-1">{{ $pendingUnlockRequestsCount }} Pending Request{{ $pendingUnlockRequestsCount === 1 ? '' : 's' }}</span>
+                    @endif
+                    @if(($activeDateUnlocksCount ?? 0) > 0)
+                        <span class="badge bg-label-info ms-1">{{ $activeDateUnlocksCount }} Active Date Unlock{{ $activeDateUnlocksCount === 1 ? '' : 's' }}</span>
+                    @endif
+                </div>
+            </div>
+            <a href="{{ route('tenant.attendance.students.unlock-requests.index') }}" class="btn btn-sm btn-primary fw-semibold flex-shrink-0">
+                Manage Unlock Requests <i class="ti tabler-arrow-right ms-1"></i>
+            </a>
         </div>
     @endif
 
@@ -790,6 +899,98 @@
 
 </div>
 
+    {{-- Request Unlock Modal (Staff) --}}
+    @if(! empty($lockReason) && ! $isFutureDate && $canShowWorkspace)
+    <div class="modal fade" id="requestUnlockModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('tenant.attendance.students.unlock-requests.store') }}" class="modal-content">
+                @csrf
+                <input type="hidden" name="date" value="{{ $date }}">
+                <input type="hidden" name="class_id" value="{{ $classId }}">
+                <input type="hidden" name="section_id" value="{{ $sectionId }}">
+                <input type="hidden" name="attendance_type" value="{{ $type }}">
+                <input type="hidden" name="period_id" value="{{ $periodId }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Request Attendance Unlock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Request temporary access from your School Admin to log attendance for
+                        <strong>{{ $carbonDate->format('d M Y') }}</strong>
+                        ({{ $selectedClass?->name }}@if($selectedSection) - {{ $selectedSection->name }}@endif).
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required minlength="5" maxlength="500"
+                                  placeholder="e.g., Network was down / teacher was on duty and missed logging attendance"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning fw-semibold">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
+    {{-- Admin Direct Unlock Date Modal --}}
+    @if(auth('tenant')->user()?->isSchoolAdmin() && ! $isFutureDate)
+    <div class="modal fade" id="adminUnlockDateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('tenant.attendance.students.date-unlocks.store') }}" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Unlock Attendance Date for Staff</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Date</label>
+                        <input type="text"
+                               name="date"
+                               id="stuAdminUnlockModalDate"
+                               class="form-control"
+                               value="{{ $date }}"
+                               placeholder="Select date"
+                               autocomplete="off"
+                               required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Scope</label>
+                        <select name="class_id" class="form-select">
+                            <option value="">All Classes (School-wide)</option>
+                            @foreach($classes as $cls)
+                                <option value="{{ $cls->id }}" {{ (int) $classId === (int) $cls->id ? 'selected' : '' }}>
+                                    {{ $cls->name }} only
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Unlock Duration</label>
+                        <select name="duration_hours" class="form-select" required>
+                            <option value="12">12 Hours</option>
+                            <option value="24" selected>24 Hours</option>
+                            <option value="48">48 Hours</option>
+                            <option value="72">72 Hours</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Reason (optional)</label>
+                        <input type="text" name="reason" class="form-control" maxlength="255" placeholder="e.g., Holiday correction / internet outage">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Unlock Date</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
+
 @push('scripts')
 <script>
 (function() {
@@ -1078,6 +1279,18 @@
                 }
             },
         });
+
+        const stuAdminUnlockDateEl = document.getElementById('stuAdminUnlockModalDate');
+        if (stuAdminUnlockDateEl && typeof flatpickr === 'function') {
+            flatpickr(stuAdminUnlockDateEl, {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'D, d M Y',
+                defaultDate: '{{ $date }}',
+                maxDate: '{{ $todayDate }}',
+                allowInput: false,
+            });
+        }
 
         document.querySelectorAll('.stu-remark-input').forEach(input => {
             input.addEventListener('input', refreshStudentMetrics);

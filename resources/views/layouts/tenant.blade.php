@@ -145,12 +145,20 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             @if(Helper::hasModule('student_attendance'))
-            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.*') ? 'active' : '' }}">
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.index') ? 'active' : '' }}">
               <a href="{{ route('tenant.attendance.students.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-user-check"></i>
                 <div>Student Attendance / उपस्थिति</div>
               </a>
             </li>
+            @if(auth('tenant')->user()?->isSchoolAdmin())
+            <li class="menu-item {{ request()->routeIs('tenant.attendance.students.unlock-requests.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.attendance.students.unlock-requests.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-shield-lock"></i>
+                <div>Unlock Requests</div>
+              </a>
+            </li>
+            @endif
             @endif
 
             @if(Helper::hasModule('staff_attendance'))

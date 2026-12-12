@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
+use App\Models\AttendanceDateUnlock;
 use App\Models\AttendancePeriod;
+use App\Models\AttendanceUnlockRequest;
 use App\Models\LeaveApplication;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Services\ActivityLogger;
 use App\Services\StaffAccessScope;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -99,7 +102,35 @@ class StudentAttendanceController extends Controller
 
         $selectedPeriod = $periodId ? $periods->firstWhere('id', (int) $periodId) : null;
         $canLoadAttendance = $classId && ($type === 'class_wise' || $selectedPeriod !== null);
-        $lockReason = $scope->isAttendanceDateLockedFor($user, $date);
+        $lockReason = $scope->isAttendanceDateLockedFor($user, $date, $classId, $sectionId, $type, $periodId);
+
+        $isFutureDate = false;
+        try {
+            $isFutureDate = Carbon::parse($date)->startOfDay()->greaterThan(now()->startOfDay());
+        } catch (\Throwable) {
+            $isFutureDate = false;
+        }
+
+        $isUnlockedViaOverride = ! $user->isSchoolAdmin()
+            && ! $isFutureDate
+            && $lockReason === null
+            && $scope->hasActiveAttendanceUnlock($user, $date, $classId, $sectionId, $type, $periodId);
+
+        $myUnlockRequests = ! $user->isSchoolAdmin()
+            ? AttendanceUnlockRequest::with(['schoolClass', 'section', 'period', 'reviewer'])
+                ->where('tenant_user_id', $user->id)
+                ->whereDate('date', $date)
+                ->latest()
+                ->get()
+            : collect();
+
+        $pendingUnlockRequestsCount = $user->isSchoolAdmin()
+            ? AttendanceUnlockRequest::where('status', 'pending')->count()
+            : 0;
+
+        $activeDateUnlocksCount = $user->isSchoolAdmin()
+            ? AttendanceDateUnlock::active()->count()
+            : 0;
 
         $students = collect();
         $existingAttendance = collect();
@@ -159,7 +190,9 @@ class StudentAttendanceController extends Controller
             'existingAttendance', 'approvedLeaves', 'dailySummary',
             'lastSavedRecord', 'selectedClass', 'selectedSection', 'selectedPeriod',
             'activeYear', 'date', 'classId', 'sectionId', 'type', 'periodId',
-            'lockReason', 'hasSubjectClasses', 'periodAllowedSections'
+            'lockReason', 'hasSubjectClasses', 'periodAllowedSections',
+            'isFutureDate', 'isUnlockedViaOverride', 'myUnlockRequests',
+            'pendingUnlockRequestsCount', 'activeDateUnlocksCount'
         ));
     }
 
@@ -181,11 +214,6 @@ class StudentAttendanceController extends Controller
         ]);
 
         $scope = app(StaffAccessScope::class);
-        $lockReason = $scope->isAttendanceDateLockedFor($user, $request->date);
-        if ($lockReason !== null) {
-            abort(403, $lockReason);
-        }
-
         $markedBy = $user->id;
         $date = $request->date;
         $classId = (int) $request->class_id;
@@ -194,6 +222,11 @@ class StudentAttendanceController extends Controller
         $periodId = $type === 'subject_wise' ? ($request->period_id ?: null) : null;
         $period = $periodId ? AttendancePeriod::findOrFail($periodId) : null;
         $periodSubjectName = $period?->subject_name;
+
+        $lockReason = $scope->isAttendanceDateLockedFor($user, $date, $classId, $sectionId, $type, $periodId ? (int) $periodId : null);
+        if ($lockReason !== null) {
+            abort(403, $lockReason);
+        }
 
         if (! $scope->canMarkStudentAttendance($user, $classId, $sectionId, $type, $period, (int) $request->academic_year_id)) {
             abort(403, 'You are not assigned to mark attendance for this class, section, or period.');
@@ -267,5 +300,277 @@ class StudentAttendanceController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Attendance saved for '.count($request->attendance).' students.');
+    }
+
+    public function requestUnlock(Request $request)
+    {
+        $user = $this->tenantUser();
+        $user->authorizePermission('can_mark_student_attendance');
+
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+            'class_id' => ['required', 'exists:tenant.classes,id'],
+            'section_id' => ['nullable', 'exists:tenant.sections,id'],
+            'attendance_type' => ['required', 'in:class_wise,subject_wise'],
+            'period_id' => ['nullable', 'required_if:attendance_type,subject_wise', 'exists:tenant.attendance_periods,id'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        if (Carbon::parse($validated['date'])->startOfDay()->greaterThan(now()->startOfDay())) {
+            return back()->withErrors(['error' => 'Unlock requests cannot be submitted for future dates.']);
+        }
+
+        $scope = app(StaffAccessScope::class);
+        $classId = (int) $validated['class_id'];
+        $sectionId = ! empty($validated['section_id']) ? (int) $validated['section_id'] : null;
+        $type = $validated['attendance_type'];
+        $periodId = $type === 'subject_wise' && ! empty($validated['period_id']) ? (int) $validated['period_id'] : null;
+        $period = $periodId ? AttendancePeriod::findOrFail($periodId) : null;
+        $activeYear = AcademicYear::active();
+
+        if (! $scope->canMarkStudentAttendance($user, $classId, $sectionId, $type, $period, $activeYear?->id)) {
+            abort(403, 'You are not assigned to mark attendance for this class, section, or period.');
+        }
+
+        $alreadyPending = AttendanceUnlockRequest::where('tenant_user_id', $user->id)
+            ->whereDate('date', $validated['date'])
+            ->where('class_id', $classId)
+            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId), fn ($q) => $q->whereNull('section_id'))
+            ->where('attendance_type', $type)
+            ->when($periodId, fn ($q) => $q->where('period_id', $periodId), fn ($q) => $q->whereNull('period_id'))
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($alreadyPending) {
+            return back()->withErrors(['error' => 'You already have a pending unlock request for this date and class.']);
+        }
+
+        $unlockRequest = AttendanceUnlockRequest::create([
+            'tenant_user_id' => $user->id,
+            'date' => $validated['date'],
+            'class_id' => $classId,
+            'section_id' => $sectionId,
+            'attendance_type' => $type,
+            'period_id' => $periodId,
+            'reason' => $validated['reason'],
+            'status' => 'pending',
+        ]);
+
+        ActivityLogger::log(
+            action: 'attendance_unlock_requested',
+            description: "Requested attendance unlock for {$validated['date']}",
+            properties: [
+                'unlock_request_id' => $unlockRequest->id,
+                'date' => $validated['date'],
+                'class_id' => $classId,
+                'section_id' => $sectionId,
+                'attendance_type' => $type,
+                'period_id' => $periodId,
+            ]
+        );
+
+        return back()->with('success', 'Attendance unlock request submitted to School Admin.');
+    }
+
+    public function unlockRequests(Request $request)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isSchoolAdmin()) {
+            abort(403, 'Only School Admins can manage attendance unlock requests.');
+        }
+
+        $status = in_array($request->status, ['pending', 'approved', 'rejected', 'all'], true)
+            ? $request->status
+            : 'pending';
+        $classId = $request->filled('class_id') ? (int) $request->class_id : null;
+        $date = $request->filled('date') ? $request->date : null;
+        $search = trim((string) $request->search);
+
+        $unlockRequests = AttendanceUnlockRequest::with(['requester', 'schoolClass', 'section', 'period', 'reviewer'])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
+            ->when($date, fn ($q) => $q->whereDate('date', $date))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($inner) use ($search): void {
+                    $inner->where('reason', 'like', "%{$search}%")
+                        ->orWhereHas('requester', fn ($rq) => $rq->where('name', 'like', "%{$search}%"));
+                });
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $dateUnlocks = AttendanceDateUnlock::with(['schoolClass', 'section', 'unlockedBy'])
+            ->latest()
+            ->paginate(10, ['*'], 'unlocks_page')
+            ->withQueryString();
+
+        $stats = [
+            'pending' => AttendanceUnlockRequest::where('status', 'pending')->count(),
+            'active_approved' => AttendanceUnlockRequest::activeApproved()->count(),
+            'rejected' => AttendanceUnlockRequest::where('status', 'rejected')->count(),
+            'active_date_unlocks' => AttendanceDateUnlock::active()->count(),
+        ];
+
+        $activeYear = AcademicYear::active();
+        $classes = app(StaffAccessScope::class)->accessibleClasses($user, $activeYear?->id, classTeacherOnly: false);
+
+        return view('tenant.attendance.students.unlock-requests', compact(
+            'unlockRequests',
+            'dateUnlocks',
+            'stats',
+            'classes',
+            'status',
+            'classId',
+            'date',
+            'search'
+        ));
+    }
+
+    public function bulkReviewUnlockRequests(Request $request)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isSchoolAdmin()) {
+            abort(403, 'Only School Admins can review attendance unlock requests.');
+        }
+
+        $validated = $request->validate([
+            'request_ids' => ['required', 'array', 'min:1'],
+            'request_ids.*' => ['integer', 'exists:tenant.attendance_unlock_requests,id'],
+            'action' => ['required', 'in:approve,reject'],
+            'duration_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'admin_remarks' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $hours = (int) ($validated['duration_hours'] ?? 24);
+        $isApprove = $validated['action'] === 'approve';
+
+        $updatedCount = AttendanceUnlockRequest::whereIn('id', $validated['request_ids'])
+            ->where('status', 'pending')
+            ->update([
+                'status' => $isApprove ? 'approved' : 'rejected',
+                'reviewed_by' => $user->id,
+                'reviewed_at' => now(),
+                'admin_remarks' => $validated['admin_remarks'] ?? null,
+                'expires_at' => $isApprove ? now()->addHours($hours) : null,
+            ]);
+
+        ActivityLogger::log(
+            action: $isApprove ? 'attendance_unlock_bulk_approved' : 'attendance_unlock_bulk_rejected',
+            description: ($isApprove ? 'Bulk approved ' : 'Bulk rejected ')."{$updatedCount} attendance unlock request(s)",
+            properties: [
+                'request_ids' => $validated['request_ids'],
+                'updated_count' => $updatedCount,
+                'duration_hours' => $isApprove ? $hours : null,
+            ]
+        );
+
+        return back()->with('success', $isApprove
+            ? "Approved {$updatedCount} unlock request(s) for {$hours} hours."
+            : "Rejected {$updatedCount} unlock request(s).");
+    }
+
+    public function reviewUnlockRequest(Request $request, AttendanceUnlockRequest $unlockRequest)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isSchoolAdmin()) {
+            abort(403, 'Only School Admins can review attendance unlock requests.');
+        }
+
+        $validated = $request->validate([
+            'action' => ['required', 'in:approve,reject'],
+            'duration_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'admin_remarks' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $hours = (int) ($validated['duration_hours'] ?? 24);
+        $isApprove = $validated['action'] === 'approve';
+
+        $unlockRequest->update([
+            'status' => $isApprove ? 'approved' : 'rejected',
+            'reviewed_by' => $user->id,
+            'reviewed_at' => now(),
+            'admin_remarks' => $validated['admin_remarks'] ?? null,
+            'expires_at' => $isApprove ? now()->addHours($hours) : null,
+        ]);
+
+        ActivityLogger::log(
+            action: $isApprove ? 'attendance_unlock_approved' : 'attendance_unlock_rejected',
+            description: ($isApprove ? 'Approved' : 'Rejected')." attendance unlock request #{$unlockRequest->id} for {$unlockRequest->date->toDateString()}",
+            properties: [
+                'unlock_request_id' => $unlockRequest->id,
+                'duration_hours' => $isApprove ? $hours : null,
+                'admin_remarks' => $validated['admin_remarks'] ?? null,
+            ]
+        );
+
+        return back()->with('success', $isApprove
+            ? "Unlock request approved for {$hours} hours."
+            : 'Unlock request rejected.');
+    }
+
+    public function unlockDate(Request $request)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isSchoolAdmin()) {
+            abort(403, 'Only School Admins can unlock attendance dates.');
+        }
+
+        $validated = $request->validate([
+            'date' => ['required', 'date'],
+            'class_id' => ['nullable', 'exists:tenant.classes,id'],
+            'section_id' => ['nullable', 'exists:tenant.sections,id'],
+            'duration_hours' => ['required', 'integer', 'min:1', 'max:168'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if (Carbon::parse($validated['date'])->startOfDay()->greaterThan(now()->startOfDay())) {
+            return back()->withErrors(['error' => 'Future dates cannot be unlocked for attendance.']);
+        }
+
+        $hours = (int) $validated['duration_hours'];
+
+        $unlock = AttendanceDateUnlock::create([
+            'date' => $validated['date'],
+            'class_id' => ! empty($validated['class_id']) ? (int) $validated['class_id'] : null,
+            'section_id' => ! empty($validated['section_id']) ? (int) $validated['section_id'] : null,
+            'reason' => $validated['reason'] ?? null,
+            'unlocked_by' => $user->id,
+            'expires_at' => now()->addHours($hours),
+        ]);
+
+        ActivityLogger::log(
+            action: 'attendance_date_unlocked',
+            description: "Unlocked student attendance for {$validated['date']} ({$hours}h)",
+            properties: [
+                'date_unlock_id' => $unlock->id,
+                'date' => $validated['date'],
+                'class_id' => $unlock->class_id,
+                'section_id' => $unlock->section_id,
+                'duration_hours' => $hours,
+            ]
+        );
+
+        return back()->with('success', "Attendance unlocked for {$validated['date']} for {$hours} hours.");
+    }
+
+    public function revokeDateUnlock(AttendanceDateUnlock $dateUnlock)
+    {
+        $user = $this->tenantUser();
+        if (! $user->isSchoolAdmin()) {
+            abort(403, 'Only School Admins can revoke attendance unlocks.');
+        }
+
+        $dateUnlock->update(['revoked_at' => now()]);
+
+        ActivityLogger::log(
+            action: 'attendance_date_unlock_revoked',
+            description: "Revoked attendance unlock #{$dateUnlock->id} for {$dateUnlock->date->toDateString()}",
+            properties: [
+                'date_unlock_id' => $dateUnlock->id,
+            ]
+        );
+
+        return back()->with('success', 'Attendance date unlock revoked.');
     }
 }

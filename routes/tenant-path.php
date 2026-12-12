@@ -163,6 +163,18 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('tenant.attendance.students.index');
                 Route::post('/attendance/students', [StudentAttendanceController::class, 'store'])
                     ->name('tenant.attendance.students.store');
+                Route::get('/attendance/students/unlock-requests', [StudentAttendanceController::class, 'unlockRequests'])
+                    ->name('tenant.attendance.students.unlock-requests.index');
+                Route::post('/attendance/students/unlock-requests', [StudentAttendanceController::class, 'requestUnlock'])
+                    ->name('tenant.attendance.students.unlock-requests.store');
+                Route::post('/attendance/students/unlock-requests/bulk-review', [StudentAttendanceController::class, 'bulkReviewUnlockRequests'])
+                    ->name('tenant.attendance.students.unlock-requests.bulk-review');
+                Route::post('/attendance/students/unlock-requests/{unlockRequest}/review', [StudentAttendanceController::class, 'reviewUnlockRequest'])
+                    ->name('tenant.attendance.students.unlock-requests.review');
+                Route::post('/attendance/students/date-unlocks', [StudentAttendanceController::class, 'unlockDate'])
+                    ->name('tenant.attendance.students.date-unlocks.store');
+                Route::post('/attendance/students/date-unlocks/{dateUnlock}/revoke', [StudentAttendanceController::class, 'revokeDateUnlock'])
+                    ->name('tenant.attendance.students.date-unlocks.revoke');
             });
 
             // ── Staff Attendance
