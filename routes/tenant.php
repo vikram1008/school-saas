@@ -75,15 +75,9 @@ Route::middleware([
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('tenant.logout');
 
-    // Password reset routes (public)
+    // Forgot password notice page (self-service reset disabled)
     Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])
         ->name('tenant.password.request');
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])
-        ->name('tenant.password.email');
-    Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showResetForm'])
-        ->name('tenant.password.reset');
-    Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])
-        ->name('tenant.password.update');
 
     // Authenticated tenant routes
     Route::middleware(['auth:tenant'])->group(function () {
