@@ -1,6 +1,20 @@
 @php
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+
+$superAdminUser = Auth::user();
+$superAdminName = $superAdminUser?->name ?? 'Super Admin';
+$superAdminEmail = $superAdminUser?->email;
+$superAdminInitial = mb_strtoupper(mb_substr($superAdminName, 0, 1)) ?: 'S';
+$superAdminPhotoUrl = $superAdminUser?->profile_photo_url ?? null;
+
+$atRiskCount = 0;
+try {
+    $atRiskCount = \App\Models\Subscription::whereIn('status', ['grace_warning', 'grace_readonly', 'suspended'])
+        ->distinct('tenant_id')
+        ->count('tenant_id');
+} catch (\Exception) {
+}
 @endphp
 
 <!--  Brand demo (display only for navbar-full and hide on below xl) -->
@@ -67,32 +81,32 @@ use Illuminate\Support\Facades\Route;
   <ul class="navbar-nav flex-row align-items-center ms-auto">
     <!-- User -->
     <li class="nav-item navbar-dropdown dropdown-user dropdown">
-      <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown">
-        <div class="avatar avatar-online">
-          <img src="{{ Auth::user() ? Auth::user()->profile_photo_url : asset('assets/img/avatars/1.png') }}" alt
-            class="rounded-circle" />
-        </div>
+      <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown" aria-expanded="false">
+        <x-avatar
+          :src="$superAdminPhotoUrl"
+          :name="$superAdminName"
+          :initials="$superAdminInitial"
+          status="online"
+        />
       </a>
-      <ul class="dropdown-menu dropdown-menu-end">
+      <ul class="dropdown-menu dropdown-menu-end" style="min-width: 240px;">
         <li>
           <a class="dropdown-item mt-0"
-            href="{{ Route::has('profile.show') ? route('profile.show') : 'javascript:void(0);' }}">
+            href="{{ Auth::check() ? route('superadmin.account.password.edit') : route('superadmin.login') }}">
             <div class="d-flex align-items-center">
               <div class="flex-shrink-0 me-2">
-                <div class="avatar avatar-online">
-                  <img src="{{ Auth::user() ? Auth::user()->profile_photo_url : asset('assets/img/avatars/1.png') }}"
-                    alt class="rounded-circle" />
-                </div>
+                <x-avatar
+                  :src="$superAdminPhotoUrl"
+                  :name="$superAdminName"
+                  :initials="$superAdminInitial"
+                  status="online"
+                />
               </div>
-              <div class="flex-grow-1">
-                <h6 class="mb-0">
-                  @if (Auth::check())
-                  {{ Auth::user()->name }}
-                  @else
-                  John Doe
-                  @endif
-                </h6>
-                <small class="text-body-secondary">Admin</small>
+              <div class="flex-grow-1" style="min-width: 0;">
+                <h6 class="mb-0 text-truncate">{{ $superAdminName }}</h6>
+                <small class="text-body-secondary d-block text-truncate">
+                  {{ $superAdminEmail ?? 'Super Admin' }}
+                </small>
               </div>
             </div>
           </a>
@@ -100,38 +114,50 @@ use Illuminate\Support\Facades\Route;
         <li>
           <div class="dropdown-divider my-1 mx-n2"></div>
         </li>
+        @if (Auth::check())
         <li>
-          <a class="dropdown-item"
-            href="{{ Route::has('profile.show') ? route('profile.show') : 'javascript:void(0);' }}">
-            <i class="icon-base ti tabler-user me-3 icon-md"></i><span class="align-middle">My Profile</span> </a>
+          <a class="dropdown-item {{ request()->routeIs('superadmin.account.password.*') ? 'active' : '' }}"
+            href="{{ route('superadmin.account.password.edit') }}">
+            <i class="icon-base ti tabler-key me-3 icon-md"></i>
+            <span class="align-middle">Change Password</span>
+          </a>
         </li>
         <li>
-          <a class="dropdown-item" href="javascript:void(0);">
+          <a class="dropdown-item {{ request()->routeIs('superadmin.subscriptions.*') ? 'active' : '' }}"
+            href="{{ route('superadmin.subscriptions.index') }}">
             <span class="d-flex align-items-center align-middle">
-              <i class="flex-shrink-0 icon-base ti tabler-file-dollar me-3 icon-md"></i><span
-                class="flex-grow-1 align-middle">Billing</span>
-              <span class="flex-shrink-0 badge bg-danger d-flex align-items-center justify-content-center">4</span>
+              <i class="flex-shrink-0 icon-base ti tabler-file-dollar me-3 icon-md"></i>
+              <span class="flex-grow-1 align-middle">Billing &amp; Subscriptions</span>
+              @if ($atRiskCount > 0)
+                <span class="flex-shrink-0 badge bg-danger d-flex align-items-center justify-content-center">{{ $atRiskCount }}</span>
+              @endif
             </span>
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item {{ request()->routeIs('superadmin.settings.*') ? 'active' : '' }}"
+            href="{{ route('superadmin.settings.index') }}">
+            <i class="icon-base ti tabler-settings me-3 icon-md"></i>
+            <span class="align-middle">Global Settings</span>
           </a>
         </li>
         <li>
           <div class="dropdown-divider my-1 mx-n2"></div>
         </li>
-        @if (Auth::check())
         <li>
-          <a class="dropdown-item" href="{{ route('superadmin.logout') }}"
-            onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-            <i class="icon-base bx bx-power-off icon-md me-3"></i><span>Logout</span>
-          </a>
+          <form method="POST" action="{{ route('superadmin.logout') }}">
+            @csrf
+            <button type="submit" class="dropdown-item text-danger">
+              <i class="icon-base ti tabler-logout icon-md me-3"></i>
+              <span>Logout</span>
+            </button>
+          </form>
         </li>
-        <form method="POST" id="logout-form" action="{{ route('superadmin.logout') }}">
-          @csrf
-        </form>
         @else
         <li>
           <div class="d-grid px-2 pt-2 pb-1">
             <a class="btn btn-sm btn-danger d-flex"
-              href="{{ Route::has('superadmin.login') ? route('superadmin.login') : url('superadmin/login') }}" target="_blank">
+              href="{{ Route::has('superadmin.login') ? route('superadmin.login') : url('superadmin/login') }}">
               <small class="align-middle">Login</small>
               <i class="icon-base ti tabler-login ms-2 icon-14px"></i>
             </a>

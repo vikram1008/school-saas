@@ -48,8 +48,8 @@ try {
       <span class="menu-header-text">Main</span>
     </li>
 
-    <li class="menu-item {{ request()->is('superadmin/dashboard*') ? 'active' : '' }}">
-      <a href="{{ url('/superadmin/dashboard') }}" class="menu-link">
+    <li class="menu-item {{ request()->routeIs('superadmin.dashboard') ? 'active' : '' }}">
+      <a href="{{ route('superadmin.dashboard') }}" class="menu-link">
         <i class="menu-icon icon-base ti tabler-smart-home"></i>
         <div data-i18n="Dashboard">Dashboard</div>
       </a>
@@ -108,6 +108,13 @@ try {
       <a href="{{ route('superadmin.settings.index') }}" class="menu-link">
         <i class="menu-icon icon-base ti tabler-settings"></i>
         <div data-i18n="Settings">Global Settings</div>
+      </a>
+    </li>
+
+    <li class="menu-item {{ request()->routeIs('superadmin.account.password.*') ? 'active' : '' }}">
+      <a href="{{ route('superadmin.account.password.edit') }}" class="menu-link">
+        <i class="menu-icon icon-base ti tabler-key"></i>
+        <div data-i18n="Change Password">Change Password</div>
       </a>
     </li>
 

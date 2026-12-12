@@ -4,6 +4,7 @@ use App\Http\Controllers\ComponentShowcaseController;
 use App\Http\Controllers\pages\HomePage;
 use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuth;
 use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\PasswordController as SuperAdminPasswordController;
 use App\Http\Controllers\SuperAdmin\SchoolController;
 use App\Http\Controllers\SuperAdmin\SchoolLogoController;
 use App\Http\Controllers\SuperAdmin\SchoolModuleController;
@@ -41,6 +42,11 @@ foreach (config('tenancy.central_domains', ['school-saas.test', '127.0.0.1', 'lo
 
                 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
                 Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+                Route::prefix('account')->name('account.')->group(function () {
+                    Route::get('/password', [SuperAdminPasswordController::class, 'edit'])->name('password.edit');
+                    Route::put('/password', [SuperAdminPasswordController::class, 'update'])->name('password.update');
+                });
 
                 // Subscriptions
                 Route::get('/subscriptions', [SubscriptionController::class, 'index'])
