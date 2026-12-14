@@ -8,6 +8,7 @@ use App\Models\ParentProfile;
 use App\Models\ParentStudentLink;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
+use App\Services\LoginCredentialService;
 use App\Services\ParentService;
 use App\Services\StaffAccessScope;
 use Illuminate\Http\Request;
@@ -17,7 +18,10 @@ class ParentController extends Controller
 {
     use TenantAuthorization;
 
-    public function __construct(protected ParentService $parentService) {}
+    public function __construct(
+        protected ParentService $parentService,
+        protected LoginCredentialService $credentialService,
+    ) {}
 
     public function index(Request $request)
     {
@@ -37,7 +41,8 @@ class ParentController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search, $canViewContactInfo): void {
                 $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%");
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn ($uq) => $uq->where('login_id', 'like', "%{$search}%"));
                 if ($canViewContactInfo) {
                     $q->orWhere('mobile', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%");
@@ -84,7 +89,9 @@ class ParentController extends Controller
                 ->all()
             : [];
 
-        return view('tenant.parents.show', compact('parent', 'accessibleStudentIds', 'canViewContactInfo', 'canManageParents'));
+        $defaultParentPassword = $this->credentialService->defaultParentPassword($parent, $parent->students->first());
+
+        return view('tenant.parents.show', compact('parent', 'accessibleStudentIds', 'canViewContactInfo', 'canManageParents', 'defaultParentPassword'));
     }
 
     public function edit(ParentProfile $parent)
@@ -161,10 +168,9 @@ class ParentController extends Controller
                 ->with('error', 'No login account found for this parent.');
         }
 
-        // Default to mobile number when no custom password is supplied
         $newPassword = $request->filled('password')
             ? $request->password
-            : ($parent->mobile ?? $parent->phone ?? 'parent123');
+            : $this->credentialService->defaultParentPassword($parent, $parent->students->first());
 
         $this->parentService->resetPassword($parent, $newPassword);
 

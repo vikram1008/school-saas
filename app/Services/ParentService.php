@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Hash;
 
 class ParentService
 {
+    public function __construct(protected LoginCredentialService $credentialService) {}
+
     /**
      * Auto-create parent account when student is admitted.
      * Called from StudentController@store
@@ -31,47 +33,89 @@ class ParentService
             return null;
         }
 
-        // Check if parent user already exists (same mobile = same family)
-        $existingUser = TenantUser::where('email', $mobile.'@parent.local')->first();
         $matchingStaffUserId = $this->resolveMatchingStaffUserId($mobile);
+        $admissionYear = $student->admission_year ? (int) $student->admission_year : (int) now()->year;
 
-        if ($existingUser) {
-            // Link existing parent to this student
-            $parent = ParentProfile::where('user_id', $existingUser->id)->first();
-            if ($parent) {
-                if ($parent->linked_staff_user_id === null && $matchingStaffUserId !== null) {
-                    $parent->update(['linked_staff_user_id' => $matchingStaffUserId]);
-                }
+        // Check if parent profile/user already exists (same mobile = same family)
+        $existingParent = ParentProfile::with('user')
+            ->where(function ($query) use ($mobile): void {
+                $query->where('mobile', $mobile)
+                    ->orWhere('phone', $mobile);
+            })
+            ->first();
 
-                $this->linkStudentToParent($parent, $student, 'father');
-
-                return $parent;
+        if (! $existingParent) {
+            $legacyUser = TenantUser::where('role', 'parent')
+                ->where('email', $mobile.'@parent.local')
+                ->first();
+            if ($legacyUser) {
+                $existingParent = ParentProfile::with('user')->where('user_id', $legacyUser->id)->first();
             }
         }
 
-        // Create new parent user account
-        // Default password = student's admission number
-        $user = TenantUser::create([
-            'name' => $family->father_name ?? $family->guardian_name ?? 'Parent',
-            'email' => $mobile.'@parent.local',
-            'password' => Hash::make($student->admission_number),
-            'role' => 'parent',
-            'is_active' => true,
-        ]);
+        if ($existingParent) {
+            if ($existingParent->linked_staff_user_id === null && $matchingStaffUserId !== null) {
+                $existingParent->update(['linked_staff_user_id' => $matchingStaffUserId]);
+            }
+
+            if (! $existingParent->user) {
+                $defaultPassword = $this->credentialService->defaultParentPassword($existingParent, $student);
+                $user = $this->credentialService->createUserWithUniqueLoginId(
+                    role: 'parent',
+                    name: $existingParent->full_name ?: 'Parent',
+                    firstName: $existingParent->first_name,
+                    lastName: $existingParent->last_name,
+                    plainPassword: $defaultPassword,
+                    year: $admissionYear,
+                );
+                $existingParent->update(['user_id' => $user->id]);
+            } elseif (! $existingParent->user->login_id) {
+                $existingParent->user->update([
+                    'login_id' => $this->credentialService->generateParentLoginId(
+                        $existingParent->first_name,
+                        $existingParent->last_name,
+                        $admissionYear
+                    ),
+                ]);
+            }
+
+            $this->linkStudentToParent($existingParent, $student, 'father');
+
+            return $existingParent;
+        }
+
+        $firstName = $family->father_name
+            ? explode(' ', $family->father_name)[0]
+            : ($family->guardian_name ? explode(' ', $family->guardian_name)[0] : 'Parent');
+        $lastName = $family->father_name
+            ? (explode(' ', $family->father_name, 2)[1] ?? '')
+            : ($family->guardian_name ? (explode(' ', $family->guardian_name, 2)[1] ?? '') : '');
+
+        $defaultPassword = $this->credentialService->defaultParentPasswordFromDetails(
+            firstName: $firstName,
+            mobile: $mobile,
+            year: $admissionYear,
+        );
+
+        // Create new parent user account with generated Login ID and password
+        $user = $this->credentialService->createUserWithUniqueLoginId(
+            role: 'parent',
+            name: $family->father_name ?? $family->guardian_name ?? 'Parent',
+            firstName: $firstName,
+            lastName: $lastName,
+            plainPassword: $defaultPassword,
+            year: $admissionYear,
+        );
 
         // Create parent profile
         $parent = ParentProfile::create([
             'user_id' => $user->id,
             'linked_staff_user_id' => $matchingStaffUserId,
-            'first_name' => $family->father_name
-                ? explode(' ', $family->father_name)[0]
-                : ($family->guardian_name ? explode(' ', $family->guardian_name)[0] : 'Parent'),
+            'first_name' => $firstName,
             'first_name_hi' => $family->father_name_hi
                 ? explode(' ', $family->father_name_hi)[0]
                 : null,
-            'last_name' => $family->father_name
-                ? (explode(' ', $family->father_name, 2)[1] ?? '')
-                : '',
+            'last_name' => $lastName,
             'last_name_hi' => $family->father_name_hi
                 ? (explode(' ', $family->father_name_hi, 2)[1] ?? null)
                 : null,

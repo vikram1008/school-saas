@@ -7,12 +7,10 @@ use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StudentFamilyDetail;
 use App\Models\StudentProfile;
-use App\Models\TenantUser;
+use App\Services\LoginCredentialService;
 use App\Services\ParentService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
@@ -82,26 +80,29 @@ class StudentsImport implements ToCollection, WithHeadingRow, WithValidation
 
                 DB::beginTransaction();
 
-                // Create login user
-                $email = filled($row['email'] ?? null)
-                    ? trim((string) $row['email'])
-                    : Str::slug($firstName.$lastName).'@'.tenant('id').'.student';
-
-                // Ensure unique email
-                if (TenantUser::where('email', $email)->exists()) {
-                    $email = Str::slug($firstName.$lastName).'-'.$admissionNumber.'@'.tenant('id').'.student';
-                }
-
-                $user = TenantUser::create([
-                    'name' => $firstName.' '.$lastName,
-                    'email' => $email,
-                    'password' => Hash::make($admissionNumber),
-                    'role' => 'student',
-                    'is_active' => true,
-                ]);
-
                 $dob = $this->parseDate($row['date_of_birth'] ?? $row['dob'] ?? null);
                 $admissionDate = $this->parseDate($row['admission_date'] ?? null);
+                $admissionYear = now()->year;
+                $contactEmailRaw = $row['contact_email'] ?? $row['email'] ?? null;
+                $contactEmail = filled($contactEmailRaw) ? trim((string) $contactEmailRaw) : null;
+
+                $credentialService = app(LoginCredentialService::class);
+                $defaultPassword = $credentialService->defaultStudentPasswordFromDetails(
+                    firstName: $firstName,
+                    dateOfBirth: $dob,
+                    admissionYear: $admissionYear,
+                    admissionNumber: $admissionNumber,
+                );
+
+                // Create login user with unique generated Login ID
+                $user = $credentialService->createUserWithUniqueLoginId(
+                    role: 'student',
+                    name: $firstName.' '.$lastName,
+                    firstName: $firstName,
+                    lastName: $lastName,
+                    plainPassword: $defaultPassword,
+                    year: $admissionYear,
+                );
 
                 $student = StudentProfile::create([
                     'user_id' => $user->id,
@@ -118,11 +119,11 @@ class StudentsImport implements ToCollection, WithHeadingRow, WithValidation
                     'blood_group' => filled($row['blood_group'] ?? null) ? trim((string) $row['blood_group']) : null,
                     'aadhaar_number' => filled($row['aadhaar_number'] ?? null) ? trim((string) $row['aadhaar_number']) : null,
                     'phone' => filled($row['phone'] ?? null) ? trim((string) $row['phone']) : null,
-                    'email' => filled($row['email'] ?? null) ? trim((string) $row['email']) : null,
+                    'email' => $contactEmail,
                     'academic_year_id' => $this->activeYear?->id,
                     'class_id' => $classId,
                     'section_id' => $sectionId,
-                    'admission_year' => now()->year,
+                    'admission_year' => $admissionYear,
                     'status' => 'active',
                     'city' => filled($row['city'] ?? null) ? trim((string) $row['city']) : null,
                     'state' => filled($row['state'] ?? null) ? trim((string) $row['state']) : null,
@@ -154,7 +155,7 @@ class StudentsImport implements ToCollection, WithHeadingRow, WithValidation
 
                 DB::commit();
 
-                $this->imported[] = "{$firstName} {$lastName} ({$admissionNumber})";
+                $this->imported[] = "{$firstName} {$lastName} ({$admissionNumber} | {$user->login_id})";
 
             } catch (\Exception $e) {
                 DB::rollBack();

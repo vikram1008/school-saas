@@ -461,7 +461,7 @@ test('new staff hiring auto-links existing parent profile and admin can manually
     expect($parent->fresh()->linked_staff_user_id)->toBeNull();
 });
 
-test('student admission rejects duplicate user email cleanly and deduplicates auto-generated emails', function () {
+test('student admission stores optional contact email without requiring unique user email and deduplicates generated Login IDs', function () {
     $tenant = createSwitchTestTenant();
     app()->instance(Stancl\Tenancy\Contracts\Tenant::class, $tenant);
 
@@ -475,25 +475,29 @@ test('student admission rejects duplicate user email cleanly and deduplicates au
 
     [$staffUser] = createStaffWithProfile('9666655555', 'EMP-88', 'EMP-88');
 
-    // 1. Submitting staff member's email for student returns clean validation error on email
+    // 1. Submitting staff/parent email as Contact Email succeeds and stores it only on student_profiles.email
     $this->actingAs($admin, 'tenant')
-        ->from("/school/{$tenant->id}/students/create")
         ->post("/school/{$tenant->id}/students", [
-            'admission_number' => 'ADM-DUP-1',
+            'admission_number' => 'ADM-CONTACT-1',
             'first_name' => 'Kabir',
             'last_name' => 'Verma',
             'gender' => 'male',
             'email' => $staffUser->email,
         ])
-        ->assertRedirect("/school/{$tenant->id}/students/create")
-        ->assertSessionHasErrors('email');
+        ->assertRedirect();
 
-    // 2. Two students with identical names and blank email both succeed with unique login emails
+    $kabir = StudentProfile::where('admission_number', 'ADM-CONTACT-1')->firstOrFail();
+    expect($kabir->email)->toBe($staffUser->email)
+        ->and($kabir->user->email)->toBeNull()
+        ->and($kabir->user->login_id)->toStartWith('ST-KV');
+
+    // 2. Two students with identical names, DOB, and blank email both succeed with unique Login IDs
     $req1 = Request::create('/students', 'POST', [
         'admission_number' => 'ADM-SAME-1',
         'first_name' => 'Ananya',
         'last_name' => 'Sharma',
         'gender' => 'female',
+        'date_of_birth' => '2012-05-14',
     ]);
     Auth::guard('tenant')->login($admin);
     app(StudentController::class)->store($req1);
@@ -503,14 +507,18 @@ test('student admission rejects duplicate user email cleanly and deduplicates au
         'first_name' => 'Ananya',
         'last_name' => 'Sharma',
         'gender' => 'female',
+        'date_of_birth' => '2012-05-14',
     ]);
     app(StudentController::class)->store($req2);
 
     $s1 = StudentProfile::where('admission_number', 'ADM-SAME-1')->firstOrFail();
     $s2 = StudentProfile::where('admission_number', 'ADM-SAME-2')->firstOrFail();
 
-    expect($s1->user->email)->not->toBe($s2->user->email)
-        ->and($s2->user->email)->toContain('adm-same-2');
+    expect($s1->user->login_id)->not->toBe($s2->user->login_id)
+        ->and($s1->user->login_id)->toStartWith('ST-AS')
+        ->and($s2->user->login_id)->toStartWith('ST-AS')
+        ->and($s1->user->email)->toBeNull()
+        ->and($s2->user->email)->toBeNull();
 });
 
 test('forgot password page shows contact your school message and school helpdesk details', function () {

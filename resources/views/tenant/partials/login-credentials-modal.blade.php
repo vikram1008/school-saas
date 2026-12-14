@@ -12,6 +12,8 @@
     $canManage = $canManage ?? false;
     $resetRoute = $resetRoute ?? null;
     $resetDefaultInput = $resetDefaultInput ?? null;
+    $displayLoginIdentifier = $user?->displayLoginId() ?? '';
+    $loginIdentifierLabel = $loginIdentifierLabel ?? ($user?->login_id ? 'Login ID' : 'Username / Email');
 
     $copyLines = [
         'School: ' . $schoolName,
@@ -20,7 +22,7 @@
         'Login URL: ' . $loginUrl,
     ];
     if ($user) {
-        $copyLines[] = 'Username / Email: ' . $user->email;
+        $copyLines[] = $loginIdentifierLabel . ': ' . $displayLoginIdentifier;
     }
     if ($loginMobile) {
         $copyLines[] = 'Mobile Login: ' . $loginMobile;
@@ -33,7 +35,8 @@
         'portal' => $portalLabel,
         'name' => $personName,
         'url' => $loginUrl,
-        'username' => $user?->email ?? '',
+        'usernameLabel' => $loginIdentifierLabel,
+        'username' => $displayLoginIdentifier,
         'mobile' => $loginMobile,
         'defaultPassword' => $defaultPasswordValue ?: $defaultPasswordNote,
     ];
@@ -82,14 +85,14 @@
                         </div>
 
                         <div class="mb-3">
-                            <span class="text-uppercase text-muted fw-semibold d-block" style="font-size: 0.72rem; letter-spacing: 0.4px;">Username / Email</span>
+                            <span class="text-uppercase text-muted fw-semibold d-block" style="font-size: 0.72rem; letter-spacing: 0.4px;">{{ $loginIdentifierLabel }}</span>
                             <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
-                                <code class="text-primary fw-bold small text-break">{{ $user->email }}</code>
+                                <code class="text-primary fw-bold small text-break">{{ $displayLoginIdentifier }}</code>
                                 <button type="button" class="btn btn-xs btn-icon btn-outline-secondary flex-shrink-0"
-                                        data-copy-text="{{ $user->email }}"
-                                        data-copy-label="Username"
+                                        data-copy-text="{{ $displayLoginIdentifier }}"
+                                        data-copy-label="{{ $loginIdentifierLabel }}"
                                         onclick="copyCredField(this)"
-                                        title="Copy Username">
+                                        title="Copy {{ $loginIdentifierLabel }}">
                                     <i class="icon-base ti tabler-copy"></i>
                                 </button>
                             </div>
@@ -352,7 +355,7 @@
         const rows = [
             ['Name', data.name || '', false],
             ['Login URL', data.url || '', true],
-            ['Username / Email', data.username || '', true],
+            [data.usernameLabel || 'Login ID', data.username || '', true],
         ];
         if (data.mobile) {
             rows.push(['Mobile Login', data.mobile, true]);

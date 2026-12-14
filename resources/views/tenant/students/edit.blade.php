@@ -148,6 +148,12 @@
                             <input type="hidden" name="academic_year_id" value="{{ $activeYear?->id }}">
                         </div>
                         <div class="col-sm-6">
+                            <label class="form-label fw-semibold">Login ID / लॉगिन आईडी</label>
+                            <input type="text" class="form-control bg-light font-monospace"
+                                   value="{{ $student->user?->displayLoginId() ?? 'Not generated yet' }}" readonly>
+                            <div class="form-text">Auto-generated permanent Student Portal Login ID.</div>
+                        </div>
+                        <div class="col-sm-6">
                             <label class="form-label fw-semibold">Class / कक्षा</label>
                             <select name="class_id" class="form-select" id="classSelect"
                                     onchange="loadSections(this.value)">
@@ -385,9 +391,9 @@
                                    value="{{ old('whatsapp', $student->whatsapp) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Email</label>
+                            <label class="form-label fw-semibold">Contact Email <span class="text-muted small">(Optional)</span></label>
                             <input type="email" name="email" class="form-control"
-                                   value="{{ old('email', $student->email) }}">
+                                   value="{{ old('email', $student->email) }}" placeholder="contact@email.com">
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">

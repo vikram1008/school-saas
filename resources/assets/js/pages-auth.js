@@ -15,8 +15,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const portalValidationMessages = {
       staff: 'Please enter a valid email, employee code, or 10-digit mobile number',
-      parent: 'Please enter a valid 10-digit mobile number or email address',
-      student: 'Please enter your admission number or email address'
+      parent: 'Please enter a valid Login ID, 10-digit mobile number, or email address',
+      student: 'Please enter a valid Student Login ID'
     };
 
     const getCurrentPortal = () => (portalInput && portalInput.value ? portalInput.value : 'parent');
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const isMobile = /^[0-9]{10}$/.test(val);
 
       if (portal === 'parent') {
-        return isMobile || isEmail;
+        return isMobile || isEmail || (!/\s/.test(val) && val.length >= 2);
       }
 
       if (portal === 'student') {

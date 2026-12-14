@@ -29,6 +29,7 @@ use App\Models\TenantUser;
 use App\Models\TransferCertificate;
 use App\Services\ActivityLogger;
 use App\Services\FeeService;
+use App\Services\LoginCredentialService;
 use App\Services\ParentService;
 use App\Services\ResultService;
 use App\Services\StaffAccessScope;
@@ -38,7 +39,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -239,6 +239,9 @@ class StudentController extends Controller
                 ->orWhere('last_name_hi', 'like', $like)
                 ->orWhere('admission_number', 'like', $like)
                 ->orWhere('sr_number', 'like', $like)
+                ->orWhereHas('user', function (Builder $userQuery) use ($like): void {
+                    $userQuery->where('login_id', 'like', $like);
+                })
                 ->when($canViewContactInfo, fn (Builder $phoneQ) => $phoneQ->orWhere('phone', 'like', $like))
                 ->orWhereHas('familyDetail', function (Builder $familyQuery) use ($like, $canViewContactInfo): void {
                     $familyQuery->where('father_name', 'like', $like)
@@ -340,7 +343,7 @@ class StudentController extends Controller
             'gender' => ['required', 'in:male,female,other'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
             'aadhaar_number' => ['nullable', 'digits:12'],
-            'email' => ['nullable', 'email', 'max:255', Rule::unique(TenantUser::class, 'email')],
+            'email' => ['nullable', 'email', 'max:255'],
             'photo' => ['nullable', 'image', 'max:2048'],
 
             // Family
@@ -349,32 +352,29 @@ class StudentController extends Controller
 
             // Bank
             'ifsc_code' => ['nullable', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
-        ], [
-            'email.unique' => 'This email is already in use by another school account. Leave the student email blank to auto-generate one.',
         ]);
 
         DB::beginTransaction();
 
         try {
-            $tenantSlug = (string) (tenant('id') ?? 'school');
-            $baseSlug = Str::slug($request->first_name.$request->last_name) ?: 'student';
-            $loginEmail = $request->filled('email')
-                ? trim((string) $request->email)
-                : $baseSlug.'@'.$tenantSlug.'.student';
+            $admissionYear = now()->year;
+            $credentialService = app(LoginCredentialService::class);
+            $defaultPassword = $credentialService->defaultStudentPasswordFromDetails(
+                firstName: $request->first_name,
+                dateOfBirth: $request->date_of_birth,
+                admissionYear: $admissionYear,
+                admissionNumber: $request->admission_number,
+            );
 
-            if (! $request->filled('email') && TenantUser::where('email', $loginEmail)->exists()) {
-                $admSlug = Str::slug((string) $request->admission_number) ?: Str::random(4);
-                $loginEmail = $baseSlug.'-'.$admSlug.'@'.$tenantSlug.'.student';
-            }
-
-            // Create login user account
-            $user = TenantUser::create([
-                'name' => $request->first_name.' '.$request->last_name,
-                'email' => $loginEmail,
-                'password' => Hash::make($request->admission_number),
-                'role' => 'student',
-                'is_active' => true,
-            ]);
+            // Create login user account with unique generated Login ID
+            $user = $credentialService->createUserWithUniqueLoginId(
+                role: 'student',
+                name: $request->first_name.' '.$request->last_name,
+                firstName: $request->first_name,
+                lastName: $request->last_name,
+                plainPassword: $defaultPassword,
+                year: $admissionYear,
+            );
 
             // Handle photo upload
             $photoPath = null;
@@ -415,7 +415,7 @@ class StudentController extends Controller
                 'academic_year_id' => $request->academic_year_id,
                 'class_id' => $request->class_id,
                 'section_id' => $request->section_id,
-                'admission_year' => now()->year,
+                'admission_year' => $admissionYear,
                 'status' => 'active',
             ]);
 
@@ -542,7 +542,7 @@ class StudentController extends Controller
 
             return redirect()
                 ->route('tenant.students.show', $student)
-                ->with('success', "Student \"{$student->full_name}\" admitted! Login URL: ".route('tenant.login', ['portal' => TenantUser::PORTAL_STUDENT])." | Username: {$user->email} | Default Password: {$request->admission_number}");
+                ->with('success', "Student \"{$student->full_name}\" admitted! Login URL: ".route('tenant.login', ['portal' => TenantUser::PORTAL_STUDENT])." | Login ID: {$user->login_id} | Default Password: {$defaultPassword}");
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -713,9 +713,12 @@ class StudentController extends Controller
                 ->get()
             : collect();
 
+        $defaultStudentPassword = app(LoginCredentialService::class)->defaultStudentPassword($student);
+
         return view('tenant.students.show', compact(
             'student',
             'activeYear',
+            'defaultStudentPassword',
             'feeBalance',
             'attendanceCount',
             'canCollectFees',
@@ -926,30 +929,36 @@ class StudentController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
         ]);
 
-        // Default to admission number when no custom password is supplied
+        $credentialService = app(LoginCredentialService::class);
         $newPassword = $request->filled('password')
             ? $request->password
-            : $student->admission_number;
+            : $credentialService->defaultStudentPassword($student);
 
         if (! $student->user) {
-            $username = $student->email
-                ?: Str::slug($student->first_name.$student->last_name).'-'.$student->id.'@'.(tenant('id') ?? 'school').'.student';
-
-            $user = TenantUser::create([
-                'name' => $student->full_name,
-                'email' => $username,
-                'password' => Hash::make($newPassword),
-                'role' => 'student',
-                'is_active' => true,
-            ]);
+            $user = $credentialService->createUserWithUniqueLoginId(
+                role: 'student',
+                name: $student->full_name,
+                firstName: $student->first_name,
+                lastName: $student->last_name,
+                plainPassword: $newPassword,
+                year: $student->admission_year ? (int) $student->admission_year : null,
+            );
             $student->update(['user_id' => $user->id]);
 
             return redirect()
                 ->route('tenant.students.show', $student)
-                ->with('success', 'Student login account created with username "'.$username.'" and password "'.$newPassword.'".');
+                ->with('success', 'Student login account created with Login ID "'.$user->login_id.'" and password "'.$newPassword.'".');
         }
 
-        $student->user->update(['password' => Hash::make($newPassword)]);
+        $userUpdates = ['password' => Hash::make($newPassword)];
+        if (! $student->user->login_id) {
+            $userUpdates['login_id'] = $credentialService->generateStudentLoginId(
+                $student->first_name,
+                $student->last_name,
+                $student->admission_year ? (int) $student->admission_year : null
+            );
+        }
+        $student->user->update($userUpdates);
 
         return redirect()
             ->route('tenant.students.show', $student)

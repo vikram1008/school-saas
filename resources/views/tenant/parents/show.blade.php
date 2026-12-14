@@ -67,8 +67,9 @@
                             <span class="text-muted font-monospace">{{ $rawParentMobile ? ($showFullContact ? $rawParentMobile : \App\Helpers\Helpers::maskPhone($rawParentMobile)) : '—' }}</span>
                         </li>
                         <li class="mb-3 d-flex">
-                            <span class="fw-semibold me-2" style="min-width:110px">Login Email:</span>
-                            <span class="text-muted small">{{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}</span>
+                            <span class="fw-semibold me-2" style="min-width:110px">Login ID:</span>
+                            @php $parentLoginDisplay = $parent->user?->displayLoginId(); @endphp
+                            <span class="text-muted small font-monospace">{{ $parentLoginDisplay && $parentLoginDisplay !== '—' ? ($showFullContact ? $parentLoginDisplay : \App\Helpers\Helpers::maskLoginId($parentLoginDisplay)) : '—' }}</span>
                         </li>
                         <li class="mb-3 d-flex">
                             <span class="fw-semibold me-2" style="min-width:110px">Relation:</span>
@@ -204,15 +205,15 @@
                             </p>
                         </div>
                         <div class="col-sm-6">
-                            <p class="text-muted small mb-1">Username (Email)</p>
+                            <p class="text-muted small mb-1">Login ID</p>
                             <p class="fw-semibold mb-0 font-monospace small">
-                                {{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}
+                                {{ $parentLoginDisplay && $parentLoginDisplay !== '—' ? ($showFullContact ? $parentLoginDisplay : \App\Helpers\Helpers::maskLoginId($parentLoginDisplay)) : '—' }}
                             </p>
                         </div>
                         <div class="col-12">
                             <div class="alert alert-info small mb-0">
                                 <i class="icon-base ti tabler-info-circle me-1"></i>
-                                Default password = student's admission number.
+                                Default password: <code class="ms-1">{{ $defaultParentPassword }}</code>.
                                 Use "Reset Password" to change it.
                             </div>
                         </div>
@@ -240,14 +241,14 @@
                 <div class="modal-body">
                     <div class="alert alert-info small mb-3">
                         <i class="icon-base ti tabler-info-circle me-1"></i>
-                        Leave blank to reset to the <strong>mobile number</strong>
-                        <code class="ms-1">{{ $showFullContact ? ($parent->mobile ?? $parent->phone ?? 'parent123') : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone) }}</code>.
+                        Leave blank to reset to the generated default password:
+                        <code class="d-block text-dark mt-1">{{ $defaultParentPassword }}</code>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal">(optional)</span></label>
                         <input type="text" name="password" id="parentResetPassword"
                                class="form-control"
-                               placeholder="Leave blank = mobile number"
+                               placeholder="Leave blank = generated default password"
                                minlength="6">
                         <div class="form-text">Min 6 characters if setting custom password.</div>
                     </div>
@@ -314,9 +315,10 @@
     'portalLabel' => 'Parent Portal',
     'portalKey' => \App\Models\TenantUser::PORTAL_PARENT,
     'personName' => $parent->full_name,
+    'loginIdentifierLabel' => 'Login ID',
     'loginMobile' => $showFullContact ? ($parent->mobile ?? $parent->phone) : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone),
-    'defaultPasswordNote' => 'Student Admission No. (or on reset: ' . ($showFullContact ? ($parent->mobile ?? $parent->phone ?? 'parent123') : \App\Helpers\Helpers::maskPhone($parent->mobile ?? $parent->phone)) . ')',
-    'defaultPasswordValue' => $parent->students->first()?->admission_number,
+    'defaultPasswordNote' => 'Generated default password:',
+    'defaultPasswordValue' => $defaultParentPassword,
     'canManage' => true,
 ])
 @endif

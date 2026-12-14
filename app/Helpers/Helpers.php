@@ -399,7 +399,7 @@ CSS;
     }
 
     /**
-     * Mask an email address for non-privileged staff views.
+     * Mask an email address (or fallback Login ID) for non-privileged staff views.
      */
     public static function maskEmail(?string $email): string
     {
@@ -409,12 +409,39 @@ CSS;
         }
 
         if (! str_contains($raw, '@')) {
-            return self::maskPhone($raw);
+            return self::maskLoginId($raw);
         }
 
         [$local, $domain] = explode('@', $raw, 2);
         $prefix = mb_substr($local, 0, min(2, mb_strlen($local)));
 
         return $prefix.'***@'.$domain;
+    }
+
+    /**
+     * Mask a Login ID while preserving its prefix and trailing characters.
+     */
+    public static function maskLoginId(?string $loginId): string
+    {
+        $raw = trim((string) $loginId);
+        if ($raw === '') {
+            return '—';
+        }
+
+        if (str_contains($raw, '@')) {
+            return self::maskEmail($raw);
+        }
+
+        $len = mb_strlen($raw);
+        if ($len <= 4) {
+            return str_repeat('*', $len);
+        }
+
+        $prefixLen = min(4, max(2, (int) floor($len / 3)));
+        $suffixLen = min(3, max(2, $len - $prefixLen - 2));
+
+        return mb_substr($raw, 0, $prefixLen)
+            .str_repeat('*', max(2, $len - $prefixLen - $suffixLen))
+            .mb_substr($raw, -$suffixLen);
     }
 }

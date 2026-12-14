@@ -161,7 +161,7 @@ class AuthController extends Controller
         }
 
         $credentials = [
-            'email' => $matchedUser->email,
+            'id' => $matchedUser->id,
             'password' => $password,
         ];
 
@@ -263,8 +263,13 @@ class AuthController extends Controller
         }
 
         if ($portal === TenantUser::PORTAL_PARENT) {
+            $normalizedLogin = strtoupper($loginValue);
             $candidates = TenantUser::where('role', 'parent')
-                ->where('email', $loginValue)
+                ->where(static function ($query) use ($loginValue, $normalizedLogin): void {
+                    $query->where('login_id', $normalizedLogin)
+                        ->orWhere('login_id', $loginValue)
+                        ->orWhere('email', $loginValue);
+                })
                 ->get();
 
             if ($isMobile) {
@@ -294,8 +299,13 @@ class AuthController extends Controller
         }
 
         if ($portal === TenantUser::PORTAL_STUDENT) {
+            $normalizedLogin = strtoupper($loginValue);
             $candidates = TenantUser::where('role', 'student')
-                ->where('email', $loginValue)
+                ->where(static function ($query) use ($loginValue, $normalizedLogin): void {
+                    $query->where('login_id', $normalizedLogin)
+                        ->orWhere('login_id', $loginValue)
+                        ->orWhere('email', $loginValue);
+                })
                 ->get();
 
             $profileUserIds = StudentProfile::where('admission_number', $loginValue)

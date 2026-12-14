@@ -368,12 +368,13 @@
                 'portalLabel' => 'Student (Portal Access)',
                 'portalKey' => \App\Models\TenantUser::PORTAL_STUDENT,
                 'personName' => $student->full_name,
+                'loginIdentifierLabel' => 'Login ID',
                 'loginMobile' => null,
-                'defaultPasswordNote' => 'Admission number:',
-                'defaultPasswordValue' => $student->admission_number,
+                'defaultPasswordNote' => 'Generated default password:',
+                'defaultPasswordValue' => $defaultStudentPassword,
                 'canManage' => true,
                 'resetRoute' => route('tenant.students.reset-password', $student),
-                'resetDefaultInput' => $student->admission_number,
+                'resetDefaultInput' => null,
             ])
             @endif
 
@@ -524,7 +525,8 @@
                                             @endif
                                             <small class="text-muted text-capitalize">{{ $parent->pivot?->relationship ?? 'Parent' }}</small>
                                             @if($parent->user)
-                                                <code class="d-block small text-primary mt-1">{{ $canViewContactInfo ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email) }}</code>
+                                                @php $parentLoginDisplay = $parent->user->displayLoginId(); @endphp
+                                                <code class="d-block small text-primary mt-1">{{ $canViewContactInfo ? $parentLoginDisplay : \App\Helpers\Helpers::maskLoginId($parentLoginDisplay) }}</code>
                                             @endif
                                         </div>
                                         <div>
@@ -732,7 +734,7 @@
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Primary Email Address</div>
+                                    <div class="info-label">Contact Email</div>
                                     <div class="info-value">
                                         {{ $student->email ? ($canViewContactInfo ? $student->email : \App\Helpers\Helpers::maskEmail($student->email)) : '—' }}
                                     </div>
@@ -1246,8 +1248,8 @@
                             @if($student->user)
                                 <div class="row g-4">
                                     <div class="col-sm-6">
-                                        <div class="info-label">Login Username / Email</div>
-                                        <div class="info-value font-monospace text-primary fs-6">{{ $student->user->email }}</div>
+                                        <div class="info-label">Login ID</div>
+                                        <div class="info-value font-monospace text-primary fs-6">{{ $student->user->displayLoginId() }}</div>
                                         <small class="text-muted">Used by student to log into the Student Portal.</small>
                                     </div>
                                     <div class="col-sm-6">
@@ -1259,11 +1261,11 @@
                                         </div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Initial Password</div>
+                                        <div class="info-label">Default Password</div>
                                         <div class="info-value font-monospace text-dark">
-                                            {{ $student->admission_number }}
+                                            {{ $defaultStudentPassword }}
                                         </div>
-                                        <small class="text-muted">By default, school sets password equal to admission number.</small>
+                                        <small class="text-muted">Auto-generated initial password (based on name and DOB/admission year).</small>
                                     </div>
                                     <div class="col-sm-6">
                                         <div class="info-label">Account Created At</div>
@@ -1277,7 +1279,7 @@
                                         <strong>Student Portal URL:</strong>
                                         Students can log into their portal dashboard at
                                         <code>{{ route('tenant.student.dashboard') }}</code>
-                                        using their registered username and password.
+                                        using their Login ID and password.
                                     </div>
                                 </div>
 
@@ -1297,7 +1299,6 @@
                                     <x-slot:action>
                                         <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
                                             @csrf
-                                            <input type="hidden" name="password" value="{{ $student->admission_number }}">
                                             <x-button type="submit" variant="primary" size="sm" icon="user-plus">
                                                 Create Student Login Account
                                             </x-button>
@@ -1707,14 +1708,14 @@
                 <div class="modal-body p-4">
                     <div class="alert alert-info small mb-3">
                         <i class="ti tabler-info-circle me-1"></i>
-                        Leave blank to automatically reset to the admission number:
-                        <code class="d-block text-dark mt-1">{{ $student->admission_number }}</code>
+                        Leave blank to reset to the generated default password:
+                        <code class="d-block text-dark mt-1">{{ $defaultStudentPassword }}</code>
                     </div>
                     <div class="mb-2">
                         <label class="form-label fw-semibold small">New Custom Password <span class="text-muted fw-normal">(optional)</span></label>
                         <input type="text" name="password" id="studentResetPassword"
                                class="form-control form-control-sm"
-                               placeholder="Leave blank = admission number"
+                               placeholder="Leave blank = generated default password"
                                minlength="6">
                         <div class="form-text small">Minimum 6 characters if setting custom password.</div>
                     </div>

@@ -34,6 +34,7 @@ class TenantUser extends Authenticatable
 
     protected $fillable = [
         'name',
+        'login_id',
         'email',
         'password',
         'role',
@@ -150,6 +151,14 @@ class TenantUser extends Authenticatable
         }
 
         return self::PORTAL_STAFF;
+    }
+
+    /**
+     * Return the primary login identifier shown to users and admins.
+     */
+    public function displayLoginId(): string
+    {
+        return (string) ($this->login_id ?: $this->email ?: '—');
     }
 
     /**

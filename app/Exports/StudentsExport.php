@@ -40,7 +40,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
 
     public function query()
     {
-        $query = StudentProfile::with(['class', 'section', 'familyDetail', 'academicYear'])
+        $query = StudentProfile::with(['user', 'class', 'section', 'familyDetail', 'academicYear'])
             ->orderBy('class_id')
             ->orderBy('first_name');
 
@@ -62,7 +62,8 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
                 $q->where('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
                     ->orWhere('admission_number', 'like', "%{$search}%")
-                    ->orWhere('sr_number', 'like', "%{$search}%");
+                    ->orWhere('sr_number', 'like', "%{$search}%")
+                    ->orWhereHas('user', fn (Builder $uq) => $uq->where('login_id', 'like', "%{$search}%"));
             });
         }
 
@@ -102,7 +103,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             'Category',
             'Blood Group',
             'Phone',
-            'Email',
+            'Contact Email',
             'Class',
             'Section',
             'Academic Year',
@@ -116,6 +117,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             'City',
             'State',
             'Pincode',
+            'Login ID',
         ];
     }
 
@@ -164,6 +166,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             $row->city,
             $row->state,
             $row->pincode,
+            $row->user?->login_id,
         ];
     }
 
@@ -205,7 +208,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             'I' => 12, // Category
             'J' => 12, // Blood Group
             'K' => 14, // Phone
-            'L' => 25, // Email
+            'L' => 25, // Contact Email
             'M' => 14, // Class
             'N' => 12, // Section
             'O' => 14, // Academic Year
@@ -219,6 +222,7 @@ class StudentsExport implements FromQuery, WithColumnWidths, WithHeadings, WithM
             'W' => 16, // City
             'X' => 16, // State
             'Y' => 10, // Pincode
+            'Z' => 18, // Login ID
         ];
     }
 }

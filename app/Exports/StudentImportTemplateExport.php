@@ -53,7 +53,7 @@ class StudentImportTemplateExport implements FromArray, WithColumnWidths, WithHe
             'category',
             'blood_group',
             'phone',
-            'email',
+            'contact_email',
             'class',
             'section',
             'admission_date',

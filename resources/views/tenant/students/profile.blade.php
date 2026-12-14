@@ -118,7 +118,7 @@
                             <div class="stu-kv-row">
                                 <span class="stu-kv-key">Login ID</span>
                                 <span class="stu-kv-val font-monospace small">
-                                    {{ $student->user?->email ?? auth('tenant')->user()?->email ?? '—' }}
+                                    {{ $student->user?->displayLoginId() ?? auth('tenant')->user()?->displayLoginId() ?? '—' }}
                                 </span>
                             </div>
                             @if($student->user)
@@ -170,7 +170,7 @@
                                 </span>
                             </div>
                             <div class="stu-kv-row">
-                                <span class="stu-kv-key">Email</span>
+                                <span class="stu-kv-key">Contact Email</span>
                                 <span class="stu-kv-val small">
                                     @if($student->email)
                                         <a href="mailto:{{ $student->email }}" class="text-heading text-decoration-none">{{ $student->email }}</a>
@@ -719,16 +719,16 @@
                                                         @endif
                                                     </span>
                                                 </div>
-                                                @if($parent->mobile || $parent->phone || $parent->user?->email)
+                                                @if($parent->mobile || $parent->phone || $parent->user)
                                                     <div class="small text-muted mt-1 d-flex flex-wrap gap-3">
                                                         @if($parent->mobile || $parent->phone)
                                                             <span class="font-monospace">
                                                                 <i class="icon-base ti tabler-phone me-1"></i>{{ $parent->mobile ?: $parent->phone }}
                                                             </span>
                                                         @endif
-                                                        @if($parent->user?->email)
-                                                            <span class="text-break">
-                                                                <i class="icon-base ti tabler-mail me-1"></i>{{ $parent->user->email }}
+                                                        @if($parent->user)
+                                                            <span class="text-break font-monospace">
+                                                                <i class="icon-base ti tabler-id-badge-2 me-1"></i>{{ $parent->user->displayLoginId() }}
                                                             </span>
                                                         @endif
                                                     </div>

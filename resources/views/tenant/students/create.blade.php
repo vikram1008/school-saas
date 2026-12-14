@@ -357,9 +357,10 @@
                                    value="{{ old('whatsapp') }}" placeholder="WhatsApp number">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Email <span class="text-muted small">(Optional)</span></label>
+                            <label class="form-label fw-semibold">Contact Email <span class="text-muted small">(Optional)</span></label>
                             <input type="email" name="email" class="form-control"
-                                   value="{{ old('email') }}" placeholder="student@email.com">
+                                   value="{{ old('email') }}" placeholder="contact@email.com">
+                            <div class="form-text">For communication only. A unique Login ID will be auto-generated.</div>
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">

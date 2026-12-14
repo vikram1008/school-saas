@@ -119,13 +119,14 @@
                             <td>
                                 @php
                                     $rawParentMobile = $parent->mobile ?? $parent->phone;
+                                    $parentLoginDisplay = $parent->user?->displayLoginId();
                                     $showFullContact = $canViewContactInfo ?? (bool) (auth('tenant')->user()?->isSchoolAdmin() || auth('tenant')->user()?->hasPermission('can_view_student_contact_info'));
                                 @endphp
                                 <p class="fw-semibold mb-0 small font-monospace">
                                     {{ $rawParentMobile ? ($showFullContact ? $rawParentMobile : \App\Helpers\Helpers::maskPhone($rawParentMobile)) : '—' }}
                                 </p>
-                                <p class="text-muted small mb-0">
-                                    Login: {{ $parent->user?->email ? ($showFullContact ? $parent->user->email : \App\Helpers\Helpers::maskEmail($parent->user->email)) : '—' }}
+                                <p class="text-muted small mb-0 font-monospace">
+                                    Login ID: {{ $parentLoginDisplay && $parentLoginDisplay !== '—' ? ($showFullContact ? $parentLoginDisplay : \App\Helpers\Helpers::maskLoginId($parentLoginDisplay)) : '—' }}
                                 </p>
                             </td>
                             <td>
