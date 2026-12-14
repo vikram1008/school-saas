@@ -35,11 +35,33 @@ class StudentDashboardController extends Controller
         return $this->timetableService ??= app(TimetableService::class);
     }
 
-    private function getStudentProfile(): ?StudentProfile
+    private function getStudentProfile(array $relations = []): ?StudentProfile
     {
         return StudentProfile::where('user_id', $this->tenantUser()->id)
-            ->with(['class', 'section', 'academicYear'])
+            ->with(array_values(array_unique(array_merge(['class', 'section', 'academicYear'], $relations))))
             ->first();
+    }
+
+    public function profile(): View
+    {
+        $student = $this->getStudentProfile([
+            'familyDetail',
+            'address',
+            'academicHistory',
+            'bankDetail',
+            'subjects',
+            'documents',
+            'user',
+            'parents.user',
+        ]);
+
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+
+        return view('tenant.students.profile', compact('student', 'activeYear'));
     }
 
     public function index(): View

@@ -980,6 +980,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.student.profile') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.profile') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-user-circle"></i>
+                <div>My Profile</div>
+              </a>
+            </li>
+
             @if(Helper::hasModule('student_attendance'))
             <li class="menu-item {{ request()->routeIs('tenant.student.attendance') ? 'active' : '' }}">
               <a href="{{ route('tenant.student.attendance') }}" class="menu-link">
@@ -1218,8 +1225,11 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                   />
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
+                  @php
+                    $__studentCanViewProfile = $__authTenantUser?->isStudent() && Helper::hasModule('student_portal');
+                  @endphp
                   <li>
-                    <a class="dropdown-item mt-0" href="#">
+                    <a class="dropdown-item mt-0" href="{{ $__studentCanViewProfile ? route('tenant.student.profile') : '#' }}">
                       <div class="d-flex align-items-center">
                         <div class="flex-shrink-0 me-2">
                           <x-avatar
@@ -1240,6 +1250,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     </a>
                   </li>
                   <li><div class="dropdown-divider my-1"></div></li>
+                  @if($__studentCanViewProfile)
+                    <li>
+                      <a class="dropdown-item {{ request()->routeIs('tenant.student.profile') ? 'active' : '' }}"
+                         href="{{ route('tenant.student.profile') }}">
+                        <i class="icon-base ti tabler-user-circle me-1"></i> Profile
+                      </a>
+                    </li>
+                  @endif
                   <li>
                     <a class="dropdown-item {{ request()->routeIs('tenant.account.password.*') ? 'active' : '' }}"
                        href="{{ route('tenant.account.password.edit') }}">

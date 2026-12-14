@@ -640,6 +640,92 @@
     border-color: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.35);
 }
 
+/* Student Profile Page */
+.stu-profile-sticky {
+    position: sticky;
+    top: 5.25rem;
+}
+
+.stu-field-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+    margin-bottom: 0.18rem;
+}
+
+.stu-field-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--bs-heading-color);
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.stu-kv-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.stu-kv-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--stu-border);
+}
+
+.stu-kv-row:first-child {
+    padding-top: 0;
+}
+
+.stu-kv-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.stu-kv-key {
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+    flex-shrink: 0;
+}
+
+.stu-kv-val {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--bs-heading-color);
+    text-align: right;
+    word-break: break-word;
+}
+
+.stu-family-block + .stu-family-block {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--stu-border);
+}
+
+.stu-doc-row {
+    padding: 0.85rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--stu-border);
+    background: var(--stu-surface);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    height: 100%;
+}
+
+.stu-doc-row:hover {
+    border-color: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.35);
+    box-shadow: var(--stu-shadow);
+}
+
+@media (max-width: 991.98px) {
+    .stu-profile-sticky {
+        position: static;
+    }
+}
+
 @media (max-width: 767.98px) {
     .stu-agenda-row {
         flex-direction: column;

@@ -18,9 +18,15 @@ use App\Models\ParentProfile;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffProfile;
+use App\Models\StudentAcademicHistory;
+use App\Models\StudentAddress;
 use App\Models\StudentAttendance;
+use App\Models\StudentBankDetail;
+use App\Models\StudentDocument;
+use App\Models\StudentFamilyDetail;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
+use App\Models\StudentSubject;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
@@ -878,4 +884,247 @@ test('tenant user profile_photo_url resolves role-specific profile photos', func
         ->and($staffUser->fresh()->profile_photo_url)->toBe(Storage::url('staff/photos/priya.png'))
         ->and($parentUser->fresh()->profile_photo_url)->toBe('https://cdn.example.test/parent.jpg')
         ->and($adminWithoutProfile->fresh()->profile_photo_url)->toBeNull();
+});
+
+test('student can view dedicated profile page with personal, family, documents, address, subjects, and bank details across domain and path routes', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $this->studentProfile->update([
+        'first_name_hi' => 'आरव',
+        'last_name_hi' => 'गुप्ता',
+        'blood_group' => 'O+',
+        'category' => 'general',
+        'aadhaar_number' => '123456789012',
+        'jan_aadhaar_number' => 'JANAADHAAR123',
+        'identification_mark' => 'Mole on right cheek',
+        'phone' => '9876500001',
+        'whatsapp' => '9876500002',
+        'email' => 'aarav.personal@example.test',
+        'admission_year' => 2026,
+    ]);
+
+    StudentFamilyDetail::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'father_name' => 'Rajesh Gupta',
+        'father_name_hi' => 'राजेश गुप्ता',
+        'father_occupation' => 'Civil Engineer',
+        'father_annual_income' => 650000,
+        'father_mobile' => '9876511111',
+        'father_aadhaar' => '111122223333',
+        'mother_name' => 'Sunita Gupta',
+        'mother_occupation' => 'Educator',
+        'mother_annual_income' => 420000,
+        'mother_mobile' => '9876522222',
+        'guardian_name' => 'Mahesh Gupta',
+        'guardian_relationship' => 'Uncle',
+        'guardian_mobile' => '9876533333',
+    ]);
+
+    StudentAddress::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'perm_house_no' => '42B',
+        'perm_street' => 'Civil Lines',
+        'perm_village_city' => 'Jaipur',
+        'perm_tehsil' => 'Jaipur',
+        'perm_district' => 'Jaipur',
+        'perm_state' => 'Rajasthan',
+        'perm_pincode' => '302006',
+        'same_as_permanent' => true,
+    ]);
+
+    StudentAcademicHistory::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'previous_school_name' => 'Sunrise Convent School',
+        'previous_school_type' => 'private',
+        'last_class_attended' => 'Class 7',
+        'last_result' => 'pass',
+        'percentage_grade' => '92%',
+        'tc_number' => 'TC-2026-88',
+        'medium_of_instruction' => 'english',
+    ]);
+
+    StudentBankDetail::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'bank_name' => 'State Bank of India',
+        'bank_branch' => 'MI Road',
+        'account_number' => '12345678901234',
+        'ifsc_code' => 'SBIN0001234',
+        'account_holder' => 'student',
+        'account_holder_name' => 'Aarav Gupta',
+    ]);
+
+    StudentSubject::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'stream' => 'science',
+        'subject_1' => 'Mathematics',
+        'subject_1_hi' => 'गणित',
+        'subject_2' => 'Physics',
+        'additional_subject' => 'Computer Science',
+    ]);
+
+    StudentDocument::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'document_type' => 'birth_certificate',
+        'file_path' => 'students/documents/birth-cert.pdf',
+        'original_name' => 'aarav-birth-certificate.pdf',
+        'is_verified' => true,
+        'notes' => 'Verified by admission desk',
+    ]);
+
+    StudentDocument::create([
+        'student_profile_id' => $this->studentProfile->id,
+        'document_type' => 'aadhaar_card',
+        'file_path' => 'students/documents/aadhaar.jpg',
+        'original_name' => 'aarav-aadhaar.jpg',
+        'is_verified' => false,
+    ]);
+
+    $parentUser = TenantUser::create([
+        'name' => 'Rajesh Gupta',
+        'email' => 'rajesh.parent@test.local',
+        'password' => Hash::make('password'),
+        'role' => 'parent',
+        'is_active' => true,
+    ]);
+
+    $parentProfile = ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Rajesh',
+        'last_name' => 'Gupta',
+        'relation' => 'father',
+        'mobile' => '9876511111',
+        'is_active' => true,
+    ]);
+
+    $parentProfile->students()->attach($this->studentProfile->id, [
+        'relationship' => 'father',
+        'is_primary' => true,
+    ]);
+
+    $response = $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/profile")
+        ->assertSuccessful()
+        ->assertSee('Aarav Gupta')
+        ->assertSee('ADM-2026-001')
+        ->assertSee('SR-1001')
+        ->assertSee('XXXX XXXX 9012')
+        ->assertDontSee('123456789012')
+        ->assertSee('JANAADHAAR123')
+        ->assertSee('Mole on right cheek')
+        ->assertSee('42B Civil Lines')
+        ->assertSee('302006')
+        ->assertSee('Rajesh Gupta')
+        ->assertSee('Civil Engineer')
+        ->assertSee('Sunita Gupta')
+        ->assertSee('Mahesh Gupta')
+        ->assertSee('aarav-birth-certificate.pdf')
+        ->assertSee('Verified by admission desk')
+        ->assertSee('aarav-aadhaar.jpg')
+        ->assertSee('Pending Verification')
+        ->assertSee('Sunrise Convent School')
+        ->assertSee('TC-2026-88')
+        ->assertSee('State Bank of India')
+        ->assertSee('SBIN0001234')
+        ->assertSee('1234')
+        ->assertDontSee('12345678901234')
+        ->assertSee('Mathematics')
+        ->assertSee('Computer Science');
+
+    $this->actingAs($this->studentUser, 'tenant')
+        ->get("/school/{$this->tenant->id}/student-portal/profile")
+        ->assertSuccessful()
+        ->assertSee('Aarav Gupta')
+        ->assertSee('Rajesh Gupta')
+        ->assertSee('aarav-birth-certificate.pdf');
+});
+
+test('student profile page shows no-profile view when student has no linked profile and blocks non-students', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $unlinkedStudent = TenantUser::create([
+        'name' => 'Unlinked Student',
+        'email' => 'unlinked-profile@student.test',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($unlinkedStudent, 'tenant')
+        ->get("http://{$domain}/student-portal/profile")
+        ->assertSuccessful()
+        ->assertSee('Student Profile Not Linked');
+
+    $staffUser = TenantUser::create([
+        'name' => 'Teacher User',
+        'email' => 'teacher-block@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($staffUser, 'tenant')
+        ->get("http://{$domain}/student-portal/profile")
+        ->assertForbidden();
+});
+
+test('user dropdown menu shows Profile link for students and hides it for non-students', function () {
+    config(['tenancy.bootstrappers' => []]);
+    view()->share('errors', new ViewErrorBag);
+    $this->tenant->update([
+        'subscription_status' => 'active',
+        'is_active' => true,
+        'enabled_modules' => ModuleRegistry::defaults(),
+    ]);
+    $domain = $this->tenant->id.'.school-saas.test';
+    $this->tenant->domains()->create(['domain' => $domain]);
+
+    $studentResponse = $this->actingAs($this->studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/dashboard")
+        ->assertSuccessful();
+
+    $studentHtml = $studentResponse->getContent();
+    $dropdownPos = strpos($studentHtml, 'dropdown-user');
+    $navEndPos = strpos($studentHtml, '</nav>', $dropdownPos ?: 0);
+    $dropdownHtml = substr($studentHtml, $dropdownPos, $navEndPos - $dropdownPos);
+
+    expect($dropdownHtml)
+        ->toContain('Profile')
+        ->toContain("http://{$domain}/student-portal/profile")
+        ->toContain('Change Password')
+        ->toContain('Logout');
+
+    $adminUser = TenantUser::create([
+        'name' => 'Admin User',
+        'email' => 'admin-menu@school.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    Auth::guard('tenant')->login($adminUser);
+    $adminLayout = view('layouts.tenant', ['pageConfigs' => []])->render();
+    $adminDropdownPos = strpos($adminLayout, 'dropdown-user');
+    $adminNavEndPos = strpos($adminLayout, '</nav>', $adminDropdownPos ?: 0);
+    $adminDropdownHtml = substr($adminLayout, $adminDropdownPos, $adminNavEndPos - $adminDropdownPos);
+
+    expect($adminDropdownHtml)
+        ->not->toContain('/student-portal/profile')
+        ->toContain('Change Password')
+        ->toContain('Logout');
 });

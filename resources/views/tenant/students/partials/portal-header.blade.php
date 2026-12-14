@@ -15,6 +15,7 @@
 
   $navItems = array_values(array_filter([
     ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],                                     'label' => 'Overview',     'icon' => 'tabler-layout-dashboard', 'module' => null],
+    ['route' => 'tenant.student.profile',    'patterns' => ['tenant.student.profile'],                                       'label' => 'Profile',      'icon' => 'tabler-user-circle',      'module' => null],
     ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'],                                    'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
     ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],                                         'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
     ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable', 'tenant.student.print-timetable'],   'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],

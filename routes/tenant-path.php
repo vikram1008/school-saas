@@ -603,6 +603,8 @@ Route::prefix('/school/{tenant}')->middleware([
         Route::prefix('student-portal')->name('tenant.student.')->middleware(['student.only', 'module:student_portal'])->group(function () {
             Route::get('/dashboard', [StudentDashboardController::class, 'index'])
                 ->name('dashboard');
+            Route::get('/profile', [StudentDashboardController::class, 'profile'])
+                ->name('profile');
             Route::get('/attendance', [StudentDashboardController::class, 'attendance'])
                 ->middleware('module:student_attendance')
                 ->name('attendance');
