@@ -845,6 +845,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 <span class="menu-header-text">{{ $__singleChild->first_name }} ({{ $__singleChild->class?->name ?? 'Class' }})</span>
               </li>
 
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.child') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.child', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-user-circle"></i>
+                  <div>Child Overview / विवरण</div>
+                </a>
+              </li>
+
               @if(Helper::hasModule('student_attendance'))
               <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
                 <a href="{{ route('tenant.parent-portal.attendance', $__singleChild->id) }}" class="menu-link">
@@ -896,7 +903,8 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
 
               @foreach($__children as $__child)
                 @php
-                  $isChildActive = (request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id)
+                  $isChildActive = (request()->routeIs('tenant.parent-portal.child') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id)
@@ -908,6 +916,11 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     <div>{{ $__child->first_name }} ({{ $__child->class?->name ?? 'Student' }})</div>
                   </a>
                   <ul class="menu-sub">
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.child') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.child', $__child->id) }}" class="menu-link">
+                        <div>Overview / विवरण</div>
+                      </a>
+                    </li>
                     @if(Helper::hasModule('student_attendance'))
                     <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
                       <a href="{{ route('tenant.parent-portal.attendance', $__child->id) }}" class="menu-link">

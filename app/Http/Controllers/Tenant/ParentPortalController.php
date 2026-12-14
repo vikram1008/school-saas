@@ -18,6 +18,7 @@ use App\Services\ResultService;
 use App\Services\TimetableService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -81,89 +82,23 @@ class ParentPortalController extends Controller
                 ->groupBy(fn (BookIssue $issue): ?int => $issue->member?->profile_id);
         }
 
+        $latestExam = (! $school || $school->hasModule('exams_results'))
+            ? Exam::where('academic_year_id', $activeYear?->id)
+                ->where('is_published', true)
+                ->latest('start_date')
+                ->first()
+            : null;
+
         // Per-student summary
-        $studentData = $students->map(function ($student) use ($activeYear, $school, $libraryIssuesByStudent) {
-            // Attendance this month
-            $attended = 0;
-            $totalDays = 0;
-            if (! $school || $school->hasModule('student_attendance')) {
-                $attended = StudentAttendance::where('student_profile_id', $student->id)
-                    ->whereMonth('date', now()->month)
-                    ->whereYear('date', now()->year)
-                    ->where('attendance_type', 'class_wise')
-                    ->whereIn('status', ['present', 'late', 'half_day'])
-                    ->count();
-
-                $totalDays = StudentAttendance::where('student_profile_id', $student->id)
-                    ->whereMonth('date', now()->month)
-                    ->whereYear('date', now()->year)
-                    ->where('attendance_type', 'class_wise')
-                    ->count();
-            }
-
-            // Fee balance & collections
-            $feeBalance = 0;
-            $feeTotalDue = 0;
-            $feePaid = 0;
-            if (! $school || $school->hasModule('fees')) {
-                $directPaidAll = FeeCollectionItem::directPaidForStudent($student->id);
-                $feeBalance = FeeDemand::where('student_profile_id', $student->id)
-                    ->whereIn('status', ['pending', 'partial', 'overdue'])
-                    ->sum('balance');
-
-                $feeTotalDue = $directPaidAll > 0
-                    ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_due') + $directPaidAll
-                    : FeeDemand::where('student_profile_id', $student->id)->sum('amount_due');
-
-                $feePaid = $directPaidAll > 0
-                    ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid') + $directPaidAll
-                    : FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid');
-            }
-
-            // Latest published exam
-            $latestExam = null;
-            $latestResult = null;
-            if (! $school || $school->hasModule('exams_results')) {
-                $latestExam = Exam::where('academic_year_id', $activeYear?->id)
-                    ->where('is_published', true)
-                    ->latest('start_date')
-                    ->first();
-
-                if ($latestExam) {
-                    $student->loadMissing(['class', 'section']);
-                    $latestResult = $this->resultService->getStudentResult($student, $latestExam);
-                }
-            }
-
-            $todayPeriods = collect();
-            $hasTimetable = false;
-            if (! $school || $school->hasModule('timetable')) {
-                $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
-                $hasTimetable = $schedule['has_timetable'];
-                $todayPeriods = $schedule['today_schedule']
-                    ->filter(fn (array $row): bool => ! $row['is_break'] && $row['entry'] !== null)
-                    ->values();
-            }
-
-            $activeBooks = $libraryIssuesByStudent->get($student->id, collect());
-            $overdueBooksCount = $activeBooks->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
-
-            return [
-                'student' => $student,
-                'attended' => $attended,
-                'total_days' => $totalDays,
-                'attendance_pct' => $totalDays > 0 ? round(($attended / $totalDays) * 100) : 0,
-                'fee_balance' => (float) $feeBalance,
-                'fee_total' => (float) $feeTotalDue,
-                'fee_paid' => (float) $feePaid,
-                'latest_exam' => $latestExam,
-                'latest_result' => $latestResult,
-                'today_periods' => $todayPeriods,
-                'has_timetable' => $hasTimetable,
-                'active_books' => $activeBooks,
-                'overdue_books_count' => $overdueBooksCount,
-            ];
-        });
+        $studentData = $students->map(
+            fn (StudentProfile $student): array => $this->buildStudentSummary(
+                $student,
+                $activeYear,
+                $school,
+                $libraryIssuesByStudent->get($student->id, collect()),
+                $latestExam
+            )
+        );
 
         // Active notices
         $notices = (! $school || $school->hasModule('notices'))
@@ -178,6 +113,127 @@ class ParentPortalController extends Controller
         return view('tenant.parent-portal.dashboard', compact(
             'parent', 'studentData', 'notices', 'activeYear'
         ));
+    }
+
+    /**
+     * Dedicated overview page showing complete information for a single linked child.
+     */
+    public function childDetails(int $studentId): View
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+        $activeYear = AcademicYear::active();
+        $school = tenant();
+
+        $activeBooks = collect();
+        if (! $school || $school->hasModule('library')) {
+            $activeBooks = BookIssue::with(['book', 'member'])
+                ->whereHas('member', function ($q) use ($student) {
+                    $q->where('member_type', 'student')
+                        ->where('profile_id', $student->id);
+                })
+                ->whereIn('status', ['issued', 'overdue'])
+                ->orderBy('due_date')
+                ->get();
+        }
+
+        $latestExam = (! $school || $school->hasModule('exams_results'))
+            ? Exam::where('academic_year_id', $activeYear?->id)
+                ->where('is_published', true)
+                ->latest('start_date')
+                ->first()
+            : null;
+
+        $summary = $this->buildStudentSummary($student, $activeYear, $school, $activeBooks, $latestExam);
+
+        return view('tenant.parent-portal.child-details', compact(
+            'parent', 'student', 'summary', 'activeYear'
+        ));
+    }
+
+    /**
+     * Build the dashboard and detail summary payload for a linked student.
+     *
+     * @param  Collection<int, BookIssue>  $activeBooks
+     * @return array<string, mixed>
+     */
+    private function buildStudentSummary(
+        StudentProfile $student,
+        ?AcademicYear $activeYear,
+        mixed $school,
+        Collection $activeBooks,
+        ?Exam $latestExam = null
+    ): array {
+        // Attendance this month
+        $attended = 0;
+        $totalDays = 0;
+        if (! $school || $school->hasModule('student_attendance')) {
+            $attended = StudentAttendance::where('student_profile_id', $student->id)
+                ->whereMonth('date', now()->month)
+                ->whereYear('date', now()->year)
+                ->where('attendance_type', 'class_wise')
+                ->whereIn('status', ['present', 'late', 'half_day'])
+                ->count();
+
+            $totalDays = StudentAttendance::where('student_profile_id', $student->id)
+                ->whereMonth('date', now()->month)
+                ->whereYear('date', now()->year)
+                ->where('attendance_type', 'class_wise')
+                ->count();
+        }
+
+        // Fee balance & collections
+        $feeBalance = 0;
+        $feeTotalDue = 0;
+        $feePaid = 0;
+        if (! $school || $school->hasModule('fees')) {
+            $directPaidAll = FeeCollectionItem::directPaidForStudent($student->id);
+            $feeBalance = FeeDemand::where('student_profile_id', $student->id)
+                ->whereIn('status', ['pending', 'partial', 'overdue'])
+                ->sum('balance');
+
+            $feeTotalDue = $directPaidAll > 0
+                ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_due') + $directPaidAll
+                : FeeDemand::where('student_profile_id', $student->id)->sum('amount_due');
+
+            $feePaid = $directPaidAll > 0
+                ? FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid') + $directPaidAll
+                : FeeDemand::where('student_profile_id', $student->id)->sum('amount_paid');
+        }
+
+        // Latest published exam result
+        $latestResult = null;
+        if ((! $school || $school->hasModule('exams_results')) && $latestExam) {
+            $student->loadMissing(['class', 'section']);
+            $latestResult = $this->resultService->getStudentResult($student, $latestExam);
+        }
+
+        $todayPeriods = collect();
+        $hasTimetable = false;
+        if (! $school || $school->hasModule('timetable')) {
+            $schedule = $this->timetableService()->getStudentWeeklySchedule($student, $activeYear);
+            $hasTimetable = $schedule['has_timetable'];
+            $todayPeriods = $schedule['today_schedule']
+                ->filter(fn (array $row): bool => ! $row['is_break'] && $row['entry'] !== null)
+                ->values();
+        }
+
+        $overdueBooksCount = $activeBooks->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
+
+        return [
+            'student' => $student,
+            'attended' => $attended,
+            'total_days' => $totalDays,
+            'attendance_pct' => $totalDays > 0 ? round(($attended / $totalDays) * 100) : 0,
+            'fee_balance' => (float) $feeBalance,
+            'fee_total' => (float) $feeTotalDue,
+            'fee_paid' => (float) $feePaid,
+            'latest_exam' => $latestExam,
+            'latest_result' => $latestResult,
+            'today_periods' => $todayPeriods,
+            'has_timetable' => $hasTimetable,
+            'active_books' => $activeBooks,
+            'overdue_books_count' => $overdueBooksCount,
+        ];
     }
 
     public function childAttendance(int $studentId)

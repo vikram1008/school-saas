@@ -568,6 +568,8 @@ Route::prefix('/school/{tenant}')->middleware([
         Route::prefix('parent-portal')->name('tenant.parent-portal.')->middleware(['parent.only', 'module:parent_portal'])->group(function () {
             Route::get('/dashboard', [ParentPortalController::class, 'dashboard'])
                 ->name('dashboard');
+            Route::get('/children/{studentId}', [ParentPortalController::class, 'childDetails'])
+                ->name('child');
             Route::get('/attendance/{studentId}', [ParentPortalController::class, 'childAttendance'])
                 ->middleware('module:student_attendance')
                 ->name('attendance');
