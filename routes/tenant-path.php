@@ -97,6 +97,10 @@ Route::prefix('/school/{tenant}')->middleware([
         ->name('tenant.login');
     Route::post('/login', [AuthController::class, 'login'])
         ->name('tenant.login.submit');
+    Route::get('/staff/login', [AuthController::class, 'showStaffLoginForm'])
+        ->name('tenant.staff.login');
+    Route::post('/staff/login', [AuthController::class, 'staffLogin'])
+        ->name('tenant.staff.login.submit');
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('tenant.logout');
 

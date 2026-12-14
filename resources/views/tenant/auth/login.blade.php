@@ -4,31 +4,24 @@
   // $schoolSettings is the Tenant model, injected by AppServiceProvider — safe and no extra DB query.
   $loginSettings = $schoolSettings ?? tenant();
   $portalAvailability = $portalAvailability ?? [
-      \App\Models\TenantUser::PORTAL_STAFF => true,
       \App\Models\TenantUser::PORTAL_PARENT => ! $loginSettings || $loginSettings->hasModule('parent_portal'),
       \App\Models\TenantUser::PORTAL_STUDENT => ! $loginSettings || $loginSettings->hasModule('student_portal'),
   ];
-  $requestedPortal = (string) (old('portal') ?? request()->query('portal', \App\Models\TenantUser::PORTAL_STAFF));
+  $requestedPortal = (string) (old('portal') ?? request()->query('portal', \App\Models\TenantUser::PORTAL_PARENT));
   $activePortal = $activePortal ?? (
       array_key_exists($requestedPortal, $portalAvailability) && $portalAvailability[$requestedPortal]
           ? $requestedPortal
-          : \App\Models\TenantUser::PORTAL_STAFF
+          : ($portalAvailability[\App\Models\TenantUser::PORTAL_PARENT]
+              ? \App\Models\TenantUser::PORTAL_PARENT
+              : ($portalAvailability[\App\Models\TenantUser::PORTAL_STUDENT] ? \App\Models\TenantUser::PORTAL_STUDENT : null))
   );
   $hasExplicitPortal = request()->filled('portal') || old('portal') !== null;
 
   $portalMeta = [
-      \App\Models\TenantUser::PORTAL_STAFF => [
-          'label' => 'School / Staff',
-          'icon' => 'tabler-building-community',
-          'subtitle' => 'Sign in to manage classes, academics, and school operations.',
-          'loginLabel' => 'Email, Employee Code, or Mobile / ईमेल, कोड या मोबाइल',
-          'placeholder' => 'e.g. 9812345678, EMP001, or staff@school.com',
-          'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_STAFF],
-      ],
       \App\Models\TenantUser::PORTAL_PARENT => [
           'label' => 'Parent',
           'icon' => 'tabler-heart-handshake',
-          'subtitle' => 'Track your child\'s attendance, fees, notices, and exam results.',
+          'subtitle' => 'Sign in to access your parent portal and school updates.',
           'loginLabel' => 'Mobile Number or Email / मोबाइल या ईमेल',
           'placeholder' => 'e.g. 9812345678',
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_PARENT],
@@ -36,13 +29,13 @@
       \App\Models\TenantUser::PORTAL_STUDENT => [
           'label' => 'Student',
           'icon' => 'tabler-school',
-          'subtitle' => 'View your timetable, attendance, fee receipts, and exam results.',
+          'subtitle' => 'Sign in to access your student portal and school updates.',
           'loginLabel' => 'Admission No. or Email / प्रवेश संख्या या ईमेल',
           'placeholder' => 'e.g. ADM-2026-001 or student@school.com',
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_STUDENT],
       ],
   ];
-  $currentPortalMeta = $portalMeta[$activePortal] ?? $portalMeta[\App\Models\TenantUser::PORTAL_STAFF];
+  $currentPortalMeta = $activePortal ? ($portalMeta[$activePortal] ?? $portalMeta[\App\Models\TenantUser::PORTAL_PARENT]) : null;
   $showPortalSwitcher = $portalAvailability[\App\Models\TenantUser::PORTAL_PARENT] || $portalAvailability[\App\Models\TenantUser::PORTAL_STUDENT];
 @endphp
 
@@ -59,7 +52,7 @@
   <style>
     .portal-switcher {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.35rem;
       padding: 0.3rem;
       border-radius: 0.75rem;
@@ -158,7 +151,9 @@
           </div>
 
           <h4 class="mb-1">Welcome back! 👋</h4>
-          <p class="mb-4 text-muted small" id="portalSubtitle">{{ $currentPortalMeta['subtitle'] }}</p>
+          <p class="mb-4 text-muted small" id="portalSubtitle">
+            {{ $currentPortalMeta ? $currentPortalMeta['subtitle'] : 'Parent and Student portals are currently unavailable.' }}
+          </p>
 
           {{-- Role / Portal Switcher --}}
           @if($showPortalSwitcher)
@@ -213,75 +208,81 @@
             </div>
           @endif
 
-          <form id="formAuthentication" class="mb-4"
-                action="{{ route('tenant.login.submit') }}" method="POST">
-            @csrf
-            <input type="hidden" name="portal" id="loginPortalInput" value="{{ $activePortal }}" />
+          @if($currentPortalMeta)
+            <form id="formAuthentication" class="mb-4"
+                  action="{{ route('tenant.login.submit') }}" method="POST">
+              @csrf
+              <input type="hidden" name="portal" id="loginPortalInput" value="{{ $activePortal }}" />
 
-            {{-- Email / Mobile / Code / Admission No. --}}
-            <div class="mb-5 form-control-validation">
-              <label for="login" id="loginFieldLabel" class="form-label">{{ $currentPortalMeta['loginLabel'] }}</label>
-              <input type="text"
-                     class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
-                     id="login"
-                     name="login"
-                     placeholder="{{ $currentPortalMeta['placeholder'] }}"
-                     value="{{ old('login', old('email')) }}"
-                     autofocus
-                     required />
-              @error('email')
-                <div class="invalid-feedback">{{ $message }}</div>
-              @enderror
-              @error('login')
-                <div class="invalid-feedback">{{ $message }}</div>
-              @enderror
-            </div>
-
-            {{-- Password --}}
-            <div class="mb-4 form-password-toggle form-control-validation">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label mb-0" for="password">Password</label>
-                <a href="{{ route('tenant.password.request') }}"
-                   id="forgotPasswordLink"
-                   class="small text-decoration-none">
-                  Forgot Password?
-                </a>
+              {{-- Email / Mobile / Admission No. --}}
+              <div class="mb-5 form-control-validation">
+                <label for="login" id="loginFieldLabel" class="form-label">{{ $currentPortalMeta['loginLabel'] }}</label>
+                <input type="text"
+                       class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
+                       id="login"
+                       name="login"
+                       placeholder="{{ $currentPortalMeta['placeholder'] }}"
+                       value="{{ old('login', old('email')) }}"
+                       autofocus
+                       required />
+                @error('email')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+                @error('login')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
               </div>
-              <div class="input-group input-group-merge">
-                <input type="password"
-                      id="password"
-                      class="form-control @error('password') is-invalid @enderror"
-                      name="password"
-                      placeholder="············"
-                      required />
-                <span class="input-group-text cursor-pointer">
-                  <i class="icon-base ti tabler-eye-off"></i>
-                </span>
+
+              {{-- Password --}}
+              <div class="mb-4 form-password-toggle form-control-validation">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <label class="form-label mb-0" for="password">Password</label>
+                  <a href="{{ route('tenant.password.request') }}"
+                     id="forgotPasswordLink"
+                     class="small text-decoration-none">
+                    Forgot Password?
+                  </a>
+                </div>
+                <div class="input-group input-group-merge">
+                  <input type="password"
+                        id="password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        name="password"
+                        placeholder="············"
+                        required />
+                  <span class="input-group-text cursor-pointer">
+                    <i class="icon-base ti tabler-eye-off"></i>
+                  </span>
+                </div>
+                @error('password')
+                  <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
               </div>
-              @error('password')
-                <div class="invalid-feedback d-block">{{ $message }}</div>
-              @enderror
-            </div>
 
-            {{-- Remember Me --}}
-            <div class="my-5">
-              <div class="form-check mb-0 ms-2">
-                <input class="form-check-input" type="checkbox"
-                       id="remember-me" name="remember" />
-                <label class="form-check-label" for="remember-me">
-                  Remember Me
-                </label>
+              {{-- Remember Me --}}
+              <div class="my-5">
+                <div class="form-check mb-0 ms-2">
+                  <input class="form-check-input" type="checkbox"
+                         id="remember-me" name="remember" />
+                  <label class="form-check-label" for="remember-me">
+                    Remember Me
+                  </label>
+                </div>
               </div>
-            </div>
 
-            {{-- Submit --}}
-            <div class="mb-4">
-              <button class="btn btn-primary d-grid w-100" type="submit" id="portalSubmitBtn">
-                Sign In
-              </button>
-            </div>
+              {{-- Submit --}}
+              <div class="mb-4">
+                <button class="btn btn-primary d-grid w-100" type="submit" id="portalSubmitBtn">
+                  Sign In
+                </button>
+              </div>
 
-          </form>
+            </form>
+          @else
+            <div class="alert alert-warning mb-4">
+              Parent and Student portals are disabled for this school. Please contact your school administrator.
+            </div>
+          @endif
 
           <p class="text-center text-muted small mb-0">
             Having trouble? Contact

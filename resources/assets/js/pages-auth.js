@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
       student: 'Please enter your admission number or email address'
     };
 
-    const getCurrentPortal = () => (portalInput && portalInput.value ? portalInput.value : 'staff');
+    const getCurrentPortal = () => (portalInput && portalInput.value ? portalInput.value : 'parent');
 
     const isValidLoginForPortal = (val, portal) => {
       if (!val) return true;

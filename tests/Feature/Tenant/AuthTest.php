@@ -130,14 +130,14 @@ test('staff can login with 10-digit phone number', function () {
     ]);
 
     $session = app('session.store');
-    $request = Request::create('/login', 'POST', [
+    $request = Request::create('/staff/login', 'POST', [
         'login' => '9876543210',
         'password' => 'EMP001',
     ]);
     $request->setLaravelSession($session);
 
     $controller = new AuthController;
-    $response = $controller->login($request);
+    $response = $controller->staffLogin($request);
 
     expect(auth('tenant')->check())->toBeTrue()
         ->and(auth('tenant')->user()->id)->toBe($staffUser->id)
@@ -166,14 +166,14 @@ test('staff can login with 10-digit whatsapp number', function () {
     ]);
 
     $session = app('session.store');
-    $request = Request::create('/login', 'POST', [
+    $request = Request::create('/staff/login', 'POST', [
         'email' => '9876500002',
         'password' => 'EMP002',
     ]);
     $request->setLaravelSession($session);
 
     $controller = new AuthController;
-    $response = $controller->login($request);
+    $response = $controller->staffLogin($request);
 
     expect(auth('tenant')->check())->toBeTrue()
         ->and(auth('tenant')->user()->id)->toBe($staffUser->id)

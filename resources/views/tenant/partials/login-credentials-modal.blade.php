@@ -1,7 +1,11 @@
 @php
     $modalId = $modalId ?? 'loginCredentialsModal';
     $portalKey = $portalKey ?? null;
-    $loginUrl = $portalKey ? route('tenant.login', ['portal' => $portalKey]) : route('tenant.login');
+    $loginUrl = match ($portalKey) {
+        \App\Models\TenantUser::PORTAL_STAFF => route('tenant.staff.login'),
+        null => route('tenant.login'),
+        default => route('tenant.login', ['portal' => $portalKey]),
+    };
     $schoolName = $schoolName ?? (tenant('school_name') ?? config('app.name'));
     $loginMobile = $loginMobile ?? null;
     $defaultPasswordValue = $defaultPasswordValue ?? null;

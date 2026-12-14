@@ -15,7 +15,7 @@ class StaffDashboardController extends Controller
         $user = Auth::guard('tenant')->user();
 
         if (! $user) {
-            return redirect()->route('tenant.login');
+            return redirect()->route('tenant.staff.login');
         }
 
         if ($user->isSchoolAdmin()) {

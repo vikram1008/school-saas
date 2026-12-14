@@ -74,15 +74,21 @@ function createStaffWithProfile(string $mobile = '9876543210', string $empCode =
     return [$user, $profile];
 }
 
-test('login page renders 3-way portal switch and respects portal query and module availability', function () {
+test('login page renders 2-way family portal switch and staff login renders dedicated staff page', function () {
     $enabledTenant = createSwitchTestTenant();
 
     $this->get("/school/{$enabledTenant->id}/login?portal=parent")
         ->assertOk()
-        ->assertSee('School / Staff')
+        ->assertDontSee('School / Staff')
         ->assertSee('Parent')
         ->assertSee('Student')
         ->assertSee('id="loginPortalInput" value="parent"', false);
+
+    $this->get("/school/{$enabledTenant->id}/staff/login")
+        ->assertOk()
+        ->assertSee('School / Staff')
+        ->assertSee('id="loginPortalInput" value="staff"', false)
+        ->assertDontSee('id="portalSwitcher"', false);
 
     $disabledTenant = createSwitchTestTenant([
         'parent_portal' => false,
@@ -91,7 +97,7 @@ test('login page renders 3-way portal switch and respects portal query and modul
 
     $response = $this->get("/school/{$disabledTenant->id}/login?portal=parent")
         ->assertOk()
-        ->assertSee('id="loginPortalInput" value="staff"', false)
+        ->assertSee('id="loginPortalInput" value="student"', false)
         ->assertSee('Parent Portal is disabled for this school');
 
     expect($response->getContent())->toContain('id="portal-tab-parent"');
@@ -118,16 +124,16 @@ test('same mobile number works independently for staff and parent via portal swi
         'is_active' => true,
     ]);
 
-    // 1. Staff portal login with shared mobile + staff password -> staff dashboard
-    $this->post("/school/{$tenant->id}/login", [
-        'portal' => 'staff',
+    // 1. Staff login page with shared mobile + staff password -> staff dashboard
+    $this->post("/school/{$tenant->id}/staff/login", [
         'login' => '9876543210',
         'password' => 'EMP001',
     ])->assertRedirect("/school/{$tenant->id}/staff-dashboard");
 
     expect(Auth::guard('tenant')->id())->toBe($staffUser->id);
 
-    $this->post("/school/{$tenant->id}/logout");
+    $this->post("/school/{$tenant->id}/logout")
+        ->assertRedirect("/school/{$tenant->id}/staff/login");
 
     // 2. Parent portal login with shared mobile + parent password -> parent dashboard
     $this->post("/school/{$tenant->id}/login", [
@@ -138,16 +144,16 @@ test('same mobile number works independently for staff and parent via portal swi
 
     expect(Auth::guard('tenant')->id())->toBe($parentUser->id);
 
-    $this->post("/school/{$tenant->id}/logout");
+    $this->post("/school/{$tenant->id}/logout")
+        ->assertRedirect("/school/{$tenant->id}/login");
 
-    // 3. Wrong tab with valid parent password returns generic error without leaking portal/role
-    $this->from("/school/{$tenant->id}/login")
-        ->post("/school/{$tenant->id}/login", [
-            'portal' => 'staff',
+    // 3. Parent credentials on staff login page return generic error without leaking portal/role
+    $this->from("/school/{$tenant->id}/staff/login")
+        ->post("/school/{$tenant->id}/staff/login", [
             'login' => '9876543210',
             'password' => 'ADM-2026-01',
         ])
-        ->assertRedirect("/school/{$tenant->id}/login")
+        ->assertRedirect("/school/{$tenant->id}/staff/login")
         ->assertSessionHasErrors('login');
 
     expect(session('errors')->first('login'))->toBe('These credentials do not match our records.')
@@ -166,14 +172,26 @@ test('same mobile number works independently for staff and parent via portal swi
     expect(session('errors')->first('login'))->toBe('These credentials do not match our records.')
         ->and(Auth::guard('tenant')->check())->toBeFalse();
 
-    // 5. Wrong password gives generic error without leaking role
-    $this->from("/school/{$tenant->id}/login")
-        ->post("/school/{$tenant->id}/login", [
-            'portal' => 'staff',
+    // 5. Deactivated account with valid password also returns generic error
+    $staffUser->update(['is_active' => false]);
+    $this->from("/school/{$tenant->id}/staff/login")
+        ->post("/school/{$tenant->id}/staff/login", [
+            'login' => '9876543210',
+            'password' => 'EMP001',
+        ])
+        ->assertRedirect("/school/{$tenant->id}/staff/login")
+        ->assertSessionHasErrors('login');
+
+    expect(session('errors')->first('login'))->toBe('These credentials do not match our records.')
+        ->and(Auth::guard('tenant')->check())->toBeFalse();
+
+    // 6. Wrong password gives generic error without leaking role
+    $this->from("/school/{$tenant->id}/staff/login")
+        ->post("/school/{$tenant->id}/staff/login", [
             'login' => '9876543210',
             'password' => 'completely-wrong',
         ])
-        ->assertRedirect("/school/{$tenant->id}/login")
+        ->assertRedirect("/school/{$tenant->id}/staff/login")
         ->assertSessionHasErrors('login');
 
     expect(session('errors')->first('login'))->toBe('These credentials do not match our records.');
@@ -200,8 +218,7 @@ test('staff can login with employee code and student can login with admission nu
         'status' => 'active',
     ]);
 
-    $this->post("/school/{$tenant->id}/login", [
-        'portal' => 'staff',
+    $this->post("/school/{$tenant->id}/staff/login", [
         'login' => 'EMP-404',
         'password' => 'secret-staff',
     ])->assertRedirect("/school/{$tenant->id}/staff-dashboard");
@@ -251,9 +268,8 @@ test('disabling parent portal still allows staff with shared mobile to log into 
 
     expect(Auth::guard('tenant')->check())->toBeFalse();
 
-    // Staff portal tab still works cleanly with the same mobile
-    $this->post("/school/{$tenant->id}/login", [
-        'portal' => 'staff',
+    // Staff login page still works cleanly with the same mobile
+    $this->post("/school/{$tenant->id}/staff/login", [
         'login' => '9876500099',
         'password' => 'EMP-77',
     ])->assertRedirect("/school/{$tenant->id}/staff-dashboard");
@@ -545,11 +561,17 @@ test('forgot password page shows contact your school message and school helpdesk
         ->assertDontSee('Parents &amp; Students', false);
 });
 
-test('login page omits password hint info and shows forgot password link across all 3 portal tabs', function () {
+test('login pages omit password hint info and show forgot password link across family and staff portals', function () {
     $tenant = createSwitchTestTenant();
 
-    foreach (['staff', 'parent', 'student'] as $portal) {
-        $response = $this->get("/school/{$tenant->id}/login?portal={$portal}")
+    $urls = [
+        "/school/{$tenant->id}/staff/login",
+        "/school/{$tenant->id}/login?portal=parent",
+        "/school/{$tenant->id}/login?portal=student",
+    ];
+
+    foreach ($urls as $url) {
+        $response = $this->get($url)
             ->assertOk()
             ->assertSee('Forgot Password?')
             ->assertSee('id="forgotPasswordLink"', false)

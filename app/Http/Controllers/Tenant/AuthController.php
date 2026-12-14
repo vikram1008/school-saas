@@ -18,8 +18,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    private const GENERIC_LOGIN_ERROR = 'These credentials do not match our records.';
+
     /**
-     * Show the tenant login form with role-based portal tabs.
+     * Show the parent & student login form with role-based portal tabs.
      */
     public function showLoginForm(?Request $request = null): View|RedirectResponse
     {
@@ -32,35 +34,96 @@ class AuthController extends Controller
 
         $school = tenant();
         $portalAvailability = [
-            TenantUser::PORTAL_STAFF => true,
             TenantUser::PORTAL_PARENT => $this->isPortalEnabledFor($school, TenantUser::PORTAL_PARENT),
             TenantUser::PORTAL_STUDENT => $this->isPortalEnabledFor($school, TenantUser::PORTAL_STUDENT),
         ];
 
-        $requestedPortal = (string) ($request->old('portal') ?? $request->query('portal', TenantUser::PORTAL_STAFF));
-        $activePortal = array_key_exists($requestedPortal, $portalAvailability) && $portalAvailability[$requestedPortal]
-            ? $requestedPortal
-            : TenantUser::PORTAL_STAFF;
+        $requestedPortal = (string) ($request->old('portal') ?? $request->query('portal', TenantUser::PORTAL_PARENT));
+        if (array_key_exists($requestedPortal, $portalAvailability) && $portalAvailability[$requestedPortal]) {
+            $activePortal = $requestedPortal;
+        } elseif ($portalAvailability[TenantUser::PORTAL_PARENT]) {
+            $activePortal = TenantUser::PORTAL_PARENT;
+        } elseif ($portalAvailability[TenantUser::PORTAL_STUDENT]) {
+            $activePortal = TenantUser::PORTAL_STUDENT;
+        } else {
+            $activePortal = null;
+        }
 
         return view('tenant.auth.login', compact('school', 'portalAvailability', 'activePortal'));
     }
 
     /**
-     * Authenticate a tenant user scoped to the selected portal (when provided).
+     * Show the dedicated school admin & staff login form.
+     */
+    public function showStaffLoginForm(): View|RedirectResponse
+    {
+        if (Auth::guard('tenant')->check()) {
+            return redirect()->route(Auth::guard('tenant')->user()->getDashboardRoute());
+        }
+
+        $school = tenant();
+
+        return view('tenant.auth.staff-login', compact('school'));
+    }
+
+    /**
+     * Authenticate a parent or student user scoped to the family login page.
      */
     public function login(Request $request): RedirectResponse
     {
         $request->validate([
-            'portal' => ['nullable', 'in:staff,parent,student'],
+            'portal' => ['nullable', 'in:parent,student'],
             'email' => ['required_without:login', 'nullable', 'string'],
             'login' => ['required_without:email', 'nullable', 'string'],
             'password' => ['required', 'string'],
         ]);
 
+        return $this->authenticateForPortals(
+            $request,
+            [TenantUser::PORTAL_PARENT, TenantUser::PORTAL_STUDENT]
+        );
+    }
+
+    /**
+     * Authenticate a school admin or staff user scoped to the staff login page.
+     */
+    public function staffLogin(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'email' => ['required_without:login', 'nullable', 'string'],
+            'login' => ['required_without:email', 'nullable', 'string'],
+            'password' => ['required', 'string'],
+        ]);
+
+        return $this->authenticateForPortals(
+            $request,
+            [TenantUser::PORTAL_STAFF],
+            TenantUser::PORTAL_STAFF
+        );
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        $isStaffPortal = Auth::guard('tenant')->user()?->portalKey() === TenantUser::PORTAL_STAFF;
+
+        Auth::guard('tenant')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route($isStaffPortal ? 'tenant.staff.login' : 'tenant.login');
+    }
+
+    /**
+     * Authenticate a tenant user against the allowed portals for the current login endpoint.
+     *
+     * @param  list<string>  $allowedPortals
+     */
+    private function authenticateForPortals(Request $request, array $allowedPortals, ?string $forcedPortal = null): RedirectResponse
+    {
         $inputField = $request->filled('login') ? 'login' : 'email';
         $loginValue = trim((string) $request->input('login', $request->input('email', '')));
         $password = (string) $request->input('password');
-        $selectedPortal = $request->filled('portal') ? (string) $request->input('portal') : null;
+        $selectedPortal = $forcedPortal ?? ($request->filled('portal') ? (string) $request->input('portal') : null);
         $school = tenant();
         $throttleScope = 'tenant:'.($school?->id ?? 'default');
 
@@ -70,18 +133,26 @@ class AuthController extends Controller
             return $this->loginError($request, $inputField, $this->disabledPortalMessage($selectedPortal));
         }
 
-        $matchedUser = $this->resolveAuthenticatedUser($loginValue, $password, $selectedPortal);
+        $enabledPortals = array_values(array_filter(
+            $allowedPortals,
+            fn (string $portal): bool => $this->isPortalEnabledFor($school, $portal)
+        ));
 
-        if (! $matchedUser) {
-            LoginRateLimiter::hit($request, $throttleScope, $loginValue);
-
-            return $this->loginError($request, $inputField, 'These credentials do not match our records.');
+        if ($enabledPortals === []) {
+            return $this->loginError(
+                $request,
+                $inputField,
+                'Parent and Student portals are not enabled for this school. Please contact your school administrator.'
+            );
         }
 
-        if (! $matchedUser->is_active) {
+        $portalsToSearch = $selectedPortal !== null ? [$selectedPortal] : $enabledPortals;
+        $matchedUser = $this->resolveAuthenticatedUser($loginValue, $password, $portalsToSearch);
+
+        if (! $matchedUser || ! $matchedUser->is_active) {
             LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
-            return $this->loginError($request, $inputField, 'Your account has been deactivated. Contact your school administrator.');
+            return $this->loginError($request, $inputField, self::GENERIC_LOGIN_ERROR);
         }
 
         $targetPortal = $matchedUser->portalKey();
@@ -106,16 +177,7 @@ class AuthController extends Controller
 
         LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
-        return $this->loginError($request, $inputField, 'These credentials do not match our records.');
-    }
-
-    public function logout(Request $request): RedirectResponse
-    {
-        Auth::guard('tenant')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('tenant.login');
+        return $this->loginError($request, $inputField, self::GENERIC_LOGIN_ERROR);
     }
 
     private function loginError(Request $request, string $inputField, string $message): RedirectResponse
@@ -148,14 +210,12 @@ class AuthController extends Controller
     }
 
     /**
-     * Resolve a candidate user whose password matches within the selected portal (or across all portals when omitted).
+     * Resolve a candidate user whose password matches within the given portals.
+     *
+     * @param  list<string>  $portals
      */
-    private function resolveAuthenticatedUser(string $loginValue, string $password, ?string $selectedPortal): ?TenantUser
+    private function resolveAuthenticatedUser(string $loginValue, string $password, array $portals): ?TenantUser
     {
-        $portals = $selectedPortal !== null
-            ? [$selectedPortal]
-            : [TenantUser::PORTAL_PARENT, TenantUser::PORTAL_STAFF, TenantUser::PORTAL_STUDENT];
-
         $candidates = collect();
         foreach ($portals as $portal) {
             $candidates = $candidates->merge($this->findCandidatesForPortal($portal, $loginValue));

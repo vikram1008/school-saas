@@ -2010,7 +2010,7 @@
                                     <i class="ti tabler-info-circle fs-5 mt-1 flex-shrink-0"></i>
                                     <div class="small">
                                         <strong>Staff Portal Login URL:</strong>
-                                        <code class="ms-1 text-break">{{ route('tenant.login', ['portal' => \App\Models\TenantUser::PORTAL_STAFF]) }}</code>
+                                        <code class="ms-1 text-break">{{ route('tenant.staff.login') }}</code>
                                     </div>
                                 </div>
 

@@ -218,7 +218,7 @@ class StaffController extends Controller
 
             return redirect()
                 ->route('tenant.staff.show', $staff)
-                ->with('success', "Staff \"{$staff->full_name}\" added! Login URL: ".route('tenant.login', ['portal' => TenantUser::PORTAL_STAFF])." | Username: {$user->email}{$mobileNote} | Default Password: {$request->employee_code}");
+                ->with('success', "Staff \"{$staff->full_name}\" added! Login URL: ".route('tenant.staff.login')." | Username: {$user->email}{$mobileNote} | Default Password: {$request->employee_code}");
 
         } catch (\Exception $e) {
             DB::rollBack();
