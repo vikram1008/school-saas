@@ -73,32 +73,6 @@ class AuthController extends Controller
         $matchedUser = $this->resolveAuthenticatedUser($loginValue, $password, $selectedPortal);
 
         if (! $matchedUser) {
-            if ($selectedPortal !== null) {
-                $otherPortalMatch = $this->findPasswordMatchInOtherPortals($loginValue, $password, $selectedPortal);
-
-                if ($otherPortalMatch) {
-                    if (! $otherPortalMatch->is_active) {
-                        LoginRateLimiter::hit($request, $throttleScope, $loginValue);
-
-                        return $this->loginError($request, $inputField, 'Your account has been deactivated. Contact your school administrator.');
-                    }
-
-                    $otherPortal = $otherPortalMatch->portalKey();
-                    if (! $this->isPortalEnabledFor($school, $otherPortal)) {
-                        return $this->loginError($request, $inputField, $this->disabledPortalMessage($otherPortal));
-                    }
-
-                    $label = $this->portalDisplayName($otherPortal);
-                    LoginRateLimiter::hit($request, $throttleScope, $loginValue);
-
-                    return $this->loginError(
-                        $request,
-                        $inputField,
-                        "This login belongs to the {$label} portal. Please switch to the {$label} tab to sign in."
-                    );
-                }
-            }
-
             LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
             return $this->loginError($request, $inputField, 'These credentials do not match our records.');
@@ -173,15 +147,6 @@ class AuthController extends Controller
         };
     }
 
-    private function portalDisplayName(string $portal): string
-    {
-        return match ($portal) {
-            TenantUser::PORTAL_PARENT => 'Parent',
-            TenantUser::PORTAL_STUDENT => 'Student',
-            default => 'School / Staff',
-        };
-    }
-
     /**
      * Resolve a candidate user whose password matches within the selected portal (or across all portals when omitted).
      */
@@ -201,25 +166,6 @@ class AuthController extends Controller
         return $candidates->first(
             static fn (TenantUser $candidate): bool => Hash::check($password, $candidate->password)
         );
-    }
-
-    private function findPasswordMatchInOtherPortals(string $loginValue, string $password, string $selectedPortal): ?TenantUser
-    {
-        $otherPortals = array_values(array_diff(
-            [TenantUser::PORTAL_STAFF, TenantUser::PORTAL_PARENT, TenantUser::PORTAL_STUDENT],
-            [$selectedPortal]
-        ));
-
-        foreach ($otherPortals as $portal) {
-            $match = $this->findCandidatesForPortal($portal, $loginValue)
-                ->first(static fn (TenantUser $candidate): bool => Hash::check($password, $candidate->password));
-
-            if ($match) {
-                return $match;
-            }
-        }
-
-        return null;
     }
 
     /**

@@ -140,7 +140,7 @@ test('same mobile number works independently for staff and parent via portal swi
 
     $this->post("/school/{$tenant->id}/logout");
 
-    // 3. Wrong tab with valid parent password shows helpful portal hint without logging in
+    // 3. Wrong tab with valid parent password returns generic error without leaking portal/role
     $this->from("/school/{$tenant->id}/login")
         ->post("/school/{$tenant->id}/login", [
             'portal' => 'staff',
@@ -150,10 +150,23 @@ test('same mobile number works independently for staff and parent via portal swi
         ->assertRedirect("/school/{$tenant->id}/login")
         ->assertSessionHasErrors('login');
 
-    expect(session('errors')->first('login'))->toContain('Parent')
+    expect(session('errors')->first('login'))->toBe('These credentials do not match our records.')
         ->and(Auth::guard('tenant')->check())->toBeFalse();
 
-    // 4. Wrong password gives generic error without leaking role
+    // 4. Staff credentials on parent tab also return generic error without leaking portal/role
+    $this->from("/school/{$tenant->id}/login")
+        ->post("/school/{$tenant->id}/login", [
+            'portal' => 'parent',
+            'login' => '9876543210',
+            'password' => 'EMP001',
+        ])
+        ->assertRedirect("/school/{$tenant->id}/login")
+        ->assertSessionHasErrors('login');
+
+    expect(session('errors')->first('login'))->toBe('These credentials do not match our records.')
+        ->and(Auth::guard('tenant')->check())->toBeFalse();
+
+    // 5. Wrong password gives generic error without leaking role
     $this->from("/school/{$tenant->id}/login")
         ->post("/school/{$tenant->id}/login", [
             'portal' => 'staff',
