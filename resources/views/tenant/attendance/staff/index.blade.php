@@ -1427,10 +1427,6 @@
                             confirmButtonText: 'Yes, Submit Attendance',
                             cancelButtonText: 'Cancel',
                             customClass: {
-                                popup: 'att-swal-popup',
-                                title: 'att-swal-title',
-                                htmlContainer: 'att-swal-text',
-                                actions: 'att-swal-actions',
                                 confirmButton: 'btn btn-warning me-2',
                                 cancelButton: 'btn btn-outline-secondary'
                             },

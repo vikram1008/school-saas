@@ -999,3 +999,34 @@
   height: 3px;
   background: rgba(var(--bs-success-rgb, 40, 199, 111), 0.65);
 }
+
+/* ==============================================================================
+ * SweetAlert2 Modal Spacing Polish (Global)
+ * Overrides Vuexy 1.875rem title margins & 50% max-inline-size
+ * ============================================================================== */
+.swal2-container .swal2-modal.swal2-popup:not(.swal2-toast) {
+  padding: 1.5rem 1.5rem 1.35rem !important;
+}
+
+.swal2-container .swal2-modal.swal2-popup:not(.swal2-toast) .swal2-icon {
+  margin: 0.25rem auto !important;
+}
+
+.swal2-container .swal2-modal.swal2-popup:not(.swal2-toast) .swal2-title {
+  margin: 0.75rem auto 0.4rem !important;
+  padding: 0 !important;
+  max-inline-size: 100% !important;
+  font-size: 1.25rem !important;
+  line-height: 1.35 !important;
+}
+
+.swal2-container .swal2-modal.swal2-popup:not(.swal2-toast) .swal2-html-container {
+  margin: 0.35rem 0 0 !important;
+  padding: 0 0.5rem !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.5 !important;
+}
+
+.swal2-container .swal2-modal.swal2-popup:not(.swal2-toast) .swal2-actions {
+  margin-top: 1.25rem !important;
+}

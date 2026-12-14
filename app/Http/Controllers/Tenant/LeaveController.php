@@ -183,35 +183,91 @@ class LeaveController extends Controller
     /**
      * Show the apply-leave form.
      */
-    public function create(): View
+    public function create(?Request $request = null): View
     {
+        $request ??= request();
         $user = $this->tenantUser();
 
         $leaveTypes = LeaveType::active()->get();
         $students = collect();
         $staffList = collect();
         $studentProfile = null;
+        $staffProfile = null;
         $activeYear = null;
+        $usedDaysByType = [];
+        $usedDaysByStudent = [];
+        $preselectedApplicantType = null;
+        $preselectedApplicantId = null;
 
         if ($user->isSchoolAdmin()) {
             // Admin can apply for any student or staff
-            $students = StudentProfile::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name', 'class_id', 'section_id']);
-            $staffList = StaffProfile::where('status', 'active')->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
+            $students = StudentProfile::where('status', 'active')
+                ->with(['class:id,name', 'section:id,name'])
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name', 'admission_number', 'class_id', 'section_id', 'photo']);
+            $staffList = StaffProfile::where('status', 'active')
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name', 'employee_code', 'designation', 'staff_type', 'photo']);
+
+            $requestedType = $request->query('applicant_type');
+            if (in_array($requestedType, ['student', 'staff'], true)) {
+                $preselectedApplicantType = $requestedType;
+                $requestedId = (int) $request->query('applicant_id');
+                if ($requestedId > 0) {
+                    $exists = $requestedType === 'student'
+                        ? $students->contains('id', $requestedId)
+                        : $staffList->contains('id', $requestedId);
+                    if ($exists) {
+                        $preselectedApplicantId = $requestedId;
+                    }
+                }
+            }
         } elseif ($user->isParent()) {
-            $parentProfile = ParentProfile::where('user_id', $user->id)->with('students.class')->first();
+            $parentProfile = ParentProfile::where('user_id', $user->id)
+                ->with(['students.class', 'students.section'])
+                ->first();
             $students = $parentProfile?->students ?? collect();
             $leaveTypes = LeaveType::active()->forStudents()->get();
+
+            foreach ($students as $child) {
+                $usedDaysByStudent[$child->id] = $this->yearlyUsedDaysByType('student', $child->id);
+            }
+
+            $requestedStudentId = (int) $request->query('student_id');
+            if ($requestedStudentId > 0 && $students->contains('id', $requestedStudentId)) {
+                $preselectedApplicantId = $requestedStudentId;
+            } elseif ($students->count() === 1) {
+                $preselectedApplicantId = $students->first()->id;
+            }
         } elseif ($user->isStudent()) {
             $leaveTypes = LeaveType::active()->forStudents()->get();
             $studentProfile = StudentProfile::where('user_id', $user->id)
                 ->with(['class', 'section', 'academicYear'])
                 ->first();
             $activeYear = AcademicYear::active();
+            if ($studentProfile) {
+                $usedDaysByType = $this->yearlyUsedDaysByType('student', $studentProfile->id);
+            }
         } elseif ($user->isStaff()) {
             $leaveTypes = LeaveType::active()->forStaff()->get();
+            $staffProfile = StaffProfile::where('user_id', $user->id)->first();
+            if ($staffProfile) {
+                $usedDaysByType = $this->yearlyUsedDaysByType('staff', $staffProfile->id);
+            }
         }
 
-        return view('tenant.leave.create', compact('leaveTypes', 'students', 'staffList', 'studentProfile', 'activeYear'));
+        return view('tenant.leave.create', compact(
+            'leaveTypes',
+            'students',
+            'staffList',
+            'studentProfile',
+            'staffProfile',
+            'activeYear',
+            'usedDaysByType',
+            'usedDaysByStudent',
+            'preselectedApplicantType',
+            'preselectedApplicantId'
+        ));
     }
 
     /**
@@ -320,7 +376,26 @@ class LeaveController extends Controller
             : null;
         $activeYear = $user->isStudent() ? AcademicYear::active() : null;
 
-        return view('tenant.leave.show', compact('leave', 'studentProfile', 'activeYear'));
+        $canApprove = $leave->isPending() && ($user->isSchoolAdmin() || $this->canManageStudentLeave($user, $leave));
+        $canCancel = $leave->canBeCancelledBy($user);
+        $canViewApplicantProfile = $leave->applicant_type === 'student'
+            ? ($user->isSchoolAdmin() || ($user->isStaff() && $user->hasAnyPermission('can_view_students', 'can_manage_students')))
+            : ($user->isSchoolAdmin() || ($user->isStaff() && $user->hasPermission('can_view_staff')));
+
+        $usedDaysByType = $this->yearlyUsedDaysByType($leave->applicant_type, (int) $leave->applicant_id);
+        $typeUsedDays = $usedDaysByType[$leave->leave_type_id] ?? 0;
+        $totalApprovedDaysThisYear = array_sum($usedDaysByType);
+
+        return view('tenant.leave.show', compact(
+            'leave',
+            'studentProfile',
+            'activeYear',
+            'canApprove',
+            'canCancel',
+            'canViewApplicantProfile',
+            'typeUsedDays',
+            'totalApprovedDaysThisYear'
+        ));
     }
 
     /**
@@ -457,6 +532,25 @@ class LeaveController extends Controller
             $user,
             classTeacherOnly: true
         )->exists();
+    }
+
+    /**
+     * Compute approved leave days used in the current year grouped by leave_type_id.
+     *
+     * @return array<int, int>
+     */
+    private function yearlyUsedDaysByType(string $applicantType, int $applicantId): array
+    {
+        return LeaveApplication::query()
+            ->where('applicant_type', $applicantType)
+            ->where('applicant_id', $applicantId)
+            ->where('status', 'approved')
+            ->whereYear('from_date', now()->year)
+            ->selectRaw('leave_type_id, SUM(total_days) as used_days')
+            ->groupBy('leave_type_id')
+            ->pluck('used_days', 'leave_type_id')
+            ->map(fn ($days) => (int) $days)
+            ->all();
     }
 
     /**

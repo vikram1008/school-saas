@@ -601,29 +601,6 @@
         color: #fff;
     }
 
-    /* Compact, balanced SweetAlert2 modal overrides */
-    .att-swal-popup {
-        padding: 1.5rem 1.5rem 1.35rem !important;
-    }
-
-    .att-swal-popup .att-swal-title {
-        margin: 0.75rem auto 0.4rem !important;
-        padding: 0 !important;
-        max-inline-size: 100% !important;
-        font-size: 1.2rem !important;
-        line-height: 1.35 !important;
-    }
-
-    .att-swal-popup .att-swal-text {
-        margin: 0.25rem 0 0 !important;
-        padding: 0 !important;
-        font-size: 0.92rem !important;
-    }
-
-    .att-swal-popup .att-swal-actions {
-        margin-top: 1.15rem !important;
-    }
-
     @media (max-width: 1199.98px) {
         .att-status-pill .att-pill-label,
         .sa-status-pill .sa-pill-label {
