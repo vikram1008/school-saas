@@ -108,24 +108,13 @@
                     <div class="row g-4">
                         {{-- Photo --}}
                         <div class="col-12 text-center">
-                            @if($staff->photo)
-                                <img id="photoPreview"
-                                     src="{{ Storage::url($staff->photo) }}"
-                                     class="rounded-circle mb-2" width="90" height="90"
-                                     style="object-fit:cover; border:3px solid #eee;">
-                            @else
-                                <img id="photoPreview"
-                                     src="{{ asset('assets/img/avatars/1.png') }}"
-                                     class="rounded-circle mb-2" width="90" height="90"
-                                     style="object-fit:cover; border:3px solid #eee;">
-                            @endif
-                            <div>
-                                <input type="file" name="photo"
-                                       class="form-control form-control-sm d-inline-block"
-                                       style="width:auto" accept="image/*"
-                                       onchange="previewPhoto(this)">
-                                <div class="form-text">Leave empty to keep current photo.</div>
-                            </div>
+                            <x-photo-crop-upload
+                                name="photo"
+                                :current-url="$staff->photo ? Storage::url($staff->photo) : null"
+                                helper-text="Leave empty to keep current photo. Max 2MB."
+                                upload-label="Upload Photo"
+                                change-label="Change Photo"
+                            />
                         </div>
 
                         <div class="col-sm-6">
@@ -785,14 +774,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // ── Utilities ─────────────────────────────────────────────────────
-    window.previewPhoto = function(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = e => document.getElementById('photoPreview').src = e.target.result;
-            reader.readAsDataURL(input.files[0]);
-        }
-    };
-
     window.toggleCurrAddress = function(cb) {
         document.getElementById('currAddressFields').style.display = cb.checked ? 'none' : 'block';
     };
@@ -937,6 +918,7 @@ document.addEventListener('DOMContentLoaded', function () {
     @if($errors->any())
         const stepOrder    = ['step-personal','step-professional','step-address','step-subjects','step-documents'];
         const serverErrMap = {
+            photo:      'step-personal',
             first_name: 'step-personal',
             last_name:  'step-personal',
             gender:     'step-personal',

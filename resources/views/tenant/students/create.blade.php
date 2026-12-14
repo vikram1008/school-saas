@@ -174,17 +174,12 @@
 
                         {{-- Photo --}}
                         <div class="col-12 text-center">
-                            <img id="photoPreview"
-                                 src="{{ asset('assets/img/avatars/1.png') }}"
-                                 class="rounded-circle mb-2" width="90" height="90"
-                                 style="object-fit:cover; border:3px solid #eee;">
-                            <div>
-                                <input type="file" name="photo"
-                                       class="form-control form-control-sm d-inline-block"
-                                       style="width:auto" accept="image/*"
-                                       onchange="previewPhoto(this)">
-                                <div class="form-text">Photo / फोटो — Max 2MB (optional)</div>
-                            </div>
+                            <x-photo-crop-upload
+                                name="photo"
+                                helper-text="Photo / फोटो — Max 2MB (optional)"
+                                upload-label="Upload Photo"
+                                change-label="Change Photo"
+                            />
                         </div>
 
                         <div class="col-sm-6">
@@ -913,14 +908,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── Utilities ──────────────────────────────────────────────────────
 
-    window.previewPhoto = function(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = e => document.getElementById('photoPreview').src = e.target.result;
-            reader.readAsDataURL(input.files[0]);
-        }
-    };
-
     const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
 
     window.loadSections = async function(classId) {
@@ -979,6 +966,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const stepOrder = ['step-office','step-personal','step-family','step-address','step-academic','step-bank','step-documents'];
             const errMap    = {
                 admission_number: 'step-office',
+                photo:      'step-personal',
                 first_name: 'step-personal',
                 last_name:  'step-personal',
                 gender:     'step-personal',

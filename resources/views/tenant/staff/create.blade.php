@@ -165,20 +165,12 @@
 
                         {{-- Photo --}}
                         <div class="col-12 text-center">
-                            <img id="photoPreview"
-                                 src="{{ asset('assets/img/avatars/1.png') }}"
-                                 class="rounded-circle mb-2"
-                                 width="90" height="90"
-                                 style="object-fit:cover; border:3px solid #eee;">
-                            <div>
-                                <input type="file"
-                                       name="photo"
-                                       class="form-control form-control-sm d-inline-block"
-                                       style="width:auto"
-                                       accept="image/*"
-                                       onchange="previewPhoto(this)">
-                                <div class="form-text">Photo — Max 2MB (optional)</div>
-                            </div>
+                            <x-photo-crop-upload
+                                name="photo"
+                                helper-text="Photo — Max 2MB (optional)"
+                                upload-label="Upload Photo"
+                                change-label="Change Photo"
+                            />
                         </div>
 
                         <div class="col-sm-6">
@@ -845,14 +837,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ── Utility functions ─────────────────────────────────────────────
 
-    window.previewPhoto = function(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = e => document.getElementById('photoPreview').src = e.target.result;
-            reader.readAsDataURL(input.files[0]);
-        }
-    };
-
     window.toggleCurrAddress = function(cb) {
         document.getElementById('currAddressFields').style.display = cb.checked ? 'none' : 'block';
     };
@@ -995,7 +979,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const stepOrder    = ['step-basic','step-personal','step-professional','step-address','step-subjects','step-documents'];
         const serverErrMap = {
             employee_code: 'step-basic', staff_type: 'step-basic',
-            first_name: 'step-personal', last_name: 'step-personal', gender: 'step-personal',
+            photo: 'step-personal', first_name: 'step-personal', last_name: 'step-personal', gender: 'step-personal',
         };
         const errorKeys = @json(array_keys($errors->toArray()));
         for (const key of errorKeys) {
