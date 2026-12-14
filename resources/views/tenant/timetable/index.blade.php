@@ -138,7 +138,12 @@
                                 <tbody>
                                     @foreach($conflictSummary as $item)
                                         <tr>
-                                            <td class="small fw-semibold">{{ $item['day'] }} · P{{ $item['period'] }}</td>
+                                            <td class="small fw-semibold">
+                                                {{ $item['day'] }} · {{ $item['period_label'] ?? ('P'.$item['period']) }}
+                                                @if(!empty($item['period_name']) && !in_array($item['period_name'], [$item['period_label'] ?? '', 'Period '.ltrim((string) ($item['period_label'] ?? ''), 'P')], true))
+                                                    <span class="text-muted fw-normal">({{ $item['period_name'] }})</span>
+                                                @endif
+                                            </td>
                                             <td class="small">{{ $item['subject'] }}</td>
                                             <td class="small">{{ $item['teacher_name'] }}</td>
                                             <td class="small text-danger">{{ $item['clashes'] }}</td>
@@ -207,6 +212,7 @@
                                         <td class="timetable-cell p-1 align-middle"
                                             style="min-width:120px; cursor:pointer;"
                                             data-period="{{ $slot->period_number }}"
+                                            data-period-label="{{ $slot->period_name ?: ('Period '.$slot->period_number) }}"
                                             data-day="{{ $dayNum }}"
                                             data-entry-id="{{ $entry?->id }}"
                                             data-subject="{{ $entry?->subject_name }}"
@@ -372,9 +378,10 @@ function openEntryModal(cell) {
     currentPeriod  = cell.dataset.period;
     currentDay     = cell.dataset.day;
 
-    const dayName    = @json(\App\Models\TimetableSlot::dayLabels());
+    const dayName     = @json(\App\Models\TimetableSlot::dayLabels());
+    const periodLabel = cell.dataset.periodLabel || `Period ${currentPeriod}`;
     document.getElementById('entryModalTitle').textContent =
-        `${dayName[currentDay]} — Period ${currentPeriod}`;
+        `${dayName[currentDay]} — ${periodLabel}`;
 
     document.getElementById('modal_subject').value    = cell.dataset.subject || '';
     document.getElementById('modal_subject_hi').value = cell.dataset.subjectHi || '';

@@ -11,6 +11,7 @@ use App\Models\StaffProfile;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
 use App\Services\StaffAccessScope;
+use App\Services\TimetableService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -695,10 +696,19 @@ class TimetableController extends Controller
                         'section_id' => $other->section_id ? (int) $other->section_id : null,
                     ])->all();
 
+                    $periodMeta = app(TimetableService::class)->resolvePeriodLabel(
+                        $slots,
+                        (int) $classEntry->period_number,
+                        (int) $classEntry->day_of_week
+                    );
+
                     $entryConflicts[$classEntry->id] = $clashItems;
                     $conflictSummary[] = [
                         'day' => $dayLabels[$classEntry->day_of_week] ?? "Day {$classEntry->day_of_week}",
                         'period' => (int) $classEntry->period_number,
+                        'period_label' => $periodMeta['short_label'],
+                        'period_name' => $periodMeta['full_label'],
+                        'is_break' => $periodMeta['is_break'],
                         'subject' => $classEntry->subject_name,
                         'teacher_id' => (int) $classEntry->teacher_id,
                         'teacher_name' => $classEntry->teacher?->full_name ?? 'Teacher',
@@ -755,11 +765,33 @@ class TimetableController extends Controller
                 $className = $conflict->class?->name
                     .($conflict->section ? ' '.$conflict->section->name : '');
 
+                $targetSlots = TimetableSlot::where('academic_year_id', $request->academic_year_id)
+                    ->where('class_id', $request->class_id)
+                    ->when($requestSectionId, fn ($q) => $q->where('section_id', $requestSectionId), fn ($q) => $q->whereNull('section_id'))
+                    ->where('is_active', true)
+                    ->orderBy('period_number')
+                    ->get();
+
+                if ($requestSectionId && $targetSlots->isEmpty()) {
+                    $targetSlots = TimetableSlot::where('academic_year_id', $request->academic_year_id)
+                        ->where('class_id', $request->class_id)
+                        ->whereNull('section_id')
+                        ->where('is_active', true)
+                        ->orderBy('period_number')
+                        ->get();
+                }
+
+                $periodMeta = app(TimetableService::class)->resolvePeriodLabel(
+                    $targetSlots,
+                    (int) $request->period_number,
+                    (int) $request->day_of_week
+                );
+
                 return response()->json([
                     'conflict' => true,
                     'message' => "Teacher already assigned to {$className} on "
                         .TimetableSlot::dayLabels()[$request->day_of_week]
-                        .", Period {$request->period_number}.",
+                        .", {$periodMeta['full_label']}.",
                 ], 422);
             }
         }
@@ -832,47 +864,30 @@ class TimetableController extends Controller
         } elseif (! $teacherId && $user->isStaff()) {
             $teacherId = $teachers->firstWhere('user_id', $user->id)?->id;
         }
-        $grid = [];
-        $periods = [];
         $days = TimetableSlot::dayLabels();
-        $conflictSlotsCount = 0;
+        $schedule = $teacherId
+            ? app(TimetableService::class)->buildTeacherWeeklySchedule($teacherId, $activeYear)
+            : [
+                'grid' => [],
+                'periods' => [],
+                'all_periods' => range(1, 8),
+                'schedule_rows' => [],
+                'busy_slots' => [],
+                'free_count' => 0,
+                'conflict_slots_count' => 0,
+            ];
 
-        if ($teacherId && $activeYear) {
-            $entries = TimetableEntry::with(['class', 'section'])
-                ->where('academic_year_id', $activeYear->id)
-                ->where('teacher_id', $teacherId)
-                ->orderBy('period_number')
-                ->orderBy('day_of_week')
-                ->orderBy('class_id')
-                ->orderBy('section_id')
-                ->orderBy('id')
-                ->get();
-
-            foreach ($entries as $entry) {
-                $grid[$entry->period_number][$entry->day_of_week][] = $entry;
-                $periods[$entry->period_number] = $entry->period_number;
-            }
-            ksort($periods);
-            ksort($grid);
-        }
-
-        // Free slots — find which periods the teacher is NOT assigned
-        $allPeriods = range(1, 8);
-        $busySlots = [];
-        foreach ($grid as $period => $dayEntries) {
-            foreach ($dayEntries as $day => $cellEntries) {
-                if ($cellEntries !== []) {
-                    $busySlots[] = "{$day}-{$period}";
-                    if (count($cellEntries) > 1) {
-                        $conflictSlotsCount++;
-                    }
-                }
-            }
-        }
+        $grid = $schedule['grid'];
+        $periods = $schedule['periods'];
+        $allPeriods = $schedule['all_periods'];
+        $scheduleRows = $schedule['schedule_rows'];
+        $busySlots = $schedule['busy_slots'];
+        $freeCount = $schedule['free_count'];
+        $conflictSlotsCount = $schedule['conflict_slots_count'];
 
         return view('tenant.timetable.teacher', compact(
             'teachers', 'teacherId', 'grid',
-            'periods', 'days', 'activeYear', 'busySlots', 'allPeriods', 'conflictSlotsCount'
+            'periods', 'days', 'activeYear', 'busySlots', 'allPeriods', 'scheduleRows', 'freeCount', 'conflictSlotsCount'
         ));
     }
 

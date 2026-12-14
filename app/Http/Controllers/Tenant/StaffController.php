@@ -20,6 +20,7 @@ use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
 use App\Services\ParentService;
 use App\Services\SubjectAllocationService;
+use App\Services\TimetableService;
 use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -58,9 +59,16 @@ class StaffController extends Controller
             });
         }
 
-        $staff = $query->paginate(20)->withQueryString();
+        $staff = $query->get();
 
-        return view('tenant.staff.index', compact('staff'));
+        $staffCounts = [
+            'total' => StaffProfile::count(),
+            'teaching' => StaffProfile::where('staff_type', 'teaching')->count(),
+            'non_teaching' => StaffProfile::where('staff_type', 'non_teaching')->count(),
+            'administrative' => StaffProfile::where('staff_type', 'administrative')->count(),
+        ];
+
+        return view('tenant.staff.index', compact('staff', 'staffCounts'));
     }
 
     public function create()
@@ -467,6 +475,16 @@ class StaffController extends Controller
      *     mergedSubjects: Collection<int, array{class_name: string, section_name: string, subject_name: string, subject_name_hi: ?string, periods_per_week: ?int, source: string}>,
      *     timetableGrid: array<int, array<int, list<TimetableEntry>>>,
      *     timetablePeriods: array<int, int>,
+     *     timetableScheduleRows: list<array{
+     *         period_number: int,
+     *         teaching_number: ?int,
+     *         code: string,
+     *         label: string,
+     *         time_range: ?string,
+     *         is_break: bool,
+     *         break_days: array<int, bool>,
+     *         break_day_labels: array<int, string>
+     *     }>,
      *     timetableEntriesCount: int
      * }
      */
@@ -476,6 +494,7 @@ class StaffController extends Controller
         $classTeacherSections = collect();
         $timetableGrid = [];
         $timetablePeriods = [];
+        $timetableScheduleRows = [];
         $timetableEntriesCount = 0;
 
         if ($activeYear) {
@@ -499,23 +518,11 @@ class StaffController extends Controller
             }
 
             if ($hasTimetableModule && $staff->staff_type === 'teaching') {
-                $entries = TimetableEntry::with(['class', 'section'])
-                    ->where('academic_year_id', $activeYear->id)
-                    ->where('teacher_id', $staff->id)
-                    ->orderBy('period_number')
-                    ->orderBy('day_of_week')
-                    ->orderBy('class_id')
-                    ->orderBy('section_id')
-                    ->orderBy('id')
-                    ->get();
-
-                $timetableEntriesCount = $entries->count();
-                foreach ($entries as $entry) {
-                    $timetableGrid[$entry->period_number][$entry->day_of_week][] = $entry;
-                    $timetablePeriods[$entry->period_number] = $entry->period_number;
-                }
-                ksort($timetablePeriods);
-                ksort($timetableGrid);
+                $schedule = app(TimetableService::class)->buildTeacherWeeklySchedule($staff->id, $activeYear);
+                $timetableEntriesCount = $schedule['entries_count'];
+                $timetableGrid = $schedule['grid'];
+                $timetablePeriods = $schedule['periods'];
+                $timetableScheduleRows = $schedule['schedule_rows'];
             }
         }
 
@@ -529,6 +536,7 @@ class StaffController extends Controller
             'mergedSubjects',
             'timetableGrid',
             'timetablePeriods',
+            'timetableScheduleRows',
             'timetableEntriesCount'
         );
     }

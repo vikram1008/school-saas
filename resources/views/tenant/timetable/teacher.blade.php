@@ -3,6 +3,9 @@
 @section('title', 'Teacher Timetable')
 
 @section('content')
+@php
+    $canManageTimetable = (bool) auth('tenant')->user()?->hasPermission('can_manage_timetable');
+@endphp
 <div class="container-xxl flex-grow-1 container-p-y">
 
     {{-- Hero Banner --}}
@@ -17,9 +20,9 @@
                         Faculty Schedule
                     </span>
                     <h4 class="mb-1" style="color:#fff; font-weight:700;">Teacher Timetable / शिक्षक समय-सारणी</h4>
-                    <p class="mb-0" style="color:rgba(255,255,255,.85);">View workload distribution, teaching periods, and free slots for any teacher.</p>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">View workload distribution, teaching periods, break intervals, and free slots for any teacher.</p>
                 </div>
-                @if(auth('tenant')->user()?->hasPermission('can_manage_timetable'))
+                @if($canManageTimetable)
                 <a href="{{ route('tenant.timetable.index') }}"
                    class="btn fw-semibold px-3"
                    style="background: #fff; color: #4f46e5; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
@@ -58,10 +61,7 @@
 
         @php
             $teacher = $teachers->firstWhere('id', $teacherId);
-            $days    = \App\Models\TimetableSlot::dayLabels();
-            $totalPeriods = count($allPeriods) * count($days);
-            $busyCount    = count($busySlots);
-            $freeCount    = $totalPeriods - $busyCount;
+            $busyCount = count($busySlots);
         @endphp
 
         {{-- Teacher Summary --}}
@@ -76,7 +76,7 @@
 
         <div class="card mb-4">
             <div class="card-body">
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
                     <div class="avatar">
                         <span class="avatar-initial rounded-circle bg-label-primary">
                             {{ strtoupper(substr($teacher?->first_name ?? 'T', 0, 1)) }}
@@ -105,32 +105,46 @@
 
         {{-- Teacher Timetable Grid --}}
         <div class="card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0">Weekly Schedule</h5>
+                @if($canManageTimetable)
+                    <span class="text-muted small">Click &times; on a subject entry to remove it</span>
+                @endif
             </div>
             <div class="table-responsive">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="text-center" style="width:80px">Period</th>
+                            <th class="text-center" style="width:120px">Period</th>
                             @foreach($days as $dayNum => $dayName)
                                 <th class="text-center">{{ $dayName }}</th>
                             @endforeach
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($allPeriods as $period)
-                            <tr>
-                                <td class="text-center align-middle fw-bold">
-                                    P{{ $period }}
+                        @foreach($scheduleRows as $row)
+                            <tr class="{{ $row['is_break'] ? 'table-secondary' : '' }}">
+                                <td class="text-center align-middle">
+                                    @if($row['is_break'])
+                                        <span class="badge bg-label-secondary">{{ $row['label'] }}</span>
+                                    @else
+                                        <div class="fw-bold">{{ $row['code'] }}</div>
+                                        @if($row['label'] && !in_array($row['label'], [$row['code'], 'Period '.$row['teaching_number']], true))
+                                            <div class="text-muted" style="font-size:10px">{{ $row['label'] }}</div>
+                                        @endif
+                                    @endif
+                                    @if($row['time_range'])
+                                        <div class="text-muted" style="font-size:10px">{{ $row['time_range'] }}</div>
+                                    @endif
                                 </td>
                                 @foreach($days as $dayNum => $dayName)
                                     @php
-                                        $cellEntries = $grid[$period][$dayNum] ?? [];
+                                        $cellEntries = $grid[$row['period_number']][$dayNum] ?? [];
                                         $hasConflict = count($cellEntries) > 1;
+                                        $isBreakCell = $row['is_break'] || ($row['break_days'][$dayNum] ?? false);
                                     @endphp
                                     <td class="text-center align-middle p-1"
-                                        style="min-width:110px;">
+                                        style="min-width:120px;">
                                         @if($cellEntries !== [])
                                             <div class="d-flex flex-column gap-1">
                                                 @if($hasConflict)
@@ -139,8 +153,18 @@
                                                     </span>
                                                 @endif
                                                 @foreach($cellEntries as $entry)
-                                                    <div class="rounded p-2 {{ $hasConflict ? 'bg-label-warning border border-warning' : 'bg-label-primary' }}">
-                                                        <p class="fw-semibold mb-0 small {{ $hasConflict ? 'text-warning-emphasis' : 'text-primary' }}">
+                                                    <div class="position-relative rounded p-2 {{ $hasConflict ? 'bg-label-warning border border-warning' : 'bg-label-primary' }}">
+                                                        @if($canManageTimetable)
+                                                            <button type="button"
+                                                                    class="btn btn-icon btn-xs position-absolute top-0 end-0 m-1 text-danger p-0 js-remove-teacher-entry"
+                                                                    style="width: 18px; height: 18px; line-height: 1; background: rgba(255,255,255,0.8); border-radius: 50%;"
+                                                                    title="Remove {{ $entry->subject_name }}"
+                                                                    aria-label="Remove {{ $entry->subject_name }}"
+                                                                    onclick="removeTeacherTimetableEntry({{ $entry->id }}, @js($entry->subject_name), this)">
+                                                                <span aria-hidden="true" class="fw-bold" style="font-size: 13px;">&times;</span>
+                                                            </button>
+                                                        @endif
+                                                        <p class="fw-semibold mb-0 small {{ $canManageTimetable ? 'px-3' : '' }} {{ $hasConflict ? 'text-warning-emphasis' : 'text-primary' }}">
                                                             {{ $entry->subject_name }}
                                                         </p>
                                                         <p class="text-muted mb-0" style="font-size:10px">
@@ -154,6 +178,12 @@
                                                         @endif
                                                     </div>
                                                 @endforeach
+                                            </div>
+                                        @elseif($isBreakCell)
+                                            <div class="rounded p-2 bg-label-secondary">
+                                                <p class="text-muted fw-semibold mb-0" style="font-size:10px">
+                                                    {{ $row['break_day_labels'][$dayNum] ?? $row['label'] }}
+                                                </p>
                                             </div>
                                         @else
                                             <div class="rounded p-2 bg-label-success" style="opacity:0.5">
@@ -171,7 +201,7 @@
             </div>
 
             {{-- Legend --}}
-            <div class="card-footer d-flex gap-3">
+            <div class="card-footer d-flex flex-wrap gap-3">
                 <div class="d-flex align-items-center gap-1">
                     <div class="rounded bg-label-primary" style="width:16px;height:16px;"></div>
                     <span class="small">Assigned</span>
@@ -179,6 +209,14 @@
                 <div class="d-flex align-items-center gap-1">
                     <div class="rounded bg-label-success" style="width:16px;height:16px; opacity:0.5;"></div>
                     <span class="small">Free</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <div class="rounded bg-label-secondary" style="width:16px;height:16px;"></div>
+                    <span class="small">Break</span>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <div class="rounded bg-label-warning border border-warning" style="width:16px;height:16px;"></div>
+                    <span class="small">Clash</span>
                 </div>
             </div>
         </div>
@@ -208,3 +246,44 @@
 
 </div>
 @endsection
+
+@if($canManageTimetable)
+@push('scripts')
+<script>
+const deleteTeacherEntryUrlTemplate = @json(route('tenant.timetable.entries.delete', '__ENTRY__', false));
+
+async function removeTeacherTimetableEntry(entryId, subjectName, buttonEl) {
+    if (!entryId || !confirm(`Remove "${subjectName}" from this timetable slot?`)) {
+        return;
+    }
+
+    const originalHtml = buttonEl.innerHTML;
+    buttonEl.disabled = true;
+    buttonEl.innerHTML = '<span class="spinner-border spinner-border-sm" style="width:10px;height:10px;" role="status" aria-hidden="true"></span>';
+
+    try {
+        const res = await fetch(deleteTeacherEntryUrlTemplate.replace('__ENTRY__', encodeURIComponent(entryId)), {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}',
+                'Accept': 'application/json',
+            },
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+            window.location.reload();
+            return;
+        }
+
+        alert(data.message || 'Unable to remove this subject entry. Please try again.');
+    } catch (error) {
+        alert('Unable to remove this subject entry. Please try again.');
+    }
+
+    buttonEl.disabled = false;
+    buttonEl.innerHTML = originalHtml;
+}
+</script>
+@endpush
+@endif

@@ -1511,44 +1511,62 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    @foreach($timetablePeriods as $periodNum)
-                                                        <tr>
-                                                            <td class="text-center align-middle fw-bold text-heading">P{{ $periodNum }}</td>
-                                                        @foreach($timetableDays as $dayNum => $dayName)
-                                                            @php
-                                                                $cellEntries = $timetableGrid[$periodNum][$dayNum] ?? [];
-                                                                $hasConflict = count($cellEntries) > 1;
-                                                            @endphp
-                                                            <td class="staff-timetable-cell p-2">
-                                                                    @if($cellEntries !== [])
-                                                                        <div class="d-flex flex-column gap-1">
-                                                                            @if($hasConflict)
-                                                                                <span class="badge bg-label-warning align-self-start" style="font-size: 0.65rem;">
-                                                                                    Clash ({{ count($cellEntries) }})
-                                                                                </span>
-                                                                            @endif
-                                                                            @foreach($cellEntries as $entry)
-                                                                                <div class="staff-timetable-slot {{ $hasConflict ? 'border border-warning-subtle rounded p-1' : '' }}">
-                                                                                    <div class="fw-semibold text-primary small text-truncate" title="{{ $entry->subject_name }}">
-                                                                                        {{ $entry->subject_name }}
-                                                                                    </div>
-                                                                                    <div class="text-muted" style="font-size: 0.72rem;">
-                                                                                        {{ $entry->class?->name ?? 'Class' }}{{ $entry->section ? ' - '.$entry->section->name : '' }}
-                                                                                    </div>
-                                                                                    @if($entry->room_number)
-                                                                                        <div class="text-muted" style="font-size: 0.68rem;">
-                                                                                            Rm {{ $entry->room_number }}
-                                                                                        </div>
-                                                                                    @endif
-                                                                                </div>
-                                                                            @endforeach
-                                                                        </div>
+                                                    @foreach(($timetableScheduleRows ?? []) as $ttRow)
+                                                        @php
+                                                            $periodNum = $ttRow['period_number'];
+                                                            $hasPeriodEntries = ! empty($timetableGrid[$periodNum]);
+                                                        @endphp
+                                                        @if($ttRow['is_break'] || $hasPeriodEntries)
+                                                            <tr class="{{ $ttRow['is_break'] ? 'table-secondary' : '' }}">
+                                                                <td class="text-center align-middle fw-bold text-heading">
+                                                                    @if($ttRow['is_break'])
+                                                                        <span class="badge bg-label-secondary">{{ $ttRow['label'] }}</span>
                                                                     @else
-                                                                        <div class="text-center text-muted small py-2">&mdash;</div>
+                                                                        {{ $ttRow['code'] }}
+                                                                    @endif
+                                                                    @if($ttRow['time_range'])
+                                                                        <div class="text-muted fw-normal" style="font-size: 0.65rem;">{{ $ttRow['time_range'] }}</div>
                                                                     @endif
                                                                 </td>
-                                                            @endforeach
-                                                        </tr>
+                                                                @foreach($timetableDays as $dayNum => $dayName)
+                                                                    @php
+                                                                        $cellEntries = $timetableGrid[$periodNum][$dayNum] ?? [];
+                                                                        $hasConflict = count($cellEntries) > 1;
+                                                                        $isBreakCell = $ttRow['is_break'] || ($ttRow['break_days'][$dayNum] ?? false);
+                                                                    @endphp
+                                                                    <td class="staff-timetable-cell p-2">
+                                                                        @if($cellEntries !== [])
+                                                                            <div class="d-flex flex-column gap-1">
+                                                                                @if($hasConflict)
+                                                                                    <span class="badge bg-label-warning align-self-start" style="font-size: 0.65rem;">
+                                                                                        Clash ({{ count($cellEntries) }})
+                                                                                    </span>
+                                                                                @endif
+                                                                                @foreach($cellEntries as $entry)
+                                                                                    <div class="staff-timetable-slot {{ $hasConflict ? 'border border-warning-subtle rounded p-1' : '' }}">
+                                                                                        <div class="fw-semibold text-primary small text-truncate" title="{{ $entry->subject_name }}">
+                                                                                            {{ $entry->subject_name }}
+                                                                                        </div>
+                                                                                        <div class="text-muted" style="font-size: 0.72rem;">
+                                                                                            {{ $entry->class?->name ?? 'Class' }}{{ $entry->section ? ' - '.$entry->section->name : '' }}
+                                                                                        </div>
+                                                                                        @if($entry->room_number)
+                                                                                            <div class="text-muted" style="font-size: 0.68rem;">
+                                                                                                Rm {{ $entry->room_number }}
+                                                                                            </div>
+                                                                                        @endif
+                                                                                    </div>
+                                                                                @endforeach
+                                                                            </div>
+                                                                        @elseif($isBreakCell)
+                                                                            <div class="text-center text-muted small py-2">{{ $ttRow['break_day_labels'][$dayNum] ?? $ttRow['label'] }}</div>
+                                                                        @else
+                                                                            <div class="text-center text-muted small py-2">&mdash;</div>
+                                                                        @endif
+                                                                    </td>
+                                                                @endforeach
+                                                            </tr>
+                                                        @endif
                                                     @endforeach
                                                 </tbody>
                                             </table>
