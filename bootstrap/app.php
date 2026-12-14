@@ -6,9 +6,11 @@ use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\EnsureNotParent;
 use App\Http\Middleware\ParentOnly;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocaleFromCookie;
 use App\Http\Middleware\StudentOnly;
 use App\Http\Middleware\TenantAdminOnly;
 use App\Http\Middleware\TenantAssetUrl;
+use App\Support\LocaleManager;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,8 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->encryptCookies(except: [
+            LocaleManager::COOKIE_NAME,
+        ]);
+
         $middleware->web(append: [
             SecurityHeaders::class,
+            SetLocaleFromCookie::class,
         ]);
 
         $middleware->alias([

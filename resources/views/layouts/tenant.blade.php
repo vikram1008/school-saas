@@ -1155,6 +1155,9 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
           <div class="navbar-nav-right d-flex align-items-center ms-auto">
             <ul class="navbar-nav flex-row align-items-center ms-auto">
 
+              {{-- Language Switcher (browser-local only; skipped on superadmin) --}}
+              <x-language-switcher variant="navbar" />
+
               {{-- Notification Bell --}}
               @php
                 $unreadNotifications = auth('tenant')->user()?->unreadNotifications ?? collect();

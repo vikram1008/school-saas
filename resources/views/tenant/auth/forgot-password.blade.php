@@ -86,6 +86,10 @@
       <div class="card border-0 shadow-lg">
         <div class="card-body">
 
+          <div class="d-flex justify-content-end mb-2">
+            <x-language-switcher variant="pill" />
+          </div>
+
           {{-- School Brand --}}
           <div class="app-brand justify-content-center mb-5">
             <div class="text-center">

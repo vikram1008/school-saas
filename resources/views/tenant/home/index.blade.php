@@ -607,6 +607,7 @@ textarea.form-control { resize: none; height: 100px; }
                 <li class="nav-item"><a class="nav-link" href="#gallery">Gallery</a></li>
                 <li class="nav-item"><a class="nav-link" href="#faq">FAQ</a></li>
                 <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                <x-language-switcher variant="public-nav" />
                 <li class="nav-item ms-2">
                     <a class="nav-link nav-login-btn" href="{{ route('tenant.login') }}">
                         <i class="icon-base ti tabler-login me-1" style="font-size:14px"></i>

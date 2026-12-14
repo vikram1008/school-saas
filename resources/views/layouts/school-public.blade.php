@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ \App\Support\LocaleManager::htmlLang() }}">
 <head>
     @php
         $publicTenant = function_exists('tenancy') && tenancy()->initialized ? tenant() : null;
