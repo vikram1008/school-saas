@@ -105,9 +105,37 @@
         padding-bottom: 0;
     }
 
-    /* Ensure timeline indicators sit crisply on card background */
+    /* Ensure timeline indicators sit crisply on card background with generous spacing */
+    .leave-timeline {
+        list-style: none;
+        padding-inline-start: 1.25rem !important;
+        margin-bottom: 0;
+    }
+    .leave-timeline .timeline-item {
+        position: relative;
+        padding-inline-start: 2rem !important;
+        padding-bottom: 1.35rem;
+    }
+    .leave-timeline .timeline-item:last-child {
+        border-inline-start-color: transparent;
+        padding-bottom: 0;
+    }
+    .leave-timeline .timeline-item.timeline-item-transparent .timeline-event {
+        inset-block-start: 0;
+        padding-block: 0.2rem 0;
+        min-block-size: auto;
+    }
     .leave-timeline .timeline-indicator {
-        box-shadow: 0 0 0 6px var(--app-surface-bg, var(--bs-paper-bg));
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        inline-size: 2rem;
+        block-size: 2rem;
+        inset-inline-start: -1rem;
+        inset-block-start: 0;
+        box-shadow: 0 0 0 5px var(--app-surface-bg, var(--bs-paper-bg));
     }
 
     @media print {
