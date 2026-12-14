@@ -153,16 +153,32 @@
     .att-search-wrap .att-search-icon,
     .sa-search-wrap .sa-search-icon {
         position: absolute;
-        left: 0.75rem;
+        left: 0.78rem;
         top: 50%;
         transform: translateY(-50%);
         color: var(--bs-secondary-color);
         pointer-events: none;
+        z-index: 3;
+        font-size: 0.95rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .att-search-wrap input,
-    .sa-search-wrap input {
-        padding-left: 2.2rem;
+    .att-search-wrap .form-control,
+    .att-search-wrap .form-control.form-control-sm,
+    .att-search-wrap .form-control:focus,
+    .att-search-wrap .form-control.form-control-sm:focus,
+    .sa-search-wrap input,
+    .sa-search-wrap .form-control,
+    .sa-search-wrap .form-control.form-control-sm,
+    .sa-search-wrap .form-control:focus,
+    .sa-search-wrap .form-control.form-control-sm:focus {
+        padding-inline-start: 2.35rem;
+        padding-inline-end: 2.2rem;
+        padding-left: 2.35rem;
         padding-right: 2.2rem;
         border-radius: 0.6rem;
     }
@@ -473,6 +489,141 @@
         color: #28c76f;
     }
 
+    .att-dirty-pill.is-locked,
+    .sa-dirty-pill.is-locked {
+        background: rgba(234, 84, 85, 0.12);
+        color: #ea5455;
+    }
+
+    /* Locked Attendance Read-Only ERP State */
+    .att-form-locked,
+    .sa-form-locked {
+        border-color: rgba(133, 146, 163, 0.35);
+        background-color: color-mix(in srgb, var(--bs-secondary-bg, #f5f5f9) 38%, var(--bs-card-bg));
+    }
+
+    .att-form-locked .att-mark-header,
+    .sa-form-locked .sa-mark-header {
+        background: rgba(133, 146, 163, 0.06);
+    }
+
+    .att-locked-strip,
+    .sa-locked-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.65rem 1.35rem;
+        background: rgba(255, 159, 67, 0.12);
+        border-bottom: 1px solid rgba(255, 159, 67, 0.25);
+        color: #b45309;
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    [data-bs-theme="dark"] .att-locked-strip,
+    [data-bs-theme="dark"] .sa-locked-strip {
+        background: rgba(255, 159, 67, 0.14);
+        color: #ffbe7b;
+    }
+
+    .att-form-locked .att-table tbody,
+    .sa-form-locked .sa-table tbody {
+        background: rgba(133, 146, 163, 0.03);
+    }
+
+    .att-form-locked .att-row,
+    .sa-form-locked .sa-row {
+        opacity: 0.82;
+    }
+
+    .att-form-locked .att-row:hover,
+    .sa-form-locked .sa-row:hover {
+        background-color: transparent !important;
+    }
+
+    .att-form-locked .att-status-group,
+    .sa-form-locked .sa-status-group {
+        background: rgba(133, 146, 163, 0.1);
+        border-color: rgba(133, 146, 163, 0.2);
+        cursor: not-allowed;
+        filter: grayscale(40%);
+        opacity: 0.72;
+    }
+
+    .att-form-locked .att-status-pill,
+    .sa-form-locked .sa-status-pill {
+        pointer-events: none;
+        cursor: not-allowed;
+        opacity: 0.48;
+    }
+
+    .att-form-locked .att-radio:checked + .att-status-pill,
+    .sa-form-locked .staff-radio:checked + .sa-status-pill {
+        opacity: 0.92;
+        box-shadow: none;
+    }
+
+    .att-form-locked .att-remark-group .form-control,
+    .att-form-locked .att-remark-group .btn,
+    .sa-form-locked .sa-remark-group .form-control,
+    .sa-form-locked .sa-remark-group .btn,
+    .sa-form-locked .sa-time-field .form-control {
+        background-color: var(--bs-secondary-bg, #eceef1);
+        color: var(--bs-secondary-color);
+        cursor: not-allowed;
+        opacity: 0.75;
+    }
+
+    .sa-form-locked .sa-time-clear,
+    .att-form-locked .att-bulk-controls,
+    .sa-form-locked .sa-bulk-controls {
+        pointer-events: none;
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .sa-form-locked .sa-time-clear {
+        display: none !important;
+    }
+
+    /* Flatpickr Sunday Visual Indicator */
+    .flatpickr-day.att-sunday-day {
+        color: #ea5455;
+        background: rgba(234, 84, 85, 0.08);
+        border-color: transparent;
+        font-weight: 600;
+    }
+
+    .flatpickr-day.att-sunday-day.selected {
+        background: #ea5455;
+        color: #fff;
+    }
+
+    /* Compact, balanced SweetAlert2 modal overrides */
+    .att-swal-popup {
+        padding: 1.5rem 1.5rem 1.35rem !important;
+    }
+
+    .att-swal-popup .att-swal-title {
+        margin: 0.75rem auto 0.4rem !important;
+        padding: 0 !important;
+        max-inline-size: 100% !important;
+        font-size: 1.2rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .att-swal-popup .att-swal-text {
+        margin: 0.25rem 0 0 !important;
+        padding: 0 !important;
+        font-size: 0.92rem !important;
+    }
+
+    .att-swal-popup .att-swal-actions {
+        margin-top: 1.15rem !important;
+    }
+
     @media (max-width: 1199.98px) {
         .att-status-pill .att-pill-label,
         .sa-status-pill .sa-pill-label {
@@ -508,6 +659,14 @@
         }
         .att-hide-print {
             display: none !important;
+        }
+        .layout-wrapper,
+        .layout-container,
+        .layout-page,
+        .content-wrapper {
+            display: block !important;
+            padding: 0 !important;
+            margin: 0 !important;
         }
         .att-mark-card,
         .card {

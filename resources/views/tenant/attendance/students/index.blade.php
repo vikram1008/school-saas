@@ -37,6 +37,10 @@
     $todayDate = today()->toDateString();
     $isToday = $date === $todayDate;
     $isWeekend = $carbonDate->isWeekend();
+    $isSunday = $isSunday ?? $carbonDate->isSunday();
+    $isHolidayDate = $isHolidayDate ?? false;
+    $isLocked = ! empty($lockReason);
+    $requiresHolidayConfirm = ($isSunday || $isHolidayDate) && ! $isLocked;
 
     $statusMeta = [
         'present'  => ['label' => 'Present',  'short' => 'P',  'color' => 'success',   'hex' => '#28c76f', 'icon' => 'tabler-user-check'],
@@ -146,6 +150,22 @@
         </div>
     @endif
 
+    @if($isSunday || $isHolidayDate)
+        <div class="alert alert-warning border border-warning d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-4" role="alert" id="stuSundayHolidayBanner">
+            <div class="d-flex align-items-start gap-2">
+                <i class="icon-base ti tabler-calendar-off fs-5 mt-1 text-warning"></i>
+                <div>
+                    <strong>{{ $isSunday ? 'Sunday / Weekly Holiday Alert:' : 'Holiday Notice:' }}</strong>
+                    @if($isSunday)
+                        {{ $carbonDate->format('d M Y') }} is a <strong>Sunday</strong>. Schools are normally closed on Sundays — please verify the date to avoid accidental attendance submission.
+                    @else
+                        {{ $carbonDate->format('d M Y') }} is marked as a <strong>Holiday</strong> in staff attendance. Please verify before submitting student attendance.
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
+
     @if(! auth('tenant')->user()?->isSchoolAdmin() && isset($myUnlockRequests) && $myUnlockRequests->isNotEmpty())
         <div class="card mb-4 border-0 shadow-sm">
             <div class="card-header py-2 d-flex align-items-center justify-content-between">
@@ -249,7 +269,11 @@
                             @elseif($carbonDate->isFuture())
                                 <span class="badge bg-label-warning" style="font-size: 10px;">Future Date</span>
                             @endif
-                            @if($isWeekend)
+                            @if($isSunday)
+                                <span class="badge bg-label-danger" style="font-size: 10px;">Sunday · Weekly Off</span>
+                            @elseif($isHolidayDate)
+                                <span class="badge bg-label-warning" style="font-size: 10px;">Holiday</span>
+                            @elseif($isWeekend)
                                 <span class="badge bg-label-info" style="font-size: 10px;">{{ $carbonDate->format('l') }}</span>
                             @endif
                         </label>
@@ -391,7 +415,7 @@
         </div>
 
         {{-- Attendance Form --}}
-        <form action="{{ route('tenant.attendance.students.store') }}" method="POST" id="studentAttendanceForm">
+        <form action="{{ route('tenant.attendance.students.store') }}" method="POST" id="studentAttendanceForm" data-no-loading="true">
             @csrf
             <input type="hidden" name="date" value="{{ $date }}">
             <input type="hidden" name="class_id" value="{{ $classId }}">
@@ -402,7 +426,7 @@
                 <input type="hidden" name="period_id" value="{{ $periodId }}">
             @endif
 
-            <div class="card att-mark-card">
+            <div class="card att-mark-card {{ $isLocked ? 'att-form-locked' : '' }}" data-locked="{{ $isLocked ? '1' : '0' }}">
 
                 {{-- Workspace Header --}}
                 <div class="att-mark-header">
@@ -433,7 +457,11 @@
                                     {{ $carbonDate->format('d M Y · l') }}
                                 </span>
 
-                                @if($markedCount === 0)
+                                @if($isLocked)
+                                    <span class="badge bg-label-danger rounded-pill">
+                                        <i class="ti tabler-lock me-1" style="font-size: 0.75rem;"></i>Locked (Read-Only)
+                                    </span>
+                                @elseif($markedCount === 0)
                                     <span class="badge bg-label-warning rounded-pill">
                                         <i class="ti tabler-alert-circle me-1" style="font-size: 0.75rem;"></i>Not Marked Yet
                                     </span>
@@ -449,7 +477,9 @@
                             </div>
 
                             <p class="text-muted small mb-0">
-                                @if($lastSavedRecord)
+                                @if($isLocked)
+                                    This attendance record is locked and read-only. Editing controls are disabled.
+                                @elseif($lastSavedRecord)
                                     Last saved {{ $lastSavedRecord->updated_at->diffForHumans() }}
                                     @if($lastSavedRecord->markedBy)
                                         by <strong>{{ $lastSavedRecord->markedBy->name }}</strong>
@@ -489,6 +519,20 @@
                              style="background-color: {{ $meta['hex'] }}; width: 0%;"></div>
                     @endforeach
                 </div>
+
+                @if($isLocked)
+                    <div class="att-locked-strip" id="stuLockedNoticeStrip">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ti tabler-lock"></i>
+                            <span>Locked Attendance Record — Modifications are disabled for this date.</span>
+                        </div>
+                        @if(! $isFutureDate)
+                            <button type="button" class="btn btn-xs btn-warning fw-semibold" data-bs-toggle="modal" data-bs-target="#requestUnlockModal">
+                                <i class="ti tabler-lock-open me-1"></i> Request Unlock
+                            </button>
+                        @endif
+                    </div>
+                @endif
 
                 {{-- Smart Action Toolbar --}}
                 <div class="att-toolbar">
@@ -541,19 +585,19 @@
                         </div>
 
                         {{-- Right: Quick Bulk Actions --}}
-                        <div class="d-flex align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2 att-bulk-controls">
                             <span id="stuBulkScopeHint" class="badge bg-label-secondary d-none" style="font-size: 0.72rem;">
                                 Applies to visible
                             </span>
 
                             <div class="btn-group btn-group-sm" role="group" aria-label="Quick bulk mark">
-                                <button type="button" class="btn btn-outline-success fw-semibold" onclick="markAllStudents('present')">
+                                <button type="button" class="btn btn-outline-success fw-semibold" onclick="markAllStudents('present')" {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="ti tabler-user-check me-1"></i>All Present
                                 </button>
-                                <button type="button" class="btn btn-outline-danger fw-semibold" onclick="markAllStudents('absent')">
+                                <button type="button" class="btn btn-outline-danger fw-semibold" onclick="markAllStudents('absent')" {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="ti tabler-user-x me-1"></i>All Absent
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" {{ $isLocked ? 'disabled' : '' }}>
                                     <span class="visually-hidden">More bulk options</span>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -698,6 +742,7 @@
                                                            data-student="{{ $student->id }}"
                                                            data-status="{{ $val }}"
                                                            {{ $defaultStatus === $val ? 'checked' : '' }}
+                                                           {{ $isLocked ? 'disabled' : '' }}
                                                            onchange="handleStudentStatusChange({{ $student->id }}, '{{ $val }}')">
                                                     <label class="att-status-pill"
                                                            for="{{ $radioId }}"
@@ -719,14 +764,16 @@
                                                    name="attendance[{{ $student->id }}][remarks]"
                                                    class="form-control stu-remark-input"
                                                    value="{{ $defaultRemarks }}"
-                                                   placeholder="Optional note..."
+                                                   placeholder="{{ $isLocked ? 'Locked' : 'Optional note...' }}"
                                                    data-student="{{ $student->id }}"
-                                                   maxlength="255">
+                                                   maxlength="255"
+                                                   {{ $isLocked ? 'disabled' : '' }}>
                                             <button type="button"
                                                     class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
                                                     data-bs-toggle="dropdown"
                                                     title="Quick remark presets"
-                                                    aria-expanded="false">
+                                                    aria-expanded="false"
+                                                    {{ $isLocked ? 'disabled' : '' }}>
                                                 <i class="ti tabler-note" style="font-size: 0.8rem;"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -774,24 +821,47 @@
 
                 {{-- Sticky Footer Action Bar --}}
                 <div class="att-save-bar">
+                    @if($requiresHolidayConfirm)
+                        <div class="mb-2 px-3 py-2 rounded-3 border border-warning bg-label-warning bg-opacity-25">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="confirm_holiday_attendance"
+                                       value="1"
+                                       id="stuConfirmHolidayCheckbox"
+                                       {{ old('confirm_holiday_attendance') ? 'checked' : '' }}>
+                                <label class="form-check-label small fw-semibold text-body" for="stuConfirmHolidayCheckbox">
+                                    I confirm {{ $carbonDate->format('d M Y') }} ({{ $isSunday ? 'Sunday' : 'Holiday' }}) is a special working session and want to submit attendance.
+                                </label>
+                            </div>
+                        </div>
+                    @endif
                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                         <div class="d-flex align-items-center flex-wrap gap-2">
-                            <span id="stuDirtyBadge" class="att-dirty-pill {{ $markedCount === 0 ? 'is-dirty' : 'is-clean' }}">
-                                <span class="app-badge-dot" style="background: currentColor;"></span>
+                            <span id="stuDirtyBadge" class="att-dirty-pill {{ $isLocked ? 'is-locked' : ($markedCount === 0 ? 'is-dirty' : 'is-clean') }}">
+                                @if($isLocked)
+                                    <i class="ti tabler-lock" style="font-size: 0.85rem;"></i>
+                                @else
+                                    <span class="app-badge-dot" style="background: currentColor;"></span>
+                                @endif
                                 <span id="stuDirtyText">
-                                    {{ $markedCount === 0 ? 'Not yet saved for this date' : 'All changes saved' }}
+                                    @if($isLocked)
+                                        Record Locked · Read-Only
+                                    @else
+                                        {{ $markedCount === 0 ? 'Not yet saved for this date' : 'All changes saved' }}
+                                    @endif
                                 </span>
                             </span>
                             <span class="text-muted small" id="stuFooterSummaryText"></span>
                         </div>
 
                         <div class="d-flex align-items-center gap-2 ms-md-auto">
-                            <button type="button" id="stuResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetStudentUnsavedChanges()">
+                            <button type="button" id="stuResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetStudentUnsavedChanges()" {{ $isLocked ? 'disabled' : '' }}>
                                 <i class="ti tabler-refresh me-1"></i>Discard Changes
                             </button>
-                            <button type="submit" id="stuSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ ! empty($lockReason) ? 'disabled' : '' }}>
-                                <i class="icon-base ti {{ ! empty($lockReason) ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
-                                <span id="stuSaveBtnLabel">{{ ! empty($lockReason) ? 'Attendance Locked' : 'Save Attendance' }}</span>
+                            <button type="submit" id="stuSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ $isLocked ? 'disabled' : '' }}>
+                                <i class="icon-base ti {{ $isLocked ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
+                                <span id="stuSaveBtnLabel">{{ $isLocked ? 'Attendance Locked' : 'Save Attendance' }}</span>
                             </button>
                         </div>
                     </div>
@@ -1003,6 +1073,9 @@
         leave: 'Leave',
     };
     const STU_INIT_MARKED = {{ $markedCount }};
+    const STU_IS_LOCKED = {{ $isLocked ? 'true' : 'false' }};
+    const STU_REQUIRES_HOLIDAY_CONFIRM = {{ $requiresHolidayConfirm ? 'true' : 'false' }};
+    const STU_DAY_WARNING_LABEL = @js($isSunday ? 'Sunday (Weekly Off)' : 'School Holiday');
 
     let activeQuickFilter = 'all';
     let activeStatusFilter = '';
@@ -1136,7 +1209,11 @@
         const resetBtn = document.getElementById('stuResetChangesBtn');
 
         if (dirtyBadge && dirtyText) {
-            if (modifiedCount > 0) {
+            if (STU_IS_LOCKED) {
+                dirtyBadge.className = 'att-dirty-pill is-locked';
+                dirtyText.textContent = 'Record Locked · Read-Only';
+                resetBtn?.classList.add('d-none');
+            } else if (modifiedCount > 0) {
                 dirtyBadge.className = 'att-dirty-pill is-dirty';
                 dirtyText.textContent = `${modifiedCount} unsaved ${modifiedCount === 1 ? 'change' : 'changes'}`;
                 resetBtn?.classList.remove('d-none');
@@ -1193,6 +1270,7 @@
     }
 
     window.handleStudentStatusChange = function(studentId, status) {
+        if (STU_IS_LOCKED) return;
         const row = document.querySelector(`.att-row[data-student="${studentId}"]`);
         if (!row) return;
         row.dataset.currentStatus = status;
@@ -1203,6 +1281,7 @@
     };
 
     window.markAllStudents = function(status) {
+        if (STU_IS_LOCKED) return;
         getVisibleRows().forEach(row => {
             const radio = row.querySelector(`.status-radio[data-status="${status}"]`);
             if (radio) {
@@ -1217,6 +1296,7 @@
     };
 
     window.setStudentRemark = function(studentId, text) {
+        if (STU_IS_LOCKED) return;
         const row = document.querySelector(`.att-row[data-student="${studentId}"]`);
         const input = row?.querySelector('.stu-remark-input');
         if (!input) return;
@@ -1225,6 +1305,7 @@
     };
 
     window.resetStudentUnsavedChanges = function() {
+        if (STU_IS_LOCKED) return;
         getRows().forEach(row => {
             const initStatus = row.dataset.initialStatus || 'present';
             const initRemarks = row.dataset.initialRemarks || '';
@@ -1271,6 +1352,12 @@
             altFormat:   'D, d M Y',
             defaultDate: '{{ $date }}',
             allowInput:  false,
+            onDayCreate: function(dObj, dStr, fp, dayElem) {
+                if (dayElem.dateObj && dayElem.dateObj.getDay() === 0) {
+                    dayElem.classList.add('att-sunday-day');
+                    dayElem.title = 'Sunday (Weekly Off)';
+                }
+            },
             onChange: function(selectedDates, dateStr) {
                 const form = document.getElementById('filterForm');
                 if (form) {
@@ -1372,7 +1459,60 @@
             if (activeStatusFilter) toggleStatusCardFilter(activeStatusFilter);
         });
 
-        document.getElementById('studentAttendanceForm')?.addEventListener('submit', function() {
+        const attForm = document.getElementById('studentAttendanceForm');
+        attForm?.addEventListener('submit', function(e) {
+            if (STU_IS_LOCKED) {
+                e.preventDefault();
+                return;
+            }
+
+            if (STU_REQUIRES_HOLIDAY_CONFIRM) {
+                const confirmBox = document.getElementById('stuConfirmHolidayCheckbox');
+                if (confirmBox && !confirmBox.checked) {
+                    e.preventDefault();
+                    const proceedSubmit = () => {
+                        confirmBox.checked = true;
+                        isSubmitting = true;
+                        const btn = document.getElementById('stuSaveSubmitBtn');
+                        const lbl = document.getElementById('stuSaveBtnLabel');
+                        if (btn && lbl) {
+                            btn.disabled = true;
+                            lbl.textContent = 'Saving...';
+                        }
+                        attForm.submit();
+                    };
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: `${STU_DAY_WARNING_LABEL} Warning`,
+                            text: `The selected date is a ${STU_DAY_WARNING_LABEL}. Are you sure you want to submit student attendance?`,
+                            showCancelButton: true,
+                            confirmButtonText: 'Yes, Submit Attendance',
+                            cancelButtonText: 'Cancel',
+                            customClass: {
+                                popup: 'att-swal-popup',
+                                title: 'att-swal-title',
+                                htmlContainer: 'att-swal-text',
+                                actions: 'att-swal-actions',
+                                confirmButton: 'btn btn-warning me-2',
+                                cancelButton: 'btn btn-outline-secondary'
+                            },
+                            buttonsStyling: false
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                proceedSubmit();
+                            } else {
+                                confirmBox.focus();
+                            }
+                        });
+                    } else if (window.confirm(`The selected date is a ${STU_DAY_WARNING_LABEL}. Do you still want to submit attendance?`)) {
+                        proceedSubmit();
+                    }
+                    return;
+                }
+            }
+
             isSubmitting = true;
             const btn = document.getElementById('stuSaveSubmitBtn');
             const lbl = document.getElementById('stuSaveBtnLabel');

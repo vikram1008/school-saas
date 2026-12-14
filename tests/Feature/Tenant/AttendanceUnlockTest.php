@@ -119,7 +119,8 @@ function setupUnlockAttendanceContext(): array
 
 test('teacher cannot save locked past attendance without an unlock, but can after admin approves unlock request', function () {
     $ctx = setupUnlockAttendanceContext();
-    $lockedDate = now()->subDays(5)->toDateString();
+    $candidate = now()->subDays(5);
+    $lockedDate = ($candidate->isSunday() ? $candidate->copy()->subDay() : $candidate)->toDateString();
     $controller = new StudentAttendanceController;
 
     Auth::guard('tenant')->login($ctx['teacherUser']);
@@ -195,7 +196,8 @@ test('teacher cannot save locked past attendance without an unlock, but can afte
 
 test('admin direct date unlock allows staff to log locked attendance until revoked', function () {
     $ctx = setupUnlockAttendanceContext();
-    $lockedDate = now()->subDays(6)->toDateString();
+    $candidate = now()->subDays(6);
+    $lockedDate = ($candidate->isSunday() ? $candidate->copy()->subDay() : $candidate)->toDateString();
     $controller = new StudentAttendanceController;
 
     // 1. Admin unlocks the date for all classes
@@ -316,4 +318,26 @@ test('admin can filter paginated unlock requests and bulk approve them', functio
 
     expect(AttendanceUnlockRequest::where('status', 'approved')->count())->toBe(2)
         ->and(AttendanceUnlockRequest::where('status', 'pending')->count())->toBe(1);
+});
+
+test('locked student attendance view disables form controls and visually locks the sheet', function () {
+    $ctx = setupUnlockAttendanceContext();
+    $candidate = now()->subDays(5);
+    $lockedDate = ($candidate->isSunday() ? $candidate->copy()->subDay() : $candidate)->toDateString();
+    $controller = new StudentAttendanceController;
+
+    Auth::guard('tenant')->login($ctx['teacherUser']);
+
+    $lockedHtml = $controller->index(Request::create('/attendance/students', 'GET', [
+        'date' => $lockedDate,
+        'class_id' => $ctx['class']->id,
+        'section_id' => $ctx['section']->id,
+    ]))->render();
+
+    expect($lockedHtml)->toContain('att-form-locked')
+        ->and($lockedHtml)->toContain('Locked (Read-Only)')
+        ->and($lockedHtml)->toContain('Record Locked · Read-Only')
+        ->and($lockedHtml)->toContain('Attendance Locked')
+        ->and($lockedHtml)->toMatch('/class="status-radio att-radio visually-hidden"[^>]*disabled/')
+        ->and($lockedHtml)->toMatch('/class="form-control stu-remark-input"[^>]*disabled/');
 });

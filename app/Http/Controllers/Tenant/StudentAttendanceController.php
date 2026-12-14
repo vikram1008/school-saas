@@ -9,6 +9,7 @@ use App\Models\AttendanceDateUnlock;
 use App\Models\AttendancePeriod;
 use App\Models\AttendanceUnlockRequest;
 use App\Models\LeaveApplication;
+use App\Models\StaffAttendance;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Services\ActivityLogger;
@@ -17,6 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class StudentAttendanceController extends Controller
 {
@@ -105,11 +107,17 @@ class StudentAttendanceController extends Controller
         $lockReason = $scope->isAttendanceDateLockedFor($user, $date, $classId, $sectionId, $type, $periodId);
 
         $isFutureDate = false;
+        $isSunday = false;
         try {
-            $isFutureDate = Carbon::parse($date)->startOfDay()->greaterThan(now()->startOfDay());
+            $parsedDate = Carbon::parse($date);
+            $isFutureDate = $parsedDate->copy()->startOfDay()->greaterThan(now()->startOfDay());
+            $isSunday = $parsedDate->isSunday();
         } catch (\Throwable) {
             $isFutureDate = false;
+            $isSunday = false;
         }
+
+        $isHolidayDate = $this->isDeclaredHolidayDate($date);
 
         $isUnlockedViaOverride = ! $user->isSchoolAdmin()
             && ! $isFutureDate
@@ -191,7 +199,7 @@ class StudentAttendanceController extends Controller
             'lastSavedRecord', 'selectedClass', 'selectedSection', 'selectedPeriod',
             'activeYear', 'date', 'classId', 'sectionId', 'type', 'periodId',
             'lockReason', 'hasSubjectClasses', 'periodAllowedSections',
-            'isFutureDate', 'isUnlockedViaOverride', 'myUnlockRequests',
+            'isFutureDate', 'isSunday', 'isHolidayDate', 'isUnlockedViaOverride', 'myUnlockRequests',
             'pendingUnlockRequestsCount', 'activeDateUnlocksCount'
         ));
     }
@@ -230,6 +238,15 @@ class StudentAttendanceController extends Controller
 
         if (! $scope->canMarkStudentAttendance($user, $classId, $sectionId, $type, $period, (int) $request->academic_year_id)) {
             abort(403, 'You are not assigned to mark attendance for this class, section, or period.');
+        }
+
+        $isSunday = Carbon::parse($date)->isSunday();
+        $isHolidayDate = $this->isDeclaredHolidayDate($date);
+        if (($isSunday || $isHolidayDate) && ! $request->boolean('confirm_holiday_attendance')) {
+            $dayType = $isSunday ? 'a Sunday (weekly holiday)' : 'marked as a school holiday';
+            throw ValidationException::withMessages([
+                'date' => "Selected date ({$date}) is {$dayType}. Please confirm before submitting attendance.",
+            ]);
         }
 
         $submittedIds = array_map('intval', array_keys($request->attendance));
@@ -572,5 +589,18 @@ class StudentAttendanceController extends Controller
         );
 
         return back()->with('success', 'Attendance date unlock revoked.');
+    }
+
+    /**
+     * Determine whether staff attendance for the given date is recorded solely as a holiday.
+     */
+    private function isDeclaredHolidayDate(string $date): bool
+    {
+        return StaffAttendance::whereDate('date', $date)
+            ->where('status', 'holiday')
+            ->exists()
+            && ! StaffAttendance::whereDate('date', $date)
+                ->whereIn('status', ['present', 'absent', 'late', 'half_day'])
+                ->exists();
     }
 }

@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class StaffAttendanceController extends Controller
 {
@@ -78,6 +79,16 @@ class StaffAttendanceController extends Controller
 
         $lastSavedRecord = $existingAttendance->sortByDesc('updated_at')->first();
 
+        $isSunday = false;
+        try {
+            $isSunday = Carbon::parse($date)->isSunday();
+        } catch (\Throwable) {
+            $isSunday = false;
+        }
+
+        $isHolidayDate = $existingAttendance->isNotEmpty()
+            && $existingAttendance->where('status', 'holiday')->count() === $existingAttendance->count();
+
         return view('tenant.attendance.staff.index', compact(
             'staff',
             'existingAttendance',
@@ -87,7 +98,9 @@ class StaffAttendanceController extends Controller
             'lastSavedRecord',
             'date',
             'type',
-            'lockReason'
+            'lockReason',
+            'isSunday',
+            'isHolidayDate'
         ));
     }
 
@@ -123,6 +136,24 @@ class StaffAttendanceController extends Controller
             if ($hasProtectedTarget) {
                 abort(403, 'Staff cannot modify their own or school admin attendance records.');
             }
+        }
+
+        $isSunday = Carbon::parse($request->date)->isSunday();
+        $isHolidayDate = StaffAttendance::whereDate('date', $request->date)
+            ->where('status', 'holiday')
+            ->exists()
+            && ! StaffAttendance::whereDate('date', $request->date)
+                ->whereIn('status', ['present', 'absent', 'late', 'half_day'])
+                ->exists();
+
+        $hasNonHolidayEntries = collect($request->attendance)
+            ->contains(fn (array $entry): bool => ($entry['status'] ?? 'present') !== 'holiday');
+
+        if (($isSunday || $isHolidayDate) && $hasNonHolidayEntries && ! $request->boolean('confirm_holiday_attendance')) {
+            $dayType = $isSunday ? 'a Sunday (weekly holiday)' : 'marked as a school holiday';
+            throw ValidationException::withMessages([
+                'date' => "Selected date ({$request->date}) is {$dayType}. Please confirm before submitting working attendance, or mark staff as Holiday.",
+            ]);
         }
 
         $markedBy = $user->id;

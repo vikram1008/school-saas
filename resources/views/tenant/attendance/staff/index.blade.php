@@ -104,6 +104,10 @@
     $todayDate = today()->toDateString();
     $isToday = $date === $todayDate;
     $isWeekend = $carbonDate->isWeekend();
+    $isSunday = $isSunday ?? $carbonDate->isSunday();
+    $isHolidayDate = $isHolidayDate ?? false;
+    $isLocked = ! empty($lockReason);
+    $requiresHolidayConfirm = ($isSunday || $isHolidayDate) && ! $isLocked;
 
     $statusMeta = [
         'present'  => ['label' => 'Present',  'short' => 'P',  'color' => 'success',   'hex' => '#28c76f', 'icon' => 'tabler-user-check'],
@@ -189,6 +193,20 @@
         </div>
     @endif
 
+    @if($isSunday || $isHolidayDate)
+        <div class="alert alert-warning border border-warning d-flex align-items-start gap-2 mb-4" role="alert" id="saSundayHolidayBanner">
+            <i class="icon-base ti tabler-calendar-off fs-5 mt-1 text-warning"></i>
+            <div>
+                <strong>{{ $isSunday ? 'Sunday / Weekly Holiday Alert:' : 'Holiday Notice:' }}</strong>
+                @if($isSunday)
+                    {{ $carbonDate->format('d M Y') }} is a <strong>Sunday</strong>. Schools are normally closed on Sundays — mark staff as <strong>Holiday</strong> or confirm below if this was a working day.
+                @else
+                    {{ $carbonDate->format('d M Y') }} is recorded as a <strong>Holiday</strong>. Confirm below before submitting working attendance statuses.
+                @endif
+            </div>
+        </div>
+    @endif
+
     @if(! auth('tenant')->user()?->isSchoolAdmin())
         <div class="alert alert-info d-flex align-items-center gap-2 mb-4 py-2 small" role="alert">
             <i class="icon-base ti tabler-shield-lock"></i>
@@ -209,7 +227,11 @@
                             @elseif($carbonDate->isFuture())
                                 <span class="badge bg-label-warning" style="font-size: 10px;">Future Date</span>
                             @endif
-                            @if($isWeekend)
+                            @if($isSunday)
+                                <span class="badge bg-label-danger" style="font-size: 10px;">Sunday · Weekly Off</span>
+                            @elseif($isHolidayDate)
+                                <span class="badge bg-label-warning" style="font-size: 10px;">Holiday</span>
+                            @elseif($isWeekend)
                                 <span class="badge bg-label-info" style="font-size: 10px;">{{ $carbonDate->format('l') }}</span>
                             @endif
                         </label>
@@ -301,11 +323,11 @@
     </div>
 
     @if($staff->count() > 0)
-        <form action="{{ route('tenant.attendance.staff.store') }}" method="POST" id="staffAttendanceForm">
+        <form action="{{ route('tenant.attendance.staff.store') }}" method="POST" id="staffAttendanceForm" data-no-loading="true">
             @csrf
             <input type="hidden" name="date" value="{{ $date }}">
 
-            <div class="card sa-mark-card">
+            <div class="card sa-mark-card {{ $isLocked ? 'sa-form-locked' : '' }}" data-locked="{{ $isLocked ? '1' : '0' }}">
 
                 {{-- Enhanced Mark Attendance Header --}}
                 <div class="sa-mark-header">
@@ -323,7 +345,11 @@
                                     {{ $carbonDate->format('d M Y · l') }}
                                 </span>
 
-                                @if($markedCount === 0)
+                                @if($isLocked)
+                                    <span class="badge bg-label-danger rounded-pill">
+                                        <i class="ti tabler-lock me-1" style="font-size: 0.75rem;"></i>Locked (Read-Only)
+                                    </span>
+                                @elseif($markedCount === 0)
                                     <span class="badge bg-label-warning rounded-pill">
                                         <i class="ti tabler-alert-circle me-1" style="font-size: 0.75rem;"></i>Not Marked Yet
                                     </span>
@@ -339,7 +365,9 @@
                             </div>
 
                             <p class="text-muted small mb-0">
-                                @if($lastSavedRecord)
+                                @if($isLocked)
+                                    This attendance record is locked and read-only. Editing controls are disabled.
+                                @elseif($lastSavedRecord)
                                     Last saved {{ $lastSavedRecord->updated_at->diffForHumans() }}
                                     @if($lastSavedRecord->markedBy)
                                         by <strong>{{ $lastSavedRecord->markedBy->name }}</strong>
@@ -379,6 +407,15 @@
                              style="background-color: {{ $meta['hex'] }}; width: 0%;"></div>
                     @endforeach
                 </div>
+
+                @if($isLocked)
+                    <div class="sa-locked-strip" id="saLockedNoticeStrip">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="ti tabler-lock"></i>
+                            <span>Locked Attendance Record — Modifications are disabled for this date.</span>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Smart Action Toolbar --}}
                 <div class="sa-toolbar">
@@ -422,19 +459,19 @@
                         </div>
 
                         {{-- Right: Bulk Actions + Quick Time Fill --}}
-                        <div class="d-flex align-items-center flex-wrap gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2 sa-bulk-controls">
                             <span id="saBulkScopeHint" class="badge bg-label-secondary d-none" style="font-size: 0.72rem;">
                                 Applies to visible
                             </span>
 
                             <div class="btn-group btn-group-sm" role="group" aria-label="Quick bulk mark">
-                                <button type="button" class="btn btn-outline-success fw-semibold" onclick="markAllStaff('present')">
+                                <button type="button" class="btn btn-outline-success fw-semibold" onclick="markAllStaff('present')" {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="ti tabler-user-check me-1"></i>All Present
                                 </button>
-                                <button type="button" class="btn btn-outline-danger fw-semibold" onclick="markAllStaff('absent')">
+                                <button type="button" class="btn btn-outline-danger fw-semibold" onclick="markAllStaff('absent')" {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="ti tabler-user-x me-1"></i>All Absent
                                 </button>
-                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" {{ $isLocked ? 'disabled' : '' }}>
                                     <span class="visually-hidden">More bulk options</span>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -468,7 +505,8 @@
                                         class="btn btn-sm btn-outline-primary fw-semibold dropdown-toggle"
                                         data-bs-toggle="dropdown"
                                         data-bs-auto-close="outside"
-                                        aria-expanded="false">
+                                        aria-expanded="false"
+                                        {{ $isLocked ? 'disabled' : '' }}>
                                     <i class="ti tabler-clock me-1"></i>Set Times
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 280px;">
@@ -642,6 +680,7 @@
                                                            data-staff="{{ $member->id }}"
                                                            data-status="{{ $val }}"
                                                            {{ $defaultStatus === $val ? 'checked' : '' }}
+                                                           {{ $isLocked ? 'disabled' : '' }}
                                                            onchange="handleStatusChange({{ $member->id }}, '{{ $val }}')">
                                                     <label class="sa-status-pill"
                                                            for="{{ $radioId }}"
@@ -667,9 +706,9 @@
                                                        value="{{ $defaultInTime }}"
                                                        placeholder="In"
                                                        data-staff="{{ $member->id }}"
-                                                       autocomplete="off" readonly>
+                                                       autocomplete="off" readonly {{ $isLocked ? 'disabled' : '' }}>
                                                 <button type="button" class="sa-time-clear" title="Clear In Time"
-                                                        onclick="clearStaffTime(this)">
+                                                        onclick="clearStaffTime(this)" {{ $isLocked ? 'disabled' : '' }}>
                                                     <i class="ti tabler-x"></i>
                                                 </button>
                                             </div>
@@ -682,9 +721,9 @@
                                                        value="{{ $defaultOutTime }}"
                                                        placeholder="Out"
                                                        data-staff="{{ $member->id }}"
-                                                       autocomplete="off" readonly>
+                                                       autocomplete="off" readonly {{ $isLocked ? 'disabled' : '' }}>
                                                 <button type="button" class="sa-time-clear" title="Clear Out Time"
-                                                        onclick="clearStaffTime(this)">
+                                                        onclick="clearStaffTime(this)" {{ $isLocked ? 'disabled' : '' }}>
                                                     <i class="ti tabler-x"></i>
                                                 </button>
                                             </div>
@@ -699,14 +738,16 @@
                                                    name="attendance[{{ $member->id }}][remarks]"
                                                    class="form-control sa-remark-input"
                                                    value="{{ $defaultRemarks }}"
-                                                   placeholder="Optional note..."
+                                                   placeholder="{{ $isLocked ? 'Locked' : 'Optional note...' }}"
                                                    data-staff="{{ $member->id }}"
-                                                   maxlength="255">
+                                                   maxlength="255"
+                                                   {{ $isLocked ? 'disabled' : '' }}>
                                             <button type="button"
                                                     class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split"
                                                     data-bs-toggle="dropdown"
                                                     title="Quick remark presets"
-                                                    aria-expanded="false">
+                                                    aria-expanded="false"
+                                                    {{ $isLocked ? 'disabled' : '' }}>
                                                 <i class="ti tabler-note" style="font-size: 0.8rem;"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -754,24 +795,47 @@
 
                 {{-- Sticky Footer Action Bar --}}
                 <div class="sa-save-bar">
+                    @if($requiresHolidayConfirm)
+                        <div class="mb-2 px-3 py-2 rounded-3 border border-warning bg-label-warning bg-opacity-25">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="confirm_holiday_attendance"
+                                       value="1"
+                                       id="saConfirmHolidayCheckbox"
+                                       {{ old('confirm_holiday_attendance') ? 'checked' : '' }}>
+                                <label class="form-check-label small fw-semibold text-body" for="saConfirmHolidayCheckbox">
+                                    I confirm {{ $carbonDate->format('d M Y') }} ({{ $isSunday ? 'Sunday' : 'Holiday' }}) is a working day and want to submit non-holiday staff attendance.
+                                </label>
+                            </div>
+                        </div>
+                    @endif
                     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                         <div class="d-flex align-items-center flex-wrap gap-2">
-                            <span id="saDirtyBadge" class="sa-dirty-pill {{ $markedCount === 0 ? 'is-dirty' : 'is-clean' }}">
-                                <span class="app-badge-dot" style="background: currentColor;"></span>
+                            <span id="saDirtyBadge" class="sa-dirty-pill {{ $isLocked ? 'is-locked' : ($markedCount === 0 ? 'is-dirty' : 'is-clean') }}">
+                                @if($isLocked)
+                                    <i class="ti tabler-lock" style="font-size: 0.85rem;"></i>
+                                @else
+                                    <span class="app-badge-dot" style="background: currentColor;"></span>
+                                @endif
                                 <span id="saDirtyText">
-                                    {{ $markedCount === 0 ? 'Not yet saved for this date' : 'Up to date' }}
+                                    @if($isLocked)
+                                        Record Locked · Read-Only
+                                    @else
+                                        {{ $markedCount === 0 ? 'Not yet saved for this date' : 'Up to date' }}
+                                    @endif
                                 </span>
                             </span>
                             <span class="text-muted small" id="saFooterSummaryText"></span>
                         </div>
 
                         <div class="d-flex align-items-center gap-2 ms-md-auto">
-                            <button type="button" id="saResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetUnsavedChanges()">
+                            <button type="button" id="saResetChangesBtn" class="btn btn-outline-secondary d-none" onclick="resetUnsavedChanges()" {{ $isLocked ? 'disabled' : '' }}>
                                 <i class="ti tabler-refresh me-1"></i>Discard Changes
                             </button>
-                            <button type="submit" id="saSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ ! empty($lockReason) ? 'disabled' : '' }}>
-                                <i class="icon-base ti {{ ! empty($lockReason) ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
-                                <span id="saSaveBtnLabel">{{ ! empty($lockReason) ? 'Attendance Locked' : 'Save Attendance' }}</span>
+                            <button type="submit" id="saSaveSubmitBtn" class="btn btn-primary px-4 fw-semibold" {{ $isLocked ? 'disabled' : '' }}>
+                                <i class="icon-base ti {{ $isLocked ? 'tabler-lock' : 'tabler-device-floppy' }} me-1"></i>
+                                <span id="saSaveBtnLabel">{{ $isLocked ? 'Attendance Locked' : 'Save Attendance' }}</span>
                             </button>
                         </div>
                     </div>
@@ -810,6 +874,9 @@
         holiday: 'Holiday',
     };
     const SA_INIT_MARKED = {{ $markedCount }};
+    const SA_IS_LOCKED = {{ $isLocked ? 'true' : 'false' }};
+    const SA_REQUIRES_HOLIDAY_CONFIRM = {{ $requiresHolidayConfirm ? 'true' : 'false' }};
+    const SA_DAY_WARNING_LABEL = @js($isSunday ? 'Sunday (Weekly Off)' : 'School Holiday');
 
     let activeQuickFilter = 'all';
     let activeStatusFilter = '';
@@ -944,7 +1011,11 @@
         const resetBtn = document.getElementById('saResetChangesBtn');
 
         if (dirtyBadge && dirtyText) {
-            if (modifiedCount > 0) {
+            if (SA_IS_LOCKED) {
+                dirtyBadge.className = 'sa-dirty-pill is-locked';
+                dirtyText.textContent = 'Record Locked · Read-Only';
+                resetBtn?.classList.add('d-none');
+            } else if (modifiedCount > 0) {
                 dirtyBadge.className = 'sa-dirty-pill is-dirty';
                 dirtyText.textContent = `${modifiedCount} unsaved ${modifiedCount === 1 ? 'change' : 'changes'}`;
                 resetBtn?.classList.remove('d-none');
@@ -1001,6 +1072,7 @@
     }
 
     window.handleStatusChange = function(staffId, status) {
+        if (SA_IS_LOCKED) return;
         const row = document.querySelector(`.sa-row[data-staff="${staffId}"]`);
         if (!row) return;
         row.dataset.currentStatus = status;
@@ -1017,6 +1089,7 @@
     };
 
     window.markAllStaff = function(status) {
+        if (SA_IS_LOCKED) return;
         const targetRows = getVisibleRows();
         targetRows.forEach(row => {
             const staffId = row.dataset.staff;
@@ -1037,6 +1110,7 @@
     };
 
     window.setBulkTimeInputs = function(inVal, outVal) {
+        if (SA_IS_LOCKED) return;
         const inEl = document.getElementById('saBulkInTime');
         const outEl = document.getElementById('saBulkOutTime');
         if (inEl?._flatpickr) inEl._flatpickr.setDate(inVal, true);
@@ -1047,6 +1121,7 @@
     };
 
     window.applyBulkTimes = function() {
+        if (SA_IS_LOCKED) return;
         const inVal = document.getElementById('saBulkInTime')?.value || '';
         const outVal = document.getElementById('saBulkOutTime')?.value || '';
         const onlyEmpty = document.getElementById('saBulkOnlyEmpty')?.checked ?? true;
@@ -1073,6 +1148,7 @@
     };
 
     window.clearVisibleTimes = function() {
+        if (SA_IS_LOCKED) return;
         getVisibleRows().forEach(row => {
             [row.querySelector('.sa-in-time'), row.querySelector('.sa-out-time')].forEach(input => {
                 if (!input) return;
@@ -1085,6 +1161,7 @@
     };
 
     window.clearStaffTime = function(btn) {
+        if (SA_IS_LOCKED) return;
         const field = btn.closest('.sa-time-field');
         const input = field?.querySelector('.flatpickr-time');
         const row = btn.closest('.sa-row');
@@ -1098,6 +1175,7 @@
     };
 
     window.setStaffRemark = function(staffId, text) {
+        if (SA_IS_LOCKED) return;
         const row = document.querySelector(`.sa-row[data-staff="${staffId}"]`);
         const input = row?.querySelector('.sa-remark-input');
         if (!input) return;
@@ -1106,6 +1184,7 @@
     };
 
     window.resetUnsavedChanges = function() {
+        if (SA_IS_LOCKED) return;
         getRows().forEach(row => {
             const initStatus = row.dataset.initialStatus;
             const initIn = row.dataset.initialIn || '';
@@ -1180,6 +1259,12 @@
             altFormat:   'D, d M Y',
             defaultDate: '{{ $date }}',
             allowInput:  false,
+            onDayCreate: function(dObj, dStr, fp, dayElem) {
+                if (dayElem.dateObj && dayElem.dateObj.getDay() === 0) {
+                    dayElem.classList.add('att-sunday-day');
+                    dayElem.title = 'Sunday (Weekly Off)';
+                }
+            },
             onChange: function(selectedDates, dateStr) {
                 document.getElementById('staffFilterForm')
                     .querySelector('[name="date"]').value = dateStr;
@@ -1187,40 +1272,42 @@
             },
         });
 
-        // Bulk time pickers
-        document.querySelectorAll('.flatpickr-bulk-time').forEach(function(el) {
-            flatpickr(el, {
-                enableTime: true,
-                noCalendar: true,
-                dateFormat: 'H:i',
-                altInput: true,
-                altFormat: 'h:i K',
-                allowInput: false,
-                time_24hr: false,
-                minuteIncrement: 5,
-                defaultDate: el.value || null,
+        if (!SA_IS_LOCKED) {
+            // Bulk time pickers
+            document.querySelectorAll('.flatpickr-bulk-time').forEach(function(el) {
+                flatpickr(el, {
+                    enableTime: true,
+                    noCalendar: true,
+                    dateFormat: 'H:i',
+                    altInput: true,
+                    altFormat: 'h:i K',
+                    allowInput: false,
+                    time_24hr: false,
+                    minuteIncrement: 5,
+                    defaultDate: el.value || null,
+                });
             });
-        });
 
-        // Row time pickers
-        document.querySelectorAll('.flatpickr-time').forEach(function(el) {
-            flatpickr(el, {
-                enableTime: true,
-                noCalendar: true,
-                dateFormat: 'H:i',
-                altInput: true,
-                altFormat: 'h:i K',
-                allowInput: false,
-                time_24hr: false,
-                minuteIncrement: 5,
-                defaultDate: el.value || null,
-                onChange: function() {
-                    const row = el.closest('.sa-row');
-                    if (row) updateRowDuration(row);
-                    refreshLiveMetrics();
-                },
+            // Row time pickers
+            document.querySelectorAll('.flatpickr-time').forEach(function(el) {
+                flatpickr(el, {
+                    enableTime: true,
+                    noCalendar: true,
+                    dateFormat: 'H:i',
+                    altInput: true,
+                    altFormat: 'h:i K',
+                    allowInput: false,
+                    time_24hr: false,
+                    minuteIncrement: 5,
+                    defaultDate: el.value || null,
+                    onChange: function() {
+                        const row = el.closest('.sa-row');
+                        if (row) updateRowDuration(row);
+                        refreshLiveMetrics();
+                    },
+                });
             });
-        });
+        }
 
         // Remark change listeners
         document.querySelectorAll('.sa-remark-input').forEach(input => {
@@ -1307,8 +1394,61 @@
             if (activeStatusFilter) toggleStatusCardFilter(activeStatusFilter);
         });
 
-        // Submit loading state
-        document.getElementById('staffAttendanceForm')?.addEventListener('submit', function() {
+        // Submit loading state + Sunday/Holiday guard
+        const saForm = document.getElementById('staffAttendanceForm');
+        saForm?.addEventListener('submit', function(e) {
+            if (SA_IS_LOCKED) {
+                e.preventDefault();
+                return;
+            }
+
+            const hasWorkingEntries = getRows().some(row => (row.dataset.currentStatus || 'present') !== 'holiday');
+            if (SA_REQUIRES_HOLIDAY_CONFIRM && hasWorkingEntries) {
+                const confirmBox = document.getElementById('saConfirmHolidayCheckbox');
+                if (confirmBox && !confirmBox.checked) {
+                    e.preventDefault();
+                    const proceedSubmit = () => {
+                        confirmBox.checked = true;
+                        const btn = document.getElementById('saSaveSubmitBtn');
+                        const lbl = document.getElementById('saSaveBtnLabel');
+                        if (btn && lbl) {
+                            btn.disabled = true;
+                            lbl.textContent = 'Saving...';
+                        }
+                        saForm.submit();
+                    };
+
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: `${SA_DAY_WARNING_LABEL} Warning`,
+                            text: `The selected date is a ${SA_DAY_WARNING_LABEL}. Are you sure you want to submit non-holiday staff attendance?`,
+                            showCancelButton: true,
+                            confirmButtonText: 'Yes, Submit Attendance',
+                            cancelButtonText: 'Cancel',
+                            customClass: {
+                                popup: 'att-swal-popup',
+                                title: 'att-swal-title',
+                                htmlContainer: 'att-swal-text',
+                                actions: 'att-swal-actions',
+                                confirmButton: 'btn btn-warning me-2',
+                                cancelButton: 'btn btn-outline-secondary'
+                            },
+                            buttonsStyling: false
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                proceedSubmit();
+                            } else {
+                                confirmBox.focus();
+                            }
+                        });
+                    } else if (window.confirm(`The selected date is a ${SA_DAY_WARNING_LABEL}. Do you still want to submit staff attendance?`)) {
+                        proceedSubmit();
+                    }
+                    return;
+                }
+            }
+
             const btn = document.getElementById('saSaveSubmitBtn');
             const lbl = document.getElementById('saSaveBtnLabel');
             if (btn && lbl) {

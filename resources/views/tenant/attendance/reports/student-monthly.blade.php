@@ -54,11 +54,19 @@
                                 style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                             <i class="icon-base ti tabler-download me-1"></i> CSV
                         </button>
+                        <a href="{{ route('tenant.attendance.reports.students.monthly.print', array_filter([
+                                'month' => $month,
+                                'year' => $year,
+                                'class_id' => $classId,
+                                'section_id' => $sectionId,
+                                'threshold' => $threshold,
+                            ])) }}"
+                           target="_blank"
+                           class="btn fw-semibold px-3"
+                           style="background: #fff; color: #2563eb; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
+                            <i class="icon-base ti tabler-printer me-1"></i> Print Report
+                        </a>
                     @endif
-                    <button type="button" onclick="window.print()" class="btn fw-semibold px-3"
-                            style="background: #fff; color: #2563eb; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);">
-                        <i class="icon-base ti tabler-printer me-1"></i> Print Report
-                    </button>
                 </div>
             </div>
         </div>
@@ -67,40 +75,50 @@
     {{-- Filters --}}
     <div class="card mb-4 att-no-print" style="border-radius: 1rem;">
         <div class="card-body py-3">
+            @if(! empty($classValidationError) || $errors->has('class_id'))
+                <div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3" role="alert">
+                    <i class="icon-base ti tabler-alert-circle"></i>
+                    <span>{{ $classValidationError ?? $errors->first('class_id') }}</span>
+                </div>
+            @endif
             <form method="GET" action="{{ route('tenant.attendance.reports.students.monthly') }}" id="stuMonthlyFilterForm">
+                <input type="hidden" name="submitted" value="1">
                 <div class="row g-3 align-items-end">
-                    <div class="col-xl-3 col-lg-4 col-md-6">
-                        <label class="form-label fw-semibold small mb-1">Month & Year</label>
+                    <div class="col-12 col-md-7 col-lg-6 col-xl-5 col-xxl-4">
+                        <label class="form-label fw-semibold small mb-1">Month &amp; Year</label>
                         <div class="d-flex align-items-center gap-2">
                             <a href="{{ route('tenant.attendance.reports.students.monthly', array_merge($monthQuery, ['month' => $prevMonthDate->month, 'year' => $prevMonthDate->year])) }}"
-                               class="btn btn-sm btn-icon btn-outline-secondary" title="Previous Month ({{ $prevMonthDate->format('M Y') }})">
+                               class="btn btn-icon btn-outline-secondary flex-shrink-0" title="Previous Month ({{ $prevMonthDate->format('M Y') }})">
                                 <i class="ti tabler-chevron-left"></i>
                             </a>
-                            <select name="month" class="form-select form-select-sm">
-                                @foreach($months as $m => $name)
-                                    <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
-                                        {{ $name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <select name="year" class="form-select form-select-sm" style="max-width: 96px;">
-                                @foreach(range(now()->year, now()->year - 2) as $y)
-                                    <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
-                                        {{ $y }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <div class="input-group flex-grow-1" style="min-width: 220px;">
+                                <select name="month" id="stuMonthlyMonthSelect" class="form-select" style="min-width: 132px;" aria-label="Month">
+                                    @foreach($months as $m => $name)
+                                        <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>
+                                            {{ $name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <select name="year" id="stuMonthlyYearSelect" class="form-select flex-grow-0" style="width: 96px; min-width: 88px;" aria-label="Year">
+                                    @foreach(range(now()->year, now()->year - 2) as $y)
+                                        <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>
+                                            {{ $y }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                             <a href="{{ route('tenant.attendance.reports.students.monthly', array_merge($monthQuery, ['month' => $nextMonthDate->month, 'year' => $nextMonthDate->year])) }}"
-                               class="btn btn-sm btn-icon btn-outline-secondary" title="Next Month ({{ $nextMonthDate->format('M Y') }})">
+                               class="btn btn-icon btn-outline-secondary flex-shrink-0" title="Next Month ({{ $nextMonthDate->format('M Y') }})">
                                 <i class="ti tabler-chevron-right"></i>
                             </a>
                         </div>
                     </div>
 
-                    <div class="col-xl-2 col-lg-3 col-md-6">
-                        <label class="form-label fw-semibold small mb-1">Class</label>
-                        <select name="class_id" id="stuMonthlyClassSelect" class="form-select form-select-sm"
-                                onchange="document.getElementById('stuMonthlySectionSelect') && (document.getElementById('stuMonthlySectionSelect').value = ''); document.getElementById('stuMonthlyFilterForm').submit();">
+                    <div class="col-12 col-sm-6 col-md-5 col-lg-3 col-xl-3 col-xxl-2">
+                        <label class="form-label fw-semibold small mb-1" for="stuMonthlyClassSelect">
+                            Class <span class="text-danger">*</span>
+                        </label>
+                        <select name="class_id" id="stuMonthlyClassSelect" class="form-select" required>
                             <option value="">Select Class</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->id }}"
@@ -112,9 +130,9 @@
                     </div>
 
                     @if($sections->count() > 0)
-                        <div class="col-xl-2 col-lg-2 col-md-4">
-                            <label class="form-label fw-semibold small mb-1">Section</label>
-                            <select name="section_id" id="stuMonthlySectionSelect" class="form-select form-select-sm">
+                        <div class="col-6 col-sm-6 col-md-4 col-lg-3 col-xl-2 col-xxl-2">
+                            <label class="form-label fw-semibold small mb-1" for="stuMonthlySectionSelect">Section</label>
+                            <select name="section_id" id="stuMonthlySectionSelect" class="form-select">
                                 <option value="">All Sections</option>
                                 @foreach($sections as $section)
                                     <option value="{{ $section->id }}"
@@ -126,17 +144,17 @@
                         </div>
                     @endif
 
-                    <div class="col-xl-2 col-lg-2 col-md-4">
-                        <label class="form-label fw-semibold small mb-1">Defaulter Below</label>
-                        <div class="input-group input-group-sm">
-                            <input type="number" name="threshold" class="form-control"
+                    <div class="col-6 col-sm-6 col-md-4 col-lg-3 col-xl-2 col-xxl-2">
+                        <label class="form-label fw-semibold small mb-1" for="stuMonthlyThresholdInput">Defaulter Below</label>
+                        <div class="input-group">
+                            <input type="number" name="threshold" id="stuMonthlyThresholdInput" class="form-control"
                                    value="{{ $threshold }}" min="1" max="100">
                             <span class="input-group-text">%</span>
                         </div>
                     </div>
 
-                    <div class="col-xl-2 col-lg-2 col-md-4">
-                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2 col-xxl-2">
+                        <button type="submit" id="stuMonthlyGenerateBtn" class="btn btn-primary w-100 fw-semibold">
                             <i class="icon-base ti tabler-filter me-1"></i> Generate
                         </button>
                     </div>
@@ -266,6 +284,9 @@
                             <i class="ti tabler-search att-search-icon"></i>
                             <input type="text" id="stuMonthlySearch" class="form-control form-control-sm"
                                    placeholder="Search student or admission no..." autocomplete="off">
+                            <button type="button" id="stuMonthlySearchClear" class="att-search-clear" title="Clear search">
+                                <i class="ti tabler-x" style="font-size: 0.85rem;"></i>
+                            </button>
                         </div>
 
                         <button type="button" class="att-filter-chip active" data-stu-monthly-filter="all">
@@ -464,9 +485,36 @@ document.addEventListener('DOMContentLoaded', function() {
         applyStuMonthlyFilters();
     };
 
-    document.getElementById('stuMonthlySearch')?.addEventListener('input', function() {
+    const filterForm = document.getElementById('stuMonthlyFilterForm');
+    const classSelect = document.getElementById('stuMonthlyClassSelect');
+    const sectionSelect = document.getElementById('stuMonthlySectionSelect');
+
+    if (classSelect) {
+        classSelect.addEventListener('change', function() {
+            if (sectionSelect) {
+                sectionSelect.value = '';
+            }
+            if (this.value) {
+                filterForm?.submit();
+            }
+        });
+    }
+
+    const monthlySearchInput = document.getElementById('stuMonthlySearch');
+    const monthlySearchClear = document.getElementById('stuMonthlySearchClear');
+
+    monthlySearchInput?.addEventListener('input', function() {
         searchQuery = this.value.trim().toLowerCase();
+        monthlySearchClear?.classList.toggle('show', searchQuery.length > 0);
         applyStuMonthlyFilters();
+    });
+
+    monthlySearchClear?.addEventListener('click', function() {
+        if (monthlySearchInput) monthlySearchInput.value = '';
+        searchQuery = '';
+        this.classList.remove('show');
+        applyStuMonthlyFilters();
+        monthlySearchInput?.focus();
     });
 
     document.querySelectorAll('[data-stu-monthly-filter]').forEach(btn => {

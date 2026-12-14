@@ -200,6 +200,8 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('tenant.attendance.reports.daily.export');
                 Route::get('/attendance/reports/students/monthly', [AttendanceReportController::class, 'studentMonthly'])
                     ->name('tenant.attendance.reports.students.monthly');
+                Route::get('/attendance/reports/students/monthly/print', [AttendanceReportController::class, 'studentMonthlyPrint'])
+                    ->name('tenant.attendance.reports.students.monthly.print');
             });
             Route::get('/attendance/reports/staff/monthly', [AttendanceReportController::class, 'staffMonthly'])
                 ->middleware('module:staff_attendance')

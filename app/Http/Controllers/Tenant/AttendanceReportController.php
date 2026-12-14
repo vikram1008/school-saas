@@ -23,6 +23,50 @@ class AttendanceReportController extends Controller
     // Monthly student attendance report
     public function studentMonthly(Request $request)
     {
+        $data = $this->buildStudentMonthlyReport($request);
+
+        $classValidationError = null;
+        if (($request->boolean('submitted') || $request->exists('class_id')) && ! $data['classId']) {
+            $classValidationError = 'Please select a class before generating the monthly attendance report.';
+        }
+
+        return view('tenant.attendance.reports.student-monthly', array_merge($data, [
+            'classValidationError' => $classValidationError,
+        ]));
+    }
+
+    // Print-friendly monthly student attendance report
+    public function studentMonthlyPrint(Request $request)
+    {
+        $data = $this->buildStudentMonthlyReport($request);
+
+        if (! $data['classId']) {
+            return redirect()
+                ->route('tenant.attendance.reports.students.monthly', array_filter([
+                    'month' => $data['month'],
+                    'year' => $data['year'],
+                    'threshold' => $data['threshold'],
+                    'submitted' => 1,
+                ]))
+                ->withErrors(['class_id' => 'Please select a class before printing the monthly attendance report.']);
+        }
+
+        $selectedClass = $data['classes']->firstWhere('id', $data['classId']);
+        $selectedSection = $data['sectionId'] ? $data['sections']->firstWhere('id', $data['sectionId']) : null;
+
+        return view('tenant.attendance.reports.student-monthly-print', array_merge($data, [
+            'selectedClass' => $selectedClass,
+            'selectedSection' => $selectedSection,
+        ]));
+    }
+
+    /**
+     * Build shared dataset for student monthly attendance report & print views.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildStudentMonthlyReport(Request $request): array
+    {
         $user = $this->tenantUser();
         $user->authorizePermission('can_view_attendance_reports');
 
@@ -30,11 +74,11 @@ class AttendanceReportController extends Controller
         $activeYear = AcademicYear::active();
         $classes = $scope->accessibleClasses($user, $activeYear?->id, classTeacherOnly: true);
 
-        $month = (int) ($request->month ?? now()->month);
-        $year = (int) ($request->year ?? now()->year);
+        $month = max(1, min(12, (int) ($request->month ?? now()->month)));
+        $year = max(2020, min(2100, (int) ($request->year ?? now()->year)));
         $classId = $request->filled('class_id') ? (int) $request->class_id : null;
         $sectionId = $scope->resolveSectionIdForClass($classId, $request->section_id);
-        $threshold = (int) ($request->threshold ?? 75); // defaulter threshold %
+        $threshold = max(1, min(100, (int) ($request->threshold ?? 75))); // defaulter threshold %
 
         if ($classId && ! $scope->canAccessClassSection($user, $classId, $sectionId, classTeacherOnly: true, academicYearId: $activeYear?->id)) {
             abort(403, 'You can only view attendance reports for your assigned classes.');
@@ -116,11 +160,11 @@ class AttendanceReportController extends Controller
             $m => Carbon::create()->month($m)->format('F'),
         ]);
 
-        return view('tenant.attendance.reports.student-monthly', compact(
+        return compact(
             'classes', 'sections', 'reportData', 'defaulters', 'reportSummary',
             'month', 'year', 'classId', 'sectionId',
             'workingDays', 'threshold', 'months', 'activeYear'
-        ));
+        );
     }
 
     // Daily summary report

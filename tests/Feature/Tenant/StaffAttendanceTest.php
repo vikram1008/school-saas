@@ -4,6 +4,7 @@ use App\Http\Controllers\Tenant\StaffAttendanceController;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\StaffAttendance;
+use App\Models\StaffPermission;
 use App\Models\StaffProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
@@ -216,4 +217,74 @@ test('staff attendance store validates allowed status values', function () {
 
     expect(fn () => $controller->store($request))
         ->toThrow(ValidationException::class);
+});
+
+test('staff attendance warns on sundays, allows holiday status, and requires confirmation for working statuses', function () {
+    $staff = createStaffMember();
+    $sundayDate = '2026-12-13';
+    $controller = new StaffAttendanceController;
+
+    $view = $controller->index(Request::create('/attendance/staff', 'GET', ['date' => $sundayDate]));
+    expect($view->getData()['isSunday'])->toBeTrue()
+        ->and($view->render())->toContain('Sunday / Weekly Holiday Alert:');
+
+    // Present status on Sunday without confirmation throws ValidationException
+    expect(fn () => $controller->store(Request::create('/attendance/staff', 'POST', [
+        'date' => $sundayDate,
+        'attendance' => [
+            $staff->id => ['status' => 'present'],
+        ],
+    ])))->toThrow(ValidationException::class);
+
+    // Holiday status on Sunday succeeds without extra confirmation
+    $holidayResponse = $controller->store(Request::create('/attendance/staff', 'POST', [
+        'date' => $sundayDate,
+        'attendance' => [
+            $staff->id => ['status' => 'holiday'],
+        ],
+    ]));
+    expect($holidayResponse->isRedirect())->toBeTrue()
+        ->and(StaffAttendance::where('staff_profile_id', $staff->id)->whereDate('date', $sundayDate)->value('status'))->toBe('holiday');
+
+    // Working status on Sunday succeeds when confirmed
+    $confirmedResponse = $controller->store(Request::create('/attendance/staff', 'POST', [
+        'date' => $sundayDate,
+        'confirm_holiday_attendance' => '1',
+        'attendance' => [
+            $staff->id => ['status' => 'present'],
+        ],
+    ]));
+    expect($confirmedResponse->isRedirect())->toBeTrue()
+        ->and(StaffAttendance::where('staff_profile_id', $staff->id)->whereDate('date', $sundayDate)->value('status'))->toBe('present');
+});
+
+test('locked staff attendance view disables controls for non-admin staff', function () {
+    $this->tenant->update(['attendance_lock_days' => 2]);
+    createStaffMember(['first_name' => 'Meera', 'last_name' => 'Joshi']);
+
+    $operator = TenantUser::create([
+        'name' => 'Attendance Clerk',
+        'email' => 'clerk@horizon.test',
+        'password' => Hash::make('password'),
+        'role' => 'receptionist',
+        'is_active' => true,
+    ]);
+    StaffPermission::create([
+        'user_id' => $operator->id,
+        'can_mark_staff_attendance' => true,
+    ]);
+
+    Auth::guard('tenant')->login($operator);
+
+    $candidate = now()->subDays(5);
+    $lockedDate = ($candidate->isSunday() ? $candidate->copy()->subDay() : $candidate)->toDateString();
+
+    $controller = new StaffAttendanceController;
+    $html = $controller->index(Request::create('/attendance/staff', 'GET', ['date' => $lockedDate]))->render();
+
+    expect($html)->toContain('sa-form-locked')
+        ->and($html)->toContain('Locked (Read-Only)')
+        ->and($html)->toContain('Record Locked · Read-Only')
+        ->and($html)->toMatch('/class="staff-radio visually-hidden"[^>]*disabled/')
+        ->and($html)->toMatch('/class="form-control sa-remark-input"[^>]*disabled/');
 });

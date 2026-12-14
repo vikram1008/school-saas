@@ -19,6 +19,13 @@ class StaffAttendance extends Model
         'date' => 'date',
     ];
 
+    public function setDateAttribute($value): void
+    {
+        $this->attributes['date'] = $value instanceof \DateTimeInterface
+            ? $value->format('Y-m-d')
+            : substr((string) $value, 0, 10);
+    }
+
     public function staff()
     {
         return $this->belongsTo(StaffProfile::class, 'staff_profile_id');

@@ -404,3 +404,140 @@ test('attendance report views render daily summary, student monthly, and staff m
         ->and($staffMonthlyView->getData()['reportSummary']['average_percentage'])->toBe(100.0)
         ->and($staffMonthlyView->render())->toContain('Priya Nair');
 });
+
+test('student attendance warns on sundays and holidays and requires confirmation to submit', function () {
+    ['admin' => $admin, 'year' => $year, 'class' => $class, 'section' => $section] = setupStudentAttendanceContext();
+
+    $student = createStudentForAttendance($class, $section);
+    $controller = new StudentAttendanceController;
+    $sundayDate = '2026-12-13'; // Sunday
+
+    $sundayView = $controller->index(Request::create('/attendance/students', 'GET', [
+        'date' => $sundayDate,
+        'class_id' => $class->id,
+    ]));
+
+    expect($sundayView->getData()['isSunday'])->toBeTrue();
+    $sundayHtml = $sundayView->render();
+    expect($sundayHtml)->toContain('Sunday / Weekly Holiday Alert:')
+        ->and($sundayHtml)->toContain('confirm_holiday_attendance');
+
+    // Submitting on Sunday without confirmation is rejected
+    expect(fn () => $controller->store(Request::create('/attendance/students', 'POST', [
+        'date' => $sundayDate,
+        'class_id' => $class->id,
+        'academic_year_id' => $year->id,
+        'attendance_type' => 'class_wise',
+        'attendance' => [
+            $student->id => ['status' => 'present'],
+        ],
+    ])))->toThrow(ValidationException::class);
+
+    // Submitting on Sunday with confirmation succeeds
+    $response = $controller->store(Request::create('/attendance/students', 'POST', [
+        'date' => $sundayDate,
+        'class_id' => $class->id,
+        'academic_year_id' => $year->id,
+        'attendance_type' => 'class_wise',
+        'confirm_holiday_attendance' => '1',
+        'attendance' => [
+            $student->id => ['status' => 'present'],
+        ],
+    ]));
+
+    expect($response->isRedirect())->toBeTrue()
+        ->and(StudentAttendance::where('student_profile_id', $student->id)->whereDate('date', $sundayDate)->exists())->toBeTrue();
+
+    // Weekday marked as holiday in staff attendance also requires confirmation
+    $holidayWeekday = '2026-10-02'; // Friday
+    $staffUser = TenantUser::create([
+        'name' => 'Holiday Staff',
+        'email' => 'holiday-staff@sunrise.test',
+        'password' => Hash::make('password'),
+        'role' => 'teacher',
+        'is_active' => true,
+    ]);
+    $staffProfile = StaffProfile::create([
+        'user_id' => $staffUser->id,
+        'staff_type' => 'teaching',
+        'employee_code' => 'EMP-901',
+        'first_name' => 'Holiday',
+        'last_name' => 'Staff',
+        'status' => 'active',
+    ]);
+    StaffAttendance::create([
+        'staff_profile_id' => $staffProfile->id,
+        'date' => $holidayWeekday,
+        'status' => 'holiday',
+        'marked_by' => $admin->id,
+    ]);
+
+    expect(fn () => $controller->store(Request::create('/attendance/students', 'POST', [
+        'date' => $holidayWeekday,
+        'class_id' => $class->id,
+        'academic_year_id' => $year->id,
+        'attendance_type' => 'class_wise',
+        'attendance' => [
+            $student->id => ['status' => 'present'],
+        ],
+    ])))->toThrow(ValidationException::class);
+});
+
+test('student monthly report validates missing class on submit and renders print-friendly report', function () {
+    ['admin' => $admin, 'year' => $year, 'class' => $class, 'section' => $section] = setupStudentAttendanceContext();
+
+    $student = createStudentForAttendance($class, $section, [
+        'first_name' => 'Anika',
+        'last_name' => 'Rao',
+        'admission_number' => 'ADM-301',
+    ]);
+
+    StudentAttendance::create([
+        'student_profile_id' => $student->id,
+        'class_id' => $class->id,
+        'section_id' => $section->id,
+        'academic_year_id' => $year->id,
+        'date' => '2026-10-12',
+        'status' => 'present',
+        'attendance_type' => 'class_wise',
+        'marked_by' => $admin->id,
+    ]);
+
+    $controller = new AttendanceReportController;
+
+    // Initial visit has no validation error
+    $initialView = $controller->studentMonthly(Request::create('/attendance/reports/students/monthly', 'GET'));
+    expect($initialView->getData()['classValidationError'])->toBeNull();
+
+    // Explicit form submit without class shows validation message
+    $missingClassView = $controller->studentMonthly(Request::create('/attendance/reports/students/monthly', 'GET', [
+        'month' => 10,
+        'year' => 2026,
+        'submitted' => '1',
+    ]));
+    expect($missingClassView->getData()['classValidationError'])->not->toBeNull()
+        ->and($missingClassView->getData()['reportData'])->toHaveCount(0)
+        ->and($missingClassView->render())->toContain('Please select a class before generating the monthly attendance report.');
+
+    // Print route without class redirects back with error
+    $redirectPrint = $controller->studentMonthlyPrint(Request::create('/attendance/reports/students/monthly/print', 'GET', [
+        'month' => 10,
+        'year' => 2026,
+    ]));
+    expect($redirectPrint->isRedirect())->toBeTrue();
+
+    // Print route with class renders dedicated print layout
+    $printView = $controller->studentMonthlyPrint(Request::create('/attendance/reports/students/monthly/print', 'GET', [
+        'month' => 10,
+        'year' => 2026,
+        'class_id' => $class->id,
+    ]));
+    $printHtml = $printView->render();
+
+    expect($printView->getName())->toBe('tenant.attendance.reports.student-monthly-print')
+        ->and($printHtml)->toContain('Sunrise Public School')
+        ->and($printHtml)->toContain('Monthly Attendance Report')
+        ->and($printHtml)->toContain('Anika Rao')
+        ->and($printHtml)->toContain('ADM-301')
+        ->and($printHtml)->toContain('Class Teacher');
+});
