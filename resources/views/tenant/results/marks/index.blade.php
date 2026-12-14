@@ -187,15 +187,29 @@
             <input type="hidden" name="exam_subject_id" value="{{ $subjectId }}">
 
             <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h5 class="mb-0">
                         Enter Marks — {{ $students->count() }} Students
                     </h5>
                     @if(empty($isExamLocked))
-                    <button type="button" class="btn btn-sm btn-outline-warning"
-                            onclick="markAllAbsent()">
-                        <i class="icon-base ti tabler-user-off me-1"></i> Mark All Absent
-                    </button>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                                id="undoMarkAllAbsentBtn"
+                                onclick="undoBulkAbsentAction()">
+                            <i class="icon-base ti tabler-arrow-back-up me-1"></i> Undo Mark All Absent
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-none"
+                                id="resetMarksBtn"
+                                onclick="resetMarksForm()">
+                            <i class="icon-base ti tabler-refresh me-1"></i> Reset Changes
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-warning"
+                                id="markAllAbsentBtn"
+                                data-mode="mark"
+                                onclick="handleBulkAbsentAction()">
+                            <i class="icon-base ti tabler-user-off me-1"></i> Mark All Absent
+                        </button>
+                    </div>
                     @endif
                 </div>
                 <div class="table-responsive">
@@ -252,6 +266,7 @@
                                                id="absent_{{ $student->id }}"
                                                class="form-check-input absent-check"
                                                value="1"
+                                               tabindex="-1"
                                                {{ $existing?->is_absent ? 'checked' : '' }}
                                                {{ ! empty($isExamLocked) ? 'disabled' : '' }}
                                                data-student="{{ $student->id }}"
@@ -260,7 +275,9 @@
                                     <td>
                                         <input type="text"
                                                name="marks[{{ $student->id }}][remarks]"
-                                               class="form-control form-control-sm"
+                                               id="remarks_{{ $student->id }}"
+                                               class="form-control form-control-sm remarks-input"
+                                               tabindex="-1"
                                                value="{{ $existing?->remarks }}"
                                                {{ ! empty($isExamLocked) ? 'disabled' : '' }}
                                                placeholder="Optional...">
@@ -355,7 +372,7 @@ function submitMarksFilter(changedLevel) {
     form.submit();
 }
 
-function toggleAbsent(checkbox) {
+function applyAbsentStateToRow(checkbox) {
     const studentId = checkbox.dataset.student;
     const marksInput = document.getElementById(`marks_${studentId}`);
     const row = document.getElementById(`row-${studentId}`);
@@ -368,9 +385,14 @@ function toggleAbsent(checkbox) {
     } else {
         marksInput.disabled = false;
         row.classList.remove('table-secondary');
+        highlightRow(studentId, marksInput.value);
     }
+}
 
+function toggleAbsent(checkbox) {
+    applyAbsentStateToRow(checkbox);
     updateMarksProgress();
+    syncMarksActionButtons();
 }
 
 function highlightRow(studentId, value) {
@@ -411,19 +433,151 @@ function updateMarksProgress() {
     progressEl.textContent = `${total} students · ${entered} entered · ${absent} absent · ${pending} remaining`;
 }
 
-function markAllAbsent() {
-    if (!confirm('Mark all students as absent?')) return;
-    hasUnsavedMarksChanges = true;
+function captureMarksSnapshot() {
+    const snapshot = {};
     document.querySelectorAll('.absent-check').forEach(cb => {
-        cb.checked = true;
-        toggleAbsent(cb);
+        const studentId = cb.dataset.student;
+        const marksInput = document.getElementById(`marks_${studentId}`);
+        const remarksInput = document.getElementById(`remarks_${studentId}`);
+        snapshot[studentId] = {
+            marks: marksInput ? marksInput.value : '',
+            isAbsent: cb.checked,
+            remarks: remarksInput ? remarksInput.value : '',
+        };
     });
+    return snapshot;
+}
+
+function applyMarksSnapshot(snapshot) {
+    if (!snapshot) return;
+    Object.entries(snapshot).forEach(([studentId, state]) => {
+        const cb = document.getElementById(`absent_${studentId}`);
+        const marksInput = document.getElementById(`marks_${studentId}`);
+        const remarksInput = document.getElementById(`remarks_${studentId}`);
+
+        if (marksInput) {
+            marksInput.value = state.isAbsent ? '' : (state.marks ?? '');
+        }
+        if (remarksInput) {
+            remarksInput.value = state.remarks ?? '';
+        }
+        if (cb) {
+            cb.checked = Boolean(state.isAbsent);
+            applyAbsentStateToRow(cb);
+        }
+    });
+    updateMarksProgress();
+}
+
+function snapshotsEqual(a, b) {
+    if (!a || !b) return false;
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    if (keysA.length !== keysB.length) return false;
+    return keysA.every(id =>
+        b[id] &&
+        a[id].marks === b[id].marks &&
+        a[id].isAbsent === b[id].isAbsent &&
+        a[id].remarks === b[id].remarks
+    );
+}
+
+function areAllStudentsAbsent() {
+    const checks = Array.from(document.querySelectorAll('.absent-check'));
+    return checks.length > 0 && checks.every(cb => cb.checked);
+}
+
+const initialMarksSnapshot = captureMarksSnapshot();
+let bulkAbsentUndoState = null;
+
+function syncMarksActionButtons() {
+    const currentSnapshot = captureMarksSnapshot();
+    hasUnsavedMarksChanges = !snapshotsEqual(currentSnapshot, initialMarksSnapshot);
+
+    const undoBtn = document.getElementById('undoMarkAllAbsentBtn');
+    const resetBtn = document.getElementById('resetMarksBtn');
+    const bulkBtn = document.getElementById('markAllAbsentBtn');
+
+    if (undoBtn) {
+        if (bulkAbsentUndoState) {
+            undoBtn.classList.remove('d-none');
+            undoBtn.innerHTML = `<i class="icon-base ti tabler-arrow-back-up me-1"></i> ${bulkAbsentUndoState.actionLabel}`;
+        } else {
+            undoBtn.classList.add('d-none');
+        }
+    }
+
+    if (resetBtn) {
+        resetBtn.classList.toggle('d-none', !hasUnsavedMarksChanges);
+    }
+
+    if (bulkBtn) {
+        const allAbsent = areAllStudentsAbsent();
+        if (bulkAbsentUndoState && allAbsent) {
+            bulkBtn.classList.add('d-none');
+        } else if (allAbsent) {
+            bulkBtn.classList.remove('d-none', 'btn-outline-warning');
+            bulkBtn.classList.add('btn-outline-secondary');
+            bulkBtn.dataset.mode = 'unmark';
+            bulkBtn.innerHTML = '<i class="icon-base ti tabler-user-check me-1"></i> Unmark All Absent';
+        } else {
+            bulkBtn.classList.remove('d-none', 'btn-outline-secondary');
+            bulkBtn.classList.add('btn-outline-warning');
+            bulkBtn.dataset.mode = 'mark';
+            bulkBtn.innerHTML = '<i class="icon-base ti tabler-user-off me-1"></i> Mark All Absent';
+        }
+    }
+}
+
+function setAllAbsent(isAbsent, confirmMessage, undoLabel) {
+    if (!confirm(confirmMessage)) return;
+    bulkAbsentUndoState = {
+        snapshot: captureMarksSnapshot(),
+        actionLabel: undoLabel,
+    };
+    document.querySelectorAll('.absent-check').forEach(cb => {
+        cb.checked = isAbsent;
+        applyAbsentStateToRow(cb);
+    });
+    updateMarksProgress();
+    syncMarksActionButtons();
+}
+
+function handleBulkAbsentAction() {
+    const bulkBtn = document.getElementById('markAllAbsentBtn');
+    if (bulkBtn?.dataset.mode === 'unmark') {
+        unmarkAllAbsent();
+        return;
+    }
+    markAllAbsent();
+}
+
+function markAllAbsent() {
+    setAllAbsent(true, 'Mark all students as absent?', 'Undo Mark All Absent');
+}
+
+function unmarkAllAbsent() {
+    setAllAbsent(false, 'Unmark absent for all students?', 'Undo Unmark All');
+}
+
+function undoBulkAbsentAction() {
+    if (!bulkAbsentUndoState) return;
+    const snapshotToRestore = bulkAbsentUndoState.snapshot;
+    bulkAbsentUndoState = null;
+    applyMarksSnapshot(snapshotToRestore);
+    syncMarksActionButtons();
+}
+
+function resetMarksForm() {
+    if (!confirm('Reset all unsaved changes to the last saved state?')) return;
+    bulkAbsentUndoState = null;
+    applyMarksSnapshot(initialMarksSnapshot);
+    syncMarksActionButtons();
 }
 
 document.querySelectorAll('#marksEntryForm input').forEach(input => {
-    input.addEventListener('change', () => {
-        hasUnsavedMarksChanges = true;
-    });
+    input.addEventListener('input', syncMarksActionButtons);
+    input.addEventListener('change', syncMarksActionButtons);
 });
 
 document.getElementById('marksEntryForm')?.addEventListener('submit', () => {
@@ -443,6 +597,7 @@ document.querySelectorAll('.marks-input').forEach(input => {
     }
 });
 updateMarksProgress();
+syncMarksActionButtons();
 </script>
 @endpush
 
