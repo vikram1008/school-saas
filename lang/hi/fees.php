@@ -1,0 +1,108 @@
+<?php
+
+return [
+    'nav' => [
+        'metrics' => 'शुल्क मेट्रिक्स और विश्लेषण',
+        'metrics_short' => 'शुल्क मेट्रिक्स',
+        'metrics_sub' => 'शुल्क संग्रह रुझान और वसूली',
+        'analytics' => 'शुल्क विश्लेषण',
+        'reports' => 'लेखा और रिपोर्ट',
+        'collections' => 'संग्रह',
+        'collect_fee' => 'शुल्क संग्रह',
+    ],
+
+    'payment_modes' => [
+        'cash' => 'नकद',
+        'upi' => 'यूपीआई (UPI)',
+        'bank_transfer' => 'बैंक ट्रांसफर',
+        'cheque' => 'चेक',
+        'dd' => 'डिमांड ड्राफ्ट (DD)',
+        'online' => 'ऑनलाइन',
+    ],
+
+    'metrics' => [
+        'page_title' => 'शुल्क संग्रह मेट्रिक्स और विश्लेषण',
+        'badge' => 'शुल्क विश्लेषण',
+        'title' => 'शुल्क संग्रह मेट्रिक्स और विश्लेषण',
+        'subtitle' => 'दैनिक संग्रह, बकाया शुल्क, वसूली दर, कक्षा-वार प्रदर्शन, भुगतान माध्यम और छूट का त्वरित विवरण।',
+
+        'session_label' => 'सत्र',
+        'all_academic_years' => 'सभी शैक्षणिक वर्ष',
+        'active_suffix' => '(सक्रिय)',
+        'filtered_collection' => 'फ़िल्टर किया गया संग्रह',
+        'class_label' => 'कक्षा',
+        'all_classes' => 'सभी कक्षाएं',
+        'unassigned_class' => 'अनिर्दिष्ट',
+        'custom_fee' => 'कस्टम / प्रत्यक्ष शुल्क',
+        'unitemized' => 'सामान्य / अवर्गीकृत',
+
+        'filters_title' => 'त्वरित फ़िल्टर',
+        'updating' => 'अपडेट हो रहा है...',
+        'quick_dates' => 'त्वरित तिथियां:',
+        'today' => 'आज',
+        'last_7_days' => 'पिछले 7 दिन',
+        'this_month' => 'इस माह',
+        'all_dates' => 'सभी तिथियां',
+        'reset' => 'रीसेट',
+        'reset_title' => 'सभी फ़िल्टर रीसेट करें',
+
+        'academic_year' => 'शैक्षणिक वर्ष',
+        'from_date' => 'प्रारंभ तिथि',
+        'to_date' => 'अंतिम तिथि',
+        'from_date_placeholder' => 'प्रारंभ तिथि',
+        'to_date_placeholder' => 'अंतिम तिथि',
+
+        'kpi_today_title' => 'आज का संग्रह',
+        'kpi_today_sub' => 'आज · :date',
+        'kpi_month_title' => 'इस माह का संग्रह',
+        'kpi_month_sub' => ':month संग्रह',
+        'kpi_pending_title' => 'कुल बकाया शुल्क',
+        'kpi_pending_sub' => 'अतिदेय: :amount',
+        'kpi_rate_title' => 'वसूली दर',
+        'kpi_rate_badge' => 'वसूली',
+        'kpi_rate_sub' => ':expected में से :paid',
+        'kpi_waivers_title' => 'माफी और छूट',
+        'kpi_waivers_sub' => 'माफ: :waived · छूट: :conc',
+
+        'rcpts_badge' => ':count रसीदें',
+        'students_badge' => ':count छात्र',
+        'cases_badge' => ':count मामले',
+
+        'trend_title' => 'संग्रह रुझान',
+        'trend_granularity_aria' => 'रुझान अवधि चयन',
+        'trend_daily' => 'दैनिक',
+        'trend_monthly' => 'मासिक',
+        'trend_empty' => 'चयनित फ़िल्टर के लिए संग्रह रुझान डेटा उपलब्ध नहीं है।',
+
+        'payment_mode_title' => 'भुगतान माध्यम विवरण',
+        'payment_mode_subtitle' => 'भुगतान विधि के अनुसार हिस्सा',
+        'payment_mode_empty' => 'इस दायरे में भुगतान माध्यम का कोई रिकॉर्ड नहीं है।',
+
+        'class_comparison_title' => 'कक्षा के अनुसार संग्रह बनाम बकाया',
+        'class_comparison_subtitle' => 'कक्षा-वार बकाया राशि की तुलना में एकत्रित शुल्क',
+        'class_comparison_empty' => 'कोई कक्षा संग्रह या बकाया डेटा नहीं मिला।',
+
+        'fee_heads_title' => 'शुल्क-शीर्ष राजस्व वितरण',
+        'fee_heads_subtitle' => 'शुल्क शीर्ष के अनुसार समूहीकृत संग्रह',
+        'fee_heads_empty' => 'इस दायरे में शुल्क-शीर्ष राजस्व का कोई रिकॉर्ड नहीं है।',
+
+        'js' => [
+            'all_academic_years' => 'सभी शैक्षणिक वर्ष',
+            'all_classes' => 'सभी कक्षाएं',
+            'rcpts_badge' => ':count रसीदें',
+            'students_badge' => ':count छात्र',
+            'cases_badge' => ':count मामले',
+            'overdue_sub' => 'अतिदेय: :amount',
+            'rate_badge' => 'वसूली',
+            'rate_sub' => ':expected में से :paid',
+            'waivers_sub' => 'माफ: :waived · छूट: :conc',
+            'series_collection' => 'संग्रह',
+            'series_collected' => 'एकत्रित',
+            'series_billed' => 'बिल की गई मांग',
+            'series_pending' => 'बकाया शुल्क',
+            'series_revenue' => 'राजस्व',
+            'donut_total' => 'कुल',
+            'load_error' => 'शुल्क मेट्रिक्स लोड करने में विफल।',
+        ],
+    ],
+];

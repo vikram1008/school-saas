@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Fee Collection Metrics & Analytics')
+@section('title', __('fees.metrics.page_title'))
 
 @section('vendor-style')
     @vite([
@@ -98,23 +98,23 @@
     <x-hero-banner
         class="fee-metrics-hero"
         gradient="success"
-        badge="Fee Analytics"
+        :badge="__('fees.metrics.badge')"
         badgeIcon="chart-area-line"
-        title="Fee Collection Metrics & Analytics"
-        subtitle="Instant visibility into daily collections, pending dues, recovery rate, class performance, payment mix, and waivers."
+        :title="__('fees.metrics.title')"
+        :subtitle="__('fees.metrics.subtitle')"
     >
         <div class="d-flex flex-wrap gap-2">
             <span class="app-hero-pill" style="text-transform: none; letter-spacing: 0;">
                 <i class="ti tabler-calendar-event"></i>
-                Session: <strong id="heroSessionLabel">{{ $metrics['filters']['academic_year_label'] }}</strong>
+                {{ __('fees.metrics.session_label') }}: <strong id="heroSessionLabel">{{ $metrics['filters']['academic_year_label'] }}</strong>
             </span>
             <span class="app-hero-pill" style="text-transform: none; letter-spacing: 0;">
                 <i class="ti tabler-currency-rupee"></i>
-                Filtered Collection: <strong id="heroFilteredCollection">{{ $currency }}{{ number_format($kpis['period_collection'], 2) }}</strong>
+                {{ __('fees.metrics.filtered_collection') }}: <strong id="heroFilteredCollection">{{ $currency }}{{ number_format($kpis['period_collection'], 2) }}</strong>
             </span>
             <span class="app-hero-pill {{ $metrics['filters']['class_id'] ? '' : 'd-none' }}" id="heroClassPill" style="text-transform: none; letter-spacing: 0;">
                 <i class="ti tabler-school"></i>
-                Class: <strong id="heroClassLabel">{{ $metrics['filters']['class_label'] }}</strong>
+                {{ __('fees.metrics.class_label') }}: <strong id="heroClassLabel">{{ $metrics['filters']['class_label'] }}</strong>
             </span>
         </div>
 
@@ -123,18 +123,18 @@
                 <a href="{{ route('tenant.fees.reports.index') }}"
                    class="btn fw-semibold px-3 text-nowrap"
                    style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
-                    <i class="ti tabler-report-money me-1"></i> Accounts &amp; Reports
+                    <i class="ti tabler-report-money me-1"></i> {{ __('fees.nav.reports') }}
                 </a>
                 <a href="{{ route('tenant.fees.collections.index') }}"
                    class="btn fw-semibold px-3 text-nowrap"
                    style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
-                    <i class="ti tabler-list-details me-1"></i> Collections
+                    <i class="ti tabler-list-details me-1"></i> {{ __('fees.nav.collections') }}
                 </a>
                 @if($canCollect)
                     <a href="{{ route('tenant.fees.collections.create') }}"
                        class="btn fw-semibold px-3 shadow-sm text-nowrap"
                        style="background: #fff; color: #0f766e; border-radius: .75rem; border: none; font-weight: 700;">
-                        <i class="ti tabler-cash me-1"></i> Collect Fee
+                        <i class="ti tabler-cash me-1"></i> {{ __('fees.nav.collect_fee') }}
                     </a>
                 @endif
             </div>
@@ -142,20 +142,20 @@
     </x-hero-banner>
 
     {{-- Quick Filters --}}
-    <x-card title="Quick Filters" icon="adjustments-horizontal" bordered class="mb-4">
+    <x-card :title="__('fees.metrics.filters_title')" icon="adjustments-horizontal" bordered class="mb-4">
         <x-slot:actions>
             <span id="metricsLoadingBadge" class="badge bg-label-primary rounded-pill d-none">
                 <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span>
-                Updating...
+                {{ __('fees.metrics.updating') }}
             </span>
             <div class="d-flex flex-wrap gap-1 align-items-center">
-                <span class="text-muted small me-1 d-none d-md-inline">Quick Dates:</span>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="today">Today</button>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="week">Last 7 Days</button>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="month">This Month</button>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="clear">All Dates</button>
-                <button type="button" id="metricsResetBtn" class="btn btn-outline-danger fee-preset-btn ms-1" title="Reset all filters">
-                    <i class="ti tabler-refresh me-1"></i>Reset
+                <span class="text-muted small me-1 d-none d-md-inline">{{ __('fees.metrics.quick_dates') }}</span>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="today">{{ __('fees.metrics.today') }}</button>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="week">{{ __('fees.metrics.last_7_days') }}</button>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="month">{{ __('fees.metrics.this_month') }}</button>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-metrics-preset="clear">{{ __('fees.metrics.all_dates') }}</button>
+                <button type="button" id="metricsResetBtn" class="btn btn-outline-danger fee-preset-btn ms-1" title="{{ __('fees.metrics.reset_title') }}">
+                    <i class="ti tabler-refresh me-1"></i>{{ __('fees.metrics.reset') }}
                 </button>
             </div>
         </x-slot:actions>
@@ -163,12 +163,12 @@
         <form id="feeMetricsFilterForm" method="GET" action="{{ route('tenant.fees.metrics.index') }}">
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="metricsAcademicYear">Academic Year</label>
+                    <label class="form-label app-form-label" for="metricsAcademicYear">{{ __('fees.metrics.academic_year') }}</label>
                     <select name="academic_year_id" id="metricsAcademicYear" class="form-select">
-                        <option value="all" {{ $filters['academic_year_id'] === 'all' ? 'selected' : '' }}>All Academic Years</option>
+                        <option value="all" {{ $filters['academic_year_id'] === 'all' ? 'selected' : '' }}>{{ __('fees.metrics.all_academic_years') }}</option>
                         @foreach($filters['academicYears'] as $year)
                             <option value="{{ $year->id }}" {{ (string) $filters['academic_year_id'] === (string) $year->id ? 'selected' : '' }}>
-                                {{ $year->name }}{{ $year->is_active ? ' (Active)' : '' }}
+                                {{ $year->name }}{{ $year->is_active ? ' ' . __('fees.metrics.active_suffix') : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -178,9 +178,9 @@
                     <x-date-picker
                         name="from_date"
                         id="metricsFromDate"
-                        label="From Date"
+                        :label="__('fees.metrics.from_date')"
                         :value="$filters['from_date']"
-                        placeholder="From date"
+                        :placeholder="__('fees.metrics.from_date_placeholder')"
                     />
                 </div>
 
@@ -188,16 +188,16 @@
                     <x-date-picker
                         name="to_date"
                         id="metricsToDate"
-                        label="To Date"
+                        :label="__('fees.metrics.to_date')"
                         :value="$filters['to_date']"
-                        placeholder="To date"
+                        :placeholder="__('fees.metrics.to_date_placeholder')"
                     />
                 </div>
 
                 <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="metricsClassId">Class</label>
+                    <label class="form-label app-form-label" for="metricsClassId">{{ __('fees.metrics.class_label') }}</label>
                     <select name="class_id" id="metricsClassId" class="form-select">
-                        <option value="">All Classes</option>
+                        <option value="">{{ __('fees.metrics.all_classes') }}</option>
                         @foreach($filters['classes'] as $class)
                             <option value="{{ $class->id }}" {{ (int) $filters['class_id'] === $class->id ? 'selected' : '' }}>
                                 {{ $class->name }}
@@ -214,45 +214,45 @@
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-4 fee-kpi-grid">
             <div class="col">
                 <x-stat-card
-                    title="Today's Collection"
+                    :title="__('fees.metrics.kpi_today_title')"
                     :value="$currency . number_format($kpis['today_collection'], 2)"
                     icon="cash"
                     color="success"
-                    :badge="$kpis['today_receipts'] . ' rcpts'"
-                    :subtitle="'Today · ' . today()->format('d M Y')"
+                    :badge="__('fees.metrics.rcpts_badge', ['count' => $kpis['today_receipts']])"
+                    :subtitle="__('fees.metrics.kpi_today_sub', ['date' => today()->format('d M Y')])"
                     data-kpi="today"
                 />
             </div>
             <div class="col">
                 <x-stat-card
-                    title="This Month's Collection"
+                    :title="__('fees.metrics.kpi_month_title')"
                     :value="$currency . number_format($kpis['month_collection'], 2)"
                     icon="calendar-stats"
                     color="primary"
-                    :badge="$kpis['month_receipts'] . ' rcpts'"
-                    :subtitle="now()->format('F Y') . ' inflows'"
+                    :badge="__('fees.metrics.rcpts_badge', ['count' => $kpis['month_receipts']])"
+                    :subtitle="__('fees.metrics.kpi_month_sub', ['month' => now()->locale(app()->getLocale())->translatedFormat('F Y')])"
                     data-kpi="month"
                 />
             </div>
             <div class="col">
                 <x-stat-card
-                    title="Total Pending Dues"
+                    :title="__('fees.metrics.kpi_pending_title')"
                     :value="$currency . number_format($kpis['pending_dues'], 2)"
                     icon="alert-triangle"
                     color="danger"
-                    :badge="$kpis['defaulter_students'] . ' students'"
-                    :subtitle="'Overdue: ' . $currency . number_format($kpis['overdue_dues'], 2)"
+                    :badge="__('fees.metrics.students_badge', ['count' => $kpis['defaulter_students']])"
+                    :subtitle="__('fees.metrics.kpi_pending_sub', ['amount' => $currency . number_format($kpis['overdue_dues'], 2)])"
                     data-kpi="pending"
                 />
             </div>
             <div class="col">
                 <x-stat-card
-                    title="Collection Rate"
+                    :title="__('fees.metrics.kpi_rate_title')"
                     :value="number_format($kpis['collection_rate'], 1) . '%'"
                     icon="percentage"
                     color="info"
-                    badge="Recovery"
-                    :subtitle="$currency . number_format($kpis['demand_paid'], 0) . ' of ' . $currency . number_format($kpis['demand_expected'], 0)"
+                    :badge="__('fees.metrics.kpi_rate_badge')"
+                    :subtitle="__('fees.metrics.kpi_rate_sub', ['paid' => $currency . number_format($kpis['demand_paid'], 0), 'expected' => $currency . number_format($kpis['demand_expected'], 0)])"
                     data-kpi="rate"
                 >
                     <div class="progress" style="height: 6px; border-radius: 50rem;">
@@ -262,12 +262,12 @@
             </div>
             <div class="col">
                 <x-stat-card
-                    title="Waivers & Concessions"
+                    :title="__('fees.metrics.kpi_waivers_title')"
                     :value="$currency . number_format($kpis['waivers_total'], 2)"
                     icon="discount"
                     color="warning"
-                    :badge="$totalCases . ' cases'"
-                    :subtitle="'Waived: ' . $currency . number_format($kpis['waived_amount'], 0) . ' · Conc: ' . $currency . number_format($kpis['concession_amount'], 0)"
+                    :badge="__('fees.metrics.cases_badge', ['count' => $totalCases])"
+                    :subtitle="__('fees.metrics.kpi_waivers_sub', ['waived' => $currency . number_format($kpis['waived_amount'], 0), 'conc' => $currency . number_format($kpis['concession_amount'], 0)])"
                     data-kpi="waivers"
                 />
             </div>
@@ -276,26 +276,26 @@
         {{-- Row 1: Collection Trend + Payment Mode Breakdown --}}
         <div class="row g-4 mb-4">
             <div class="col-12 col-xl-8">
-                <x-card title="Collection Trend" :subtitle="$charts['trend']['daily']['period_label']" icon="chart-area-line" bordered class="h-100">
+                <x-card :title="__('fees.metrics.trend_title')" :subtitle="$charts['trend']['daily']['period_label']" icon="chart-area-line" bordered class="h-100">
                     <x-slot:actions>
-                        <div class="btn-group btn-group-sm fee-trend-toggle" role="group" aria-label="Trend granularity">
-                            <button type="button" class="btn btn-primary active" data-trend-mode="daily">Daily</button>
-                            <button type="button" class="btn btn-outline-primary" data-trend-mode="monthly">Monthly</button>
+                        <div class="btn-group btn-group-sm fee-trend-toggle" role="group" aria-label="{{ __('fees.metrics.trend_granularity_aria') }}">
+                            <button type="button" class="btn btn-primary active" data-trend-mode="daily">{{ __('fees.metrics.trend_daily') }}</button>
+                            <button type="button" class="btn btn-outline-primary" data-trend-mode="monthly">{{ __('fees.metrics.trend_monthly') }}</button>
                         </div>
                     </x-slot:actions>
 
                     <div id="feeTrendChart" style="min-height: 310px;"></div>
                     <div id="feeTrendEmpty" class="d-none py-4">
-                        <x-empty-state icon="chart-line" color="secondary" compact title="No collection trend data for selected filters." />
+                        <x-empty-state icon="chart-line" color="secondary" compact :title="__('fees.metrics.trend_empty')" />
                     </div>
                 </x-card>
             </div>
 
             <div class="col-12 col-xl-4">
-                <x-card title="Payment Mode Breakdown" subtitle="Share by payment method" icon="chart-donut" bordered class="h-100">
+                <x-card :title="__('fees.metrics.payment_mode_title')" :subtitle="__('fees.metrics.payment_mode_subtitle')" icon="chart-donut" bordered class="h-100">
                     <div id="paymentModeChart" style="min-height: 245px;"></div>
                     <div id="paymentModeEmpty" class="d-none py-4">
-                        <x-empty-state icon="wallet-off" color="secondary" compact title="No payment mode records in this scope." />
+                        <x-empty-state icon="wallet-off" color="secondary" compact :title="__('fees.metrics.payment_mode_empty')" />
                     </div>
                     <div id="paymentModeLegendList" class="mt-2 pt-2 border-top"></div>
                 </x-card>
@@ -305,19 +305,19 @@
         {{-- Row 2: Class Collection vs Pending + Fee-Head Revenue --}}
         <div class="row g-4">
             <div class="col-12 col-xl-7">
-                <x-card title="Collection vs. Pending Dues by Class" subtitle="Collected inflows against outstanding class balances" icon="chart-bar" bordered class="h-100">
+                <x-card :title="__('fees.metrics.class_comparison_title')" :subtitle="__('fees.metrics.class_comparison_subtitle')" icon="chart-bar" bordered class="h-100">
                     <div id="classComparisonChart" style="min-height: 320px;"></div>
                     <div id="classComparisonEmpty" class="d-none py-4">
-                        <x-empty-state icon="school-off" color="secondary" compact title="No class collection or pending demand data found." />
+                        <x-empty-state icon="school-off" color="secondary" compact :title="__('fees.metrics.class_comparison_empty')" />
                     </div>
                 </x-card>
             </div>
 
             <div class="col-12 col-xl-5">
-                <x-card title="Fee-Head Revenue Distribution" subtitle="Collections grouped by fee head" icon="tags" bordered class="h-100">
+                <x-card :title="__('fees.metrics.fee_heads_title')" :subtitle="__('fees.metrics.fee_heads_subtitle')" icon="tags" bordered class="h-100">
                     <div id="feeHeadChart" style="min-height: 320px;"></div>
                     <div id="feeHeadEmpty" class="d-none py-4">
-                        <x-empty-state icon="tags-off" color="secondary" compact title="No fee-head revenue records in this scope." />
+                        <x-empty-state icon="tags-off" color="secondary" compact :title="__('fees.metrics.fee_heads_empty')" />
                     </div>
                 </x-card>
             </div>
@@ -331,12 +331,21 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const currency = @json($currency);
+    const i18n = @json(__('fees.metrics.js'));
     const dataUrl = @json(route('tenant.fees.metrics.data', [], false));
     const pageUrl = @json(route('tenant.fees.metrics.index', [], false));
     const defaultAcademicYearId = @json((string) ($filters['activeYear']?->id ?? 'all'));
     let currentMetrics = @json($metrics);
     let currentTrendMode = 'daily';
     let abortController = null;
+
+    function t(key, params = {}) {
+        let str = (i18n && i18n[key]) ? String(i18n[key]) : String(key);
+        Object.keys(params).forEach(function (k) {
+            str = str.replaceAll(':' + k, String(params[k]));
+        });
+        return str;
+    }
 
     const palette = ['#10b981', '#7367f0', '#00cfe8', '#ff9f43', '#ea5455', '#64748b'];
 
@@ -407,14 +416,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const billed = modeData.billed || [];
             hasData = labels.length > 0 && (collected.some(v => v > 0) || billed.some(v => v > 0));
             series = [
-                { name: 'Collected', data: collected },
-                { name: 'Billed Demands', data: billed },
+                { name: t('series_collected'), data: collected },
+                { name: t('series_billed'), data: billed },
             ];
         } else {
             const amounts = modeData.amounts || [];
             hasData = labels.length > 0 && amounts.some(v => v > 0);
             series = [
-                { name: 'Collection', data: amounts },
+                { name: t('series_collection'), data: amounts },
             ];
         }
 
@@ -495,7 +504,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             show: true,
                             total: {
                                 show: true,
-                                label: 'Total',
+                                label: t('donut_total'),
                                 formatter: () => formatCurrency(pm.total || 0, 0)
                             }
                         }
@@ -551,8 +560,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const options = {
             chart: { type: 'bar', height: 320, toolbar: { show: false }, fontFamily: 'inherit' },
             series: [
-                { name: 'Collected', data: collected },
-                { name: 'Pending Dues', data: pending },
+                { name: t('series_collected'), data: collected },
+                { name: t('series_pending'), data: pending },
             ],
             colors: ['#10b981', '#ea5455'],
             xaxis: { categories: labels },
@@ -598,7 +607,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const chartHeight = Math.max(300, labels.length * 42);
         const options = {
             chart: { type: 'bar', height: chartHeight, toolbar: { show: false }, fontFamily: 'inherit' },
-            series: [{ name: 'Revenue', data: amounts }],
+            series: [{ name: t('series_revenue'), data: amounts }],
             colors: ['#7367f0'],
             plotOptions: {
                 bar: { horizontal: true, borderRadius: 5, barHeight: '58%', distributed: true }
@@ -646,7 +655,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function syncClassesDropdown(classes, selectedClassId) {
         if (!classEl || !Array.isArray(classes)) return;
         const currentVal = selectedClassId ? String(selectedClassId) : '';
-        classEl.innerHTML = '<option value="">All Classes</option>';
+        classEl.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = '';
+        allOpt.textContent = t('all_classes');
+        classEl.appendChild(allOpt);
         classes.forEach(function (cls) {
             const opt = document.createElement('option');
             opt.value = cls.id;
@@ -668,10 +681,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const heroFiltered = document.getElementById('heroFilteredCollection');
         const heroClassPill = document.getElementById('heroClassPill');
         const heroClassLabel = document.getElementById('heroClassLabel');
-        if (heroSession) heroSession.textContent = filters.academic_year_label || 'All Academic Years';
+        if (heroSession) heroSession.textContent = filters.academic_year_label || t('all_academic_years');
         if (heroFiltered) heroFiltered.textContent = formatCurrency(kpis.period_collection || 0, 2);
         if (heroClassPill && heroClassLabel) {
-            heroClassLabel.textContent = filters.class_label || 'All Classes';
+            heroClassLabel.textContent = filters.class_label || t('all_classes');
             heroClassPill.classList.toggle('d-none', !filters.class_id);
         }
 
@@ -679,24 +692,27 @@ document.addEventListener('DOMContentLoaded', function () {
         updateKpiCard(
             'today',
             formatCurrency(kpis.today_collection || 0, 2),
-            (kpis.today_receipts || 0) + ' rcpts'
+            t('rcpts_badge', { count: kpis.today_receipts || 0 })
         );
         updateKpiCard(
             'month',
             formatCurrency(kpis.month_collection || 0, 2),
-            (kpis.month_receipts || 0) + ' rcpts'
+            t('rcpts_badge', { count: kpis.month_receipts || 0 })
         );
         updateKpiCard(
             'pending',
             formatCurrency(kpis.pending_dues || 0, 2),
-            (kpis.defaulter_students || 0) + ' students',
-            'Overdue: ' + formatCurrency(kpis.overdue_dues || 0, 2)
+            t('students_badge', { count: kpis.defaulter_students || 0 }),
+            t('overdue_sub', { amount: formatCurrency(kpis.overdue_dues || 0, 2) })
         );
         updateKpiCard(
             'rate',
             Number(kpis.collection_rate || 0).toFixed(1) + '%',
-            'Recovery',
-            formatCurrency(kpis.demand_paid || 0, 0) + ' of ' + formatCurrency(kpis.demand_expected || 0, 0)
+            t('rate_badge'),
+            t('rate_sub', {
+                paid: formatCurrency(kpis.demand_paid || 0, 0),
+                expected: formatCurrency(kpis.demand_expected || 0, 0),
+            })
         );
         const rateBar = document.getElementById('kpiRateBar');
         if (rateBar) {
@@ -708,8 +724,11 @@ document.addEventListener('DOMContentLoaded', function () {
         updateKpiCard(
             'waivers',
             formatCurrency(kpis.waivers_total || 0, 2),
-            totalCases + ' cases',
-            'Waived: ' + formatCurrency(kpis.waived_amount || 0, 0) + ' · Conc: ' + formatCurrency(kpis.concession_amount || 0, 0)
+            t('cases_badge', { count: totalCases }),
+            t('waivers_sub', {
+                waived: formatCurrency(kpis.waived_amount || 0, 0),
+                conc: formatCurrency(kpis.concession_amount || 0, 0),
+            })
         );
 
         syncClassesDropdown(metrics.classes, filters.class_id);
@@ -745,6 +764,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
             const response = await fetch(dataUrl + (queryString ? '?' + queryString : ''), {
+                credentials: 'same-origin',
                 headers: {
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
@@ -753,7 +773,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to load fee metrics.');
+                throw new Error(t('load_error'));
             }
 
             const payload = await response.json();

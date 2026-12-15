@@ -9,6 +9,7 @@ use App\Models\FeeDemand;
 use App\Models\FeeHead;
 use App\Models\SchoolClass;
 use App\Models\Section;
+use App\Support\LocaleManager;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -1144,11 +1145,11 @@ class FeeReportService
         return [
             'filters' => [
                 'academic_year_id' => $filters['academic_year_id'],
-                'academic_year_label' => $academicYear?->name ?? 'All Academic Years',
+                'academic_year_label' => $academicYear?->name ?? __('fees.metrics.all_academic_years'),
                 'from_date' => $filters['from_date'],
                 'to_date' => $filters['to_date'],
                 'class_id' => $classId,
-                'class_label' => $selectedClass?->name ?? 'All Classes',
+                'class_label' => $selectedClass?->name ?? __('fees.metrics.all_classes'),
             ],
             'classes' => $classes->map(static fn (SchoolClass $class): array => [
                 'id' => $class->id,
@@ -1505,7 +1506,7 @@ class FeeReportService
                 }
                 $buckets[$key] = [
                     'class_id' => $row->class_id ? (int) $row->class_id : null,
-                    'name' => $row->class_name ?: 'Unassigned',
+                    'name' => $row->class_name ?: __('fees.metrics.unassigned_class'),
                     'order' => (int) ($row->class_order ?? 99999),
                     'collected' => 0.0,
                     'pending' => 0.0,
@@ -1537,7 +1538,7 @@ class FeeReportService
                 }
                 $buckets[$key] = [
                     'class_id' => $row->class_id ? (int) $row->class_id : null,
-                    'name' => $row->class_name ?: 'Unassigned',
+                    'name' => $row->class_name ?: __('fees.metrics.unassigned_class'),
                     'order' => (int) ($row->class_order ?? 99999),
                     'collected' => 0.0,
                     'pending' => 0.0,
@@ -1572,12 +1573,12 @@ class FeeReportService
     protected function buildMetricsPaymentModes(array $filters): array
     {
         $shortLabels = [
-            'cash' => 'Cash',
-            'upi' => 'UPI',
-            'bank_transfer' => 'Bank Transfer',
-            'cheque' => 'Cheque',
-            'dd' => 'Demand Draft',
-            'online' => 'Online',
+            'cash' => __('fees.payment_modes.cash'),
+            'upi' => __('fees.payment_modes.upi'),
+            'bank_transfer' => __('fees.payment_modes.bank_transfer'),
+            'cheque' => __('fees.payment_modes.cheque'),
+            'dd' => __('fees.payment_modes.dd'),
+            'online' => __('fees.payment_modes.online'),
         ];
 
         $grouped = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
@@ -1633,17 +1634,27 @@ class FeeReportService
             ->leftJoin('fee_demands', 'fee_demands.id', '=', 'fee_collection_items.fee_demand_id')
             ->leftJoin('fee_heads', 'fee_heads.id', '=', DB::raw('COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id)'));
 
+        $customLabel = __('fees.metrics.custom_fee');
+
         $rows = $itemQuery
-            ->selectRaw("
-                COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id) as resolved_head_id,
-                COALESCE(fee_heads.name, fee_collection_items.item_name, 'Custom / Direct Fee') as head_name,
+            ->selectRaw('
+                fee_collection_items.fee_head_id as item_fee_head_id,
+                fee_demands.fee_head_id as demand_fee_head_id,
+                fee_heads.name as fee_head_name,
+                fee_heads.name_hi as fee_head_name_hi,
+                fee_collection_items.item_name as item_name,
+                fee_collection_items.item_name_hi as item_name_hi,
                 COALESCE(SUM(fee_collection_items.amount_paid), 0) as total_amount,
                 COUNT(DISTINCT fee_collections.id) as receipt_count
-            ")
-            ->groupByRaw("
-                COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id),
-                COALESCE(fee_heads.name, fee_collection_items.item_name, 'Custom / Direct Fee')
-            ")
+            ')
+            ->groupBy(
+                'fee_collection_items.fee_head_id',
+                'fee_demands.fee_head_id',
+                'fee_heads.name',
+                'fee_heads.name_hi',
+                'fee_collection_items.item_name',
+                'fee_collection_items.item_name_hi'
+            )
             ->orderByDesc('total_amount')
             ->get();
 
@@ -1655,10 +1666,19 @@ class FeeReportService
             if ($amount <= 0) {
                 continue;
             }
-            $name = (string) $row->head_name;
-            $key = $row->resolved_head_id
-                ? 'head_'.$row->resolved_head_id
-                : 'custom_'.mb_strtolower(trim($name));
+
+            $resolvedHeadId = $row->item_fee_head_id ?? $row->demand_fee_head_id;
+            $rawName = $row->fee_head_name ?: ($row->item_name ?: $customLabel);
+            $rawNameHi = $row->fee_head_name_hi ?: $row->item_name_hi;
+
+            $name = LocaleManager::localizedValue(
+                (object) ['name' => (string) $rawName, 'name_hi' => $rawNameHi],
+                'name',
+                (string) $rawName
+            );
+            $key = $resolvedHeadId
+                ? 'head_'.$resolvedHeadId
+                : 'custom_'.mb_strtolower(trim((string) $rawName));
 
             if (! isset($buckets[$key])) {
                 $buckets[$key] = [
@@ -1686,7 +1706,7 @@ class FeeReportService
         $unitemizedAmount = round((float) ($unitemized->total_amount ?? 0), 2);
         if ($unitemizedAmount > 0) {
             $buckets['unitemized'] = [
-                'name' => 'General / Unitemized',
+                'name' => __('fees.metrics.unitemized'),
                 'amount' => $unitemizedAmount,
                 'count' => (int) ($unitemized->receipt_count ?? 0),
             ];

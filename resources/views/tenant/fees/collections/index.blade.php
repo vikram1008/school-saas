@@ -24,7 +24,7 @@
                     <a href="{{ route('tenant.fees.metrics.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
-                        <i class="ti tabler-chart-area-line me-1"></i> Fee Metrics
+                        <i class="ti tabler-chart-area-line me-1"></i> {{ __('fees.nav.metrics_short') }}
                     </a>
                     <a href="{{ route('tenant.fees.reports.index') }}"
                        class="btn fw-semibold px-3"

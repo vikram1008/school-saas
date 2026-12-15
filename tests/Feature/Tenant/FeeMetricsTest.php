@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Services\FeeReportService;
 use App\Services\FeeService;
+use App\Support\LocaleManager;
 use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -482,3 +483,28 @@ test('fee metrics dashboard avoids N+1 queries using SQL aggregation', function 
 
     expect($queryCount)->toBeLessThanOrEqual(12);
 });
+
+test('fee metrics dashboard and data localize cleanly into Hindi and Hinglish', function (string $locale, string $expectedHeading, string $expectedCashLabel) {
+    [$tenant] = createFeeMetricsTenant();
+    $data = seedFeeMetricsDataset();
+
+    $this->actingAs($data['admin'], 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, $locale)
+        ->get("/school/{$tenant->id}/fees/metrics")
+        ->assertSuccessful()
+        ->assertSee($expectedHeading, false)
+        ->assertDontSee('fees.metrics.', false);
+
+    $payload = $this->actingAs($data['admin'], 'tenant')
+        ->withCredentials()
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, $locale)
+        ->getJson("/school/{$tenant->id}/fees/metrics/data")
+        ->assertSuccessful()
+        ->json();
+
+    expect($payload['charts']['payment_modes']['labels'])->toContain($expectedCashLabel)
+        ->and($payload['charts']['fee_heads']['labels'])->toContain('शिक्षण शुल्क');
+})->with([
+    'hindi' => ['hi', 'शुल्क संग्रह मेट्रिक्स और विश्लेषण', 'नकद'],
+    'hinglish' => ['hinglish', 'फीस कलेक्शन मेट्रिक्स और एनालिटिक्स', 'कैश'],
+]);

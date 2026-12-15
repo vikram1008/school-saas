@@ -1,0 +1,108 @@
+<?php
+
+return [
+    'nav' => [
+        'metrics' => 'फीस मेट्रिक्स और एनालिटिक्स',
+        'metrics_short' => 'फीस मेट्रिक्स',
+        'metrics_sub' => 'फीस कलेक्शन ट्रेंड और रिकवरी',
+        'analytics' => 'फीस एनालिटिक्स',
+        'reports' => 'अकाउंट्स और रिपोर्ट्स',
+        'collections' => 'कलेक्शन',
+        'collect_fee' => 'फीस जमा करें',
+    ],
+
+    'payment_modes' => [
+        'cash' => 'कैश',
+        'upi' => 'यूपीआई (UPI)',
+        'bank_transfer' => 'बैंक ट्रांसफर',
+        'cheque' => 'चेक',
+        'dd' => 'डिमांड ड्राफ्ट (DD)',
+        'online' => 'ऑनलाइन',
+    ],
+
+    'metrics' => [
+        'page_title' => 'फीस कलेक्शन मेट्रिक्स और एनालिटिक्स',
+        'badge' => 'फीस एनालिटिक्स',
+        'title' => 'फीस कलेक्शन मेट्रिक्स और एनालिटिक्स',
+        'subtitle' => 'रोज़ का कलेक्शन, पेंडिंग ड्यूज़, रिकवरी रेट, क्लास का प्रदर्शन, पेमेंट मोड और छूट का तुरंत हिसाब।',
+
+        'session_label' => 'सेशन',
+        'all_academic_years' => 'सभी एकेडमिक ईयर',
+        'active_suffix' => '(एक्टिव)',
+        'filtered_collection' => 'फ़िल्टर कलेक्शन',
+        'class_label' => 'क्लास',
+        'all_classes' => 'सभी क्लास',
+        'unassigned_class' => 'बिना क्लास',
+        'custom_fee' => 'कस्टम / डायरेक्ट फीस',
+        'unitemized' => 'सामान्य / बिना आइटम',
+
+        'filters_title' => 'क्विक फ़िल्टर',
+        'updating' => 'अपडेट हो रहा है...',
+        'quick_dates' => 'क्विक डेट्स:',
+        'today' => 'आज',
+        'last_7_days' => 'पिछले 7 दिन',
+        'this_month' => 'इस महीने',
+        'all_dates' => 'सभी तारीखें',
+        'reset' => 'रीसेट',
+        'reset_title' => 'सभी फ़िल्टर रीसेट करें',
+
+        'academic_year' => 'एकेडमिक ईयर',
+        'from_date' => 'शुरू की तारीख',
+        'to_date' => 'आखिरी तारीख',
+        'from_date_placeholder' => 'शुरू की तारीख',
+        'to_date_placeholder' => 'आखिरी तारीख',
+
+        'kpi_today_title' => 'आज का कलेक्शन',
+        'kpi_today_sub' => 'आज · :date',
+        'kpi_month_title' => 'इस महीने का कलेक्शन',
+        'kpi_month_sub' => ':month कलेक्शन',
+        'kpi_pending_title' => 'कुल पेंडिंग ड्यूज़',
+        'kpi_pending_sub' => 'ओवरड्यू: :amount',
+        'kpi_rate_title' => 'कलेक्शन रेट',
+        'kpi_rate_badge' => 'रिकवरी',
+        'kpi_rate_sub' => ':expected में से :paid',
+        'kpi_waivers_title' => 'माफी और छूट',
+        'kpi_waivers_sub' => 'माफ: :waived · छूट: :conc',
+
+        'rcpts_badge' => ':count रसीदें',
+        'students_badge' => ':count स्टूडेंट',
+        'cases_badge' => ':count केस',
+
+        'trend_title' => 'कलेक्शन ट्रेंड',
+        'trend_granularity_aria' => 'ट्रेंड व्यू चुनें',
+        'trend_daily' => 'डेली',
+        'trend_monthly' => 'मंथली',
+        'trend_empty' => 'चुने गए फ़िल्टर के लिए कलेक्शन ट्रेंड डेटा नहीं मिला।',
+
+        'payment_mode_title' => 'पेमेंट मोड ब्रेकडाउन',
+        'payment_mode_subtitle' => 'पेमेंट के तरीके के हिसाब से हिस्सा',
+        'payment_mode_empty' => 'इस फ़िल्टर में कोई पेमेंट मोड रिकॉर्ड नहीं है।',
+
+        'class_comparison_title' => 'क्लास के हिसाब से कलेक्शन बनाम पेंडिंग ड्यूज़',
+        'class_comparison_subtitle' => 'जमा हुई फीस बनाम क्लास की बकाया रकम',
+        'class_comparison_empty' => 'कोई क्लास कलेक्शन या पेंडिंग ड्यूज़ डेटा नहीं मिला।',
+
+        'fee_heads_title' => 'फीस-हेड के हिसाब से रेवेन्यू',
+        'fee_heads_subtitle' => 'फीस हेड के अनुसार जमा हुई रकम',
+        'fee_heads_empty' => 'इस फ़िल्टर में फीस-हेड रेवेन्यू का कोई रिकॉर्ड नहीं है।',
+
+        'js' => [
+            'all_academic_years' => 'सभी एकेडमिक ईयर',
+            'all_classes' => 'सभी क्लास',
+            'rcpts_badge' => ':count रसीदें',
+            'students_badge' => ':count स्टूडेंट',
+            'cases_badge' => ':count केस',
+            'overdue_sub' => 'ओवरड्यू: :amount',
+            'rate_badge' => 'रिकवरी',
+            'rate_sub' => ':expected में से :paid',
+            'waivers_sub' => 'माफ: :waived · छूट: :conc',
+            'series_collection' => 'कलेक्शन',
+            'series_collected' => 'जमा',
+            'series_billed' => 'कुल बिल डिमांड',
+            'series_pending' => 'पेंडिंग ड्यूज़',
+            'series_revenue' => 'रेवेन्यू',
+            'donut_total' => 'कुल',
+            'load_error' => 'फीस मेट्रिक्स लोड नहीं हो सका।',
+        ],
+    ],
+];

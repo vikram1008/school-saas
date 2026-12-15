@@ -237,7 +237,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             <li class="menu-item {{ request()->routeIs('tenant.fees.metrics.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.metrics.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chart-area-line"></i>
-                <div>Fee Metrics &amp; Analytics</div>
+                <div>{{ __('fees.nav.metrics') }}</div>
               </a>
             </li>
 
@@ -678,7 +678,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             <li class="menu-item {{ request()->routeIs('tenant.fees.metrics.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.metrics.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chart-area-line"></i>
-                <div>Fee Metrics &amp; Analytics</div>
+                <div>{{ __('fees.nav.metrics') }}</div>
               </a>
             </li>
             <li class="menu-item {{ request()->routeIs('tenant.fees.reports.*') ? 'active' : '' }}">

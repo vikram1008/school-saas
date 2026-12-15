@@ -213,7 +213,7 @@
           if(Helper::hasModule('leave'))
             $actions[] = ['route'=>'tenant.leave.index','label'=>$user->hasPermission('can_approve_student_leave') ? 'Leave Management' : 'My Leave','sub'=>'Apply or track leave','icon'=>'tabler-calendar-off','color'=>'warning'];
           if($user->hasPermission('can_view_fee_reports')) {
-            $actions[] = ['route'=>'tenant.fees.metrics.index','label'=>'Fee Metrics & Analytics','sub'=>'Visual fee trends & recovery','icon'=>'tabler-chart-area-line','color'=>'success'];
+            $actions[] = ['route'=>'tenant.fees.metrics.index','label'=>__('fees.nav.metrics'),'sub'=>__('fees.nav.metrics_sub'),'icon'=>'tabler-chart-area-line','color'=>'success'];
             $actions[] = ['route'=>'tenant.fees.collections.index','label'=>'Fee Collections','sub'=>'View all collections','icon'=>'tabler-report-money','color'=>'info'];
           }
           if($user->hasPermission('can_manage_fee_setup'))

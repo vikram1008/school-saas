@@ -1,0 +1,108 @@
+<?php
+
+return [
+    'nav' => [
+        'metrics' => 'Fee Metrics & Analytics',
+        'metrics_short' => 'Fee Metrics',
+        'metrics_sub' => 'Visual fee trends & recovery',
+        'analytics' => 'Fee Analytics',
+        'reports' => 'Accounts & Reports',
+        'collections' => 'Collections',
+        'collect_fee' => 'Collect Fee',
+    ],
+
+    'payment_modes' => [
+        'cash' => 'Cash',
+        'upi' => 'UPI',
+        'bank_transfer' => 'Bank Transfer',
+        'cheque' => 'Cheque',
+        'dd' => 'Demand Draft',
+        'online' => 'Online',
+    ],
+
+    'metrics' => [
+        'page_title' => 'Fee Collection Metrics & Analytics',
+        'badge' => 'Fee Analytics',
+        'title' => 'Fee Collection Metrics & Analytics',
+        'subtitle' => 'Instant visibility into daily collections, pending dues, recovery rate, class performance, payment mix, and waivers.',
+
+        'session_label' => 'Session',
+        'all_academic_years' => 'All Academic Years',
+        'active_suffix' => '(Active)',
+        'filtered_collection' => 'Filtered Collection',
+        'class_label' => 'Class',
+        'all_classes' => 'All Classes',
+        'unassigned_class' => 'Unassigned',
+        'custom_fee' => 'Custom / Direct Fee',
+        'unitemized' => 'General / Unitemized',
+
+        'filters_title' => 'Quick Filters',
+        'updating' => 'Updating...',
+        'quick_dates' => 'Quick Dates:',
+        'today' => 'Today',
+        'last_7_days' => 'Last 7 Days',
+        'this_month' => 'This Month',
+        'all_dates' => 'All Dates',
+        'reset' => 'Reset',
+        'reset_title' => 'Reset all filters',
+
+        'academic_year' => 'Academic Year',
+        'from_date' => 'From Date',
+        'to_date' => 'To Date',
+        'from_date_placeholder' => 'From date',
+        'to_date_placeholder' => 'To date',
+
+        'kpi_today_title' => "Today's Collection",
+        'kpi_today_sub' => 'Today · :date',
+        'kpi_month_title' => "This Month's Collection",
+        'kpi_month_sub' => ':month inflows',
+        'kpi_pending_title' => 'Total Pending Dues',
+        'kpi_pending_sub' => 'Overdue: :amount',
+        'kpi_rate_title' => 'Collection Rate',
+        'kpi_rate_badge' => 'Recovery',
+        'kpi_rate_sub' => ':paid of :expected',
+        'kpi_waivers_title' => 'Waivers & Concessions',
+        'kpi_waivers_sub' => 'Waived: :waived · Conc: :conc',
+
+        'rcpts_badge' => ':count rcpts',
+        'students_badge' => ':count students',
+        'cases_badge' => ':count cases',
+
+        'trend_title' => 'Collection Trend',
+        'trend_granularity_aria' => 'Trend granularity',
+        'trend_daily' => 'Daily',
+        'trend_monthly' => 'Monthly',
+        'trend_empty' => 'No collection trend data for selected filters.',
+
+        'payment_mode_title' => 'Payment Mode Breakdown',
+        'payment_mode_subtitle' => 'Share by payment method',
+        'payment_mode_empty' => 'No payment mode records in this scope.',
+
+        'class_comparison_title' => 'Collection vs. Pending Dues by Class',
+        'class_comparison_subtitle' => 'Collected inflows against outstanding class balances',
+        'class_comparison_empty' => 'No class collection or pending demand data found.',
+
+        'fee_heads_title' => 'Fee-Head Revenue Distribution',
+        'fee_heads_subtitle' => 'Collections grouped by fee head',
+        'fee_heads_empty' => 'No fee-head revenue records in this scope.',
+
+        'js' => [
+            'all_academic_years' => 'All Academic Years',
+            'all_classes' => 'All Classes',
+            'rcpts_badge' => ':count rcpts',
+            'students_badge' => ':count students',
+            'cases_badge' => ':count cases',
+            'overdue_sub' => 'Overdue: :amount',
+            'rate_badge' => 'Recovery',
+            'rate_sub' => ':paid of :expected',
+            'waivers_sub' => 'Waived: :waived · Conc: :conc',
+            'series_collection' => 'Collection',
+            'series_collected' => 'Collected',
+            'series_billed' => 'Billed Demands',
+            'series_pending' => 'Pending Dues',
+            'series_revenue' => 'Revenue',
+            'donut_total' => 'Total',
+            'load_error' => 'Failed to load fee metrics.',
+        ],
+    ],
+];
