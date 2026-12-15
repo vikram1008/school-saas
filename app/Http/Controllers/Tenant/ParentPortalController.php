@@ -12,11 +12,14 @@ use App\Models\FeeDemand;
 use App\Models\LibraryMember;
 use App\Models\Notice;
 use App\Models\ParentProfile;
+use App\Models\SchoolEvent;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Services\ResultService;
+use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -461,5 +464,182 @@ class ParentPortalController extends Controller
             'parent', 'student', 'activeYear', 'member',
             'activeIssues', 'historyIssues', 'overdueCount', 'totalFineDue'
         ));
+    }
+
+    /**
+     * Read-only school calendar filtered for parents and their children's classes.
+     */
+    public function calendar(): View
+    {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
+            return view('tenant.parent-portal.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+        $calendarService = app(SchoolCalendarService::class);
+        $childClassIds = $parent->students->pluck('class_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+
+        return view('tenant.parent-portal.calendar', [
+            'parent' => $parent,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'monthSummary' => $calendarService->getMonthSummary(now()->year, now()->month, $childClassIds[0] ?? null),
+            'upcomingEvents' => $calendarService->upcomingEvents('parent', $childClassIds, 6),
+            'eventsUrl' => route('tenant.parent-portal.calendar.events'),
+            'printUrl' => route('tenant.parent-portal.calendar.print'),
+            'yearViewUrl' => route('tenant.parent-portal.calendar.year'),
+            'printYearUrl' => route('tenant.parent-portal.calendar.print-year'),
+        ]);
+    }
+
+    /**
+     * FullCalendar JSON feed for Parent Portal.
+     */
+    public function calendarEvents(Request $request): JsonResponse
+    {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
+            return response()->json([]);
+        }
+
+        $start = $request->filled('start') ? Carbon::parse($request->input('start'))->startOfDay() : now()->startOfMonth();
+        $end = $request->filled('end') ? Carbon::parse($request->input('end'))->startOfDay() : $start->copy()->endOfMonth();
+
+        $childClassIds = $parent->students->pluck('class_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        if ($request->filled('student_id')) {
+            $selectedChild = $parent->students->firstWhere('id', (int) $request->input('student_id'));
+            if (! $selectedChild) {
+                abort(403, 'Access denied.');
+            }
+            $childClassIds = $selectedChild->class_id ? [(int) $selectedChild->class_id] : [];
+        }
+
+        $categories = null;
+        if ($request->exists('categories')) {
+            $raw = $request->input('categories');
+            $list = is_array($raw) ? $raw : array_filter(explode(',', (string) $raw), static fn (string $v): bool => $v !== '');
+            $categories = array_values(array_intersect(array_map('strval', $list), array_keys(SchoolEvent::categories())));
+        }
+
+        $items = app(SchoolCalendarService::class)->getCalendarFeed($start, $end, [
+            'audience' => 'parent',
+            'class_ids' => $childClassIds,
+            'categories' => $categories,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+        ]);
+
+        return response()->json($items);
+    }
+
+    /**
+     * Printable wall monthly calendar for Parent Portal.
+     */
+    public function calendarPrint(Request $request): View
+    {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
+            return view('tenant.parent-portal.no-profile');
+        }
+
+        $month = max(1, min(12, (int) $request->input('month', now()->month)));
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $childClassIds = $parent->students->pluck('class_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+
+        $wall = app(SchoolCalendarService::class)->getWallCalendarData($year, $month, [
+            'audience' => 'parent',
+            'class_ids' => $childClassIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $childClassIds[0] ?? null,
+        ]);
+
+        return view('tenant.calendar.print', [
+            'wall' => $wall,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'backUrl' => route('tenant.parent-portal.calendar'),
+            'printRouteName' => 'tenant.parent-portal.calendar.print',
+            'printYearRouteName' => 'tenant.parent-portal.calendar.print-year',
+            'portalLabel' => __('calendar.print.parent_title'),
+        ]);
+    }
+
+    /**
+     * Full-year interactive calendar view for Parent Portal.
+     */
+    public function calendarYear(Request $request): View
+    {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
+            return view('tenant.parent-portal.no-profile');
+        }
+
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $childClassIds = $parent->students->pluck('class_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+
+        $yearData = app(SchoolCalendarService::class)->getYearCalendarData($year, [
+            'audience' => 'parent',
+            'class_ids' => $childClassIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $childClassIds[0] ?? null,
+        ]);
+
+        return view('tenant.calendar.year', [
+            'yearData' => $yearData,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'calendarUrl' => route('tenant.parent-portal.calendar'),
+            'yearRouteName' => 'tenant.parent-portal.calendar.year',
+            'printRouteName' => 'tenant.parent-portal.calendar.print',
+            'printYearUrl' => route('tenant.parent-portal.calendar.print-year', ['year' => $year]),
+            'portalBadge' => __('calendar.print.parent_title'),
+        ]);
+    }
+
+    /**
+     * Printable full-year wall calendar for Parent Portal.
+     */
+    public function calendarPrintYear(Request $request): View
+    {
+        $parent = $this->getParentProfile();
+        if (! $parent) {
+            return view('tenant.parent-portal.no-profile');
+        }
+
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $childClassIds = $parent->students->pluck('class_id')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+
+        $yearData = app(SchoolCalendarService::class)->getYearCalendarData($year, [
+            'audience' => 'parent',
+            'class_ids' => $childClassIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $childClassIds[0] ?? null,
+        ]);
+
+        return view('tenant.calendar.print-year', [
+            'yearData' => $yearData,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'backUrl' => route('tenant.parent-portal.calendar.year', ['year' => $year]),
+            'monthViewUrl' => route('tenant.parent-portal.calendar'),
+            'printYearRouteName' => 'tenant.parent-portal.calendar.print-year',
+            'printMonthRouteName' => 'tenant.parent-portal.calendar.print',
+            'portalLabel' => __('calendar.print.parent_title'),
+        ]);
     }
 }

@@ -25,6 +25,8 @@ class ModuleRegistry
         'can_view_timetable' => ['timetable'],
         'can_post_notices' => ['notices'],
         'can_view_notices' => ['notices'],
+        'can_view_calendar' => ['school_calendar'],
+        'can_manage_calendar' => ['school_calendar'],
         'can_collect_fees' => ['fees'],
         'can_waive_fees' => ['fees'],
         'can_view_fee_reports' => ['fees'],

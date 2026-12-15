@@ -27,6 +27,7 @@ use App\Http\Controllers\Tenant\ParentPortalController;
 use App\Http\Controllers\Tenant\PasswordController;
 use App\Http\Controllers\Tenant\PortalSwitchController;
 use App\Http\Controllers\Tenant\ReportCardController;
+use App\Http\Controllers\Tenant\SchoolCalendarController;
 use App\Http\Controllers\Tenant\SchoolHomeController;
 use App\Http\Controllers\Tenant\SchoolSettingsController;
 use App\Http\Controllers\Tenant\StaffAttendanceController;
@@ -138,6 +139,31 @@ Route::middleware([
                     ->name('tenant.notices.update');
                 Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])
                     ->name('tenant.notices.destroy');
+            });
+
+            // ── School Calendar ──────────────────────────────────────
+            Route::prefix('calendar')->name('tenant.calendar.')->middleware('module:school_calendar')->group(function () {
+                Route::get('/', [SchoolCalendarController::class, 'index'])
+                    ->name('index');
+                Route::get('/events', [SchoolCalendarController::class, 'events'])
+                    ->name('events');
+                Route::post('/events', [SchoolCalendarController::class, 'store'])
+                    ->name('store');
+                Route::put('/events/{schoolEvent}', [SchoolCalendarController::class, 'update'])
+                    ->whereNumber('schoolEvent')
+                    ->name('update');
+                Route::patch('/events/{schoolEvent}/move', [SchoolCalendarController::class, 'move'])
+                    ->whereNumber('schoolEvent')
+                    ->name('move');
+                Route::delete('/events/{schoolEvent}', [SchoolCalendarController::class, 'destroy'])
+                    ->whereNumber('schoolEvent')
+                    ->name('destroy');
+                Route::get('/print', [SchoolCalendarController::class, 'print'])
+                    ->name('print');
+                Route::get('/year', [SchoolCalendarController::class, 'year'])
+                    ->name('year');
+                Route::get('/print-year', [SchoolCalendarController::class, 'printYear'])
+                    ->name('print-year');
             });
 
             // ── Student Attendance ───────────────────────────────────
@@ -616,6 +642,13 @@ Route::middleware([
             Route::get('/notices', [ParentPortalController::class, 'notices'])
                 ->middleware('module:notices')
                 ->name('notices');
+            Route::prefix('calendar')->name('calendar')->middleware('module:school_calendar')->group(function () {
+                Route::get('/', [ParentPortalController::class, 'calendar']);
+                Route::get('/events', [ParentPortalController::class, 'calendarEvents'])->name('.events');
+                Route::get('/print', [ParentPortalController::class, 'calendarPrint'])->name('.print');
+                Route::get('/year', [ParentPortalController::class, 'calendarYear'])->name('.year');
+                Route::get('/print-year', [ParentPortalController::class, 'calendarPrintYear'])->name('.print-year');
+            });
             Route::middleware('module:exams_results')->group(function () {
                 Route::get('/results/{studentId}', [ParentPortalController::class, 'childResults'])
                     ->name('results');
@@ -666,6 +699,13 @@ Route::middleware([
             Route::get('/notices', [StudentDashboardController::class, 'notices'])
                 ->middleware('module:notices')
                 ->name('notices');
+            Route::prefix('calendar')->name('calendar')->middleware('module:school_calendar')->group(function () {
+                Route::get('/', [StudentDashboardController::class, 'calendar']);
+                Route::get('/events', [StudentDashboardController::class, 'calendarEvents'])->name('.events');
+                Route::get('/print', [StudentDashboardController::class, 'calendarPrint'])->name('.print');
+                Route::get('/year', [StudentDashboardController::class, 'calendarYear'])->name('.year');
+                Route::get('/print-year', [StudentDashboardController::class, 'calendarPrintYear'])->name('.print-year');
+            });
         });
 
         // ── Leave Management (all authenticated users) ────────────

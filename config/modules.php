@@ -87,6 +87,14 @@ return [
             'category' => 'Communication',
             'default_enabled' => true,
         ],
+        'school_calendar' => [
+            'label' => 'School Calendar',
+            'description' => 'Interactive school calendar with holidays, exams overlay, PTMs, vacations, activities, and printable wall calendars.',
+            'icon' => 'tabler-calendar-event',
+            'color' => 'primary',
+            'category' => 'Communication',
+            'default_enabled' => true,
+        ],
         'leave' => [
             'label' => 'Leave Management',
             'description' => 'Leave applications and approval workflows for staff, students, and parents.',

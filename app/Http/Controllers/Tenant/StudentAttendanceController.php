@@ -13,6 +13,7 @@ use App\Models\StaffAttendance;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Services\ActivityLogger;
+use App\Services\SchoolCalendarService;
 use App\Services\StaffAccessScope;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -117,7 +118,7 @@ class StudentAttendanceController extends Controller
             $isSunday = false;
         }
 
-        $isHolidayDate = $this->isDeclaredHolidayDate($date);
+        $isHolidayDate = $this->isDeclaredHolidayDate($date, $classId);
 
         $isUnlockedViaOverride = ! $user->isSchoolAdmin()
             && ! $isFutureDate
@@ -241,7 +242,7 @@ class StudentAttendanceController extends Controller
         }
 
         $isSunday = Carbon::parse($date)->isSunday();
-        $isHolidayDate = $this->isDeclaredHolidayDate($date);
+        $isHolidayDate = $this->isDeclaredHolidayDate($date, $classId);
         if (($isSunday || $isHolidayDate) && ! $request->boolean('confirm_holiday_attendance')) {
             $dayType = $isSunday ? 'a Sunday (weekly holiday)' : 'marked as a school holiday';
             throw ValidationException::withMessages([
@@ -592,10 +593,14 @@ class StudentAttendanceController extends Controller
     }
 
     /**
-     * Determine whether staff attendance for the given date is recorded solely as a holiday.
+     * Determine whether the given date is a declared school calendar holiday or marked solely as a holiday in staff attendance.
      */
-    private function isDeclaredHolidayDate(string $date): bool
+    private function isDeclaredHolidayDate(string $date, ?int $classId = null): bool
     {
+        if (app(SchoolCalendarService::class)->isHoliday($date, false, $classId)) {
+            return true;
+        }
+
         return StaffAttendance::whereDate('date', $date)
             ->where('status', 'holiday')
             ->exists()

@@ -12,12 +12,16 @@ use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
 use App\Models\LibraryMember;
 use App\Models\Notice;
+use App\Models\SchoolEvent;
 use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
 use App\Services\ResultService;
+use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -444,5 +448,174 @@ class StudentDashboardController extends Controller
             ->paginate(10);
 
         return view('tenant.students.notices', compact('student', 'activeYear', 'notices'));
+    }
+
+    /**
+     * Read-only school calendar filtered for the authenticated student and their class.
+     */
+    public function calendar(): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+        $calendarService = app(SchoolCalendarService::class);
+        $classIds = $student->class_id ? [(int) $student->class_id] : [];
+
+        return view('tenant.students.calendar', [
+            'student' => $student,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'monthSummary' => $calendarService->getMonthSummary(now()->year, now()->month, $student->class_id ? (int) $student->class_id : null),
+            'upcomingEvents' => $calendarService->upcomingEvents('student', $classIds, 6),
+            'eventsUrl' => route('tenant.student.calendar.events'),
+            'printUrl' => route('tenant.student.calendar.print'),
+            'yearViewUrl' => route('tenant.student.calendar.year'),
+            'printYearUrl' => route('tenant.student.calendar.print-year'),
+        ]);
+    }
+
+    /**
+     * FullCalendar JSON feed for Student Portal.
+     */
+    public function calendarEvents(Request $request): JsonResponse
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return response()->json([]);
+        }
+
+        $start = $request->filled('start') ? Carbon::parse($request->input('start'))->startOfDay() : now()->startOfMonth();
+        $end = $request->filled('end') ? Carbon::parse($request->input('end'))->startOfDay() : $start->copy()->endOfMonth();
+        $classIds = $student->class_id ? [(int) $student->class_id] : [];
+
+        $categories = null;
+        if ($request->exists('categories')) {
+            $raw = $request->input('categories');
+            $list = is_array($raw) ? $raw : array_filter(explode(',', (string) $raw), static fn (string $v): bool => $v !== '');
+            $categories = array_values(array_intersect(array_map('strval', $list), array_keys(SchoolEvent::categories())));
+        }
+
+        $items = app(SchoolCalendarService::class)->getCalendarFeed($start, $end, [
+            'audience' => 'student',
+            'class_ids' => $classIds,
+            'categories' => $categories,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+        ]);
+
+        return response()->json($items);
+    }
+
+    /**
+     * Printable wall monthly calendar for Student Portal.
+     */
+    public function calendarPrint(Request $request): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $month = max(1, min(12, (int) $request->input('month', now()->month)));
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $classIds = $student->class_id ? [(int) $student->class_id] : [];
+
+        $wall = app(SchoolCalendarService::class)->getWallCalendarData($year, $month, [
+            'audience' => 'student',
+            'class_ids' => $classIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $student->class_id ? (int) $student->class_id : null,
+        ]);
+
+        return view('tenant.calendar.print', [
+            'wall' => $wall,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'backUrl' => route('tenant.student.calendar'),
+            'printRouteName' => 'tenant.student.calendar.print',
+            'printYearRouteName' => 'tenant.student.calendar.print-year',
+            'portalLabel' => __('calendar.print.student_title'),
+        ]);
+    }
+
+    /**
+     * Full-year interactive calendar view for Student Portal.
+     */
+    public function calendarYear(Request $request): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $classIds = $student->class_id ? [(int) $student->class_id] : [];
+
+        $yearData = app(SchoolCalendarService::class)->getYearCalendarData($year, [
+            'audience' => 'student',
+            'class_ids' => $classIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $student->class_id ? (int) $student->class_id : null,
+        ]);
+
+        return view('tenant.calendar.year', [
+            'yearData' => $yearData,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'calendarUrl' => route('tenant.student.calendar'),
+            'yearRouteName' => 'tenant.student.calendar.year',
+            'printRouteName' => 'tenant.student.calendar.print',
+            'printYearUrl' => route('tenant.student.calendar.print-year', ['year' => $year]),
+            'portalBadge' => __('calendar.print.student_title'),
+        ]);
+    }
+
+    /**
+     * Printable full-year wall calendar for Student Portal.
+     */
+    public function calendarPrintYear(Request $request): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $year = max(2020, min(2100, (int) $request->input('year', now()->year)));
+        $activeYear = AcademicYear::active();
+        $classIds = $student->class_id ? [(int) $student->class_id] : [];
+
+        $yearData = app(SchoolCalendarService::class)->getYearCalendarData($year, [
+            'audience' => 'student',
+            'class_ids' => $classIds,
+            'include_unpublished' => false,
+            'include_exams' => $request->boolean('include_exams', true),
+            'include_milestones' => $request->boolean('include_milestones', true),
+            'editable' => false,
+            'summary_class_id' => $student->class_id ? (int) $student->class_id : null,
+        ]);
+
+        return view('tenant.calendar.print-year', [
+            'yearData' => $yearData,
+            'activeYear' => $activeYear,
+            'categories' => SchoolEvent::categories(),
+            'backUrl' => route('tenant.student.calendar.year', ['year' => $year]),
+            'monthViewUrl' => route('tenant.student.calendar'),
+            'printYearRouteName' => 'tenant.student.calendar.print-year',
+            'printMonthRouteName' => 'tenant.student.calendar.print',
+            'portalLabel' => __('calendar.print.student_title'),
+        ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Models\LeaveApplication;
 use App\Models\StaffAttendance;
 use App\Models\StaffProfile;
 use App\Services\ActivityLogger;
+use App\Services\SchoolCalendarService;
 use App\Services\StaffAccessScope;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -86,8 +87,9 @@ class StaffAttendanceController extends Controller
             $isSunday = false;
         }
 
-        $isHolidayDate = $existingAttendance->isNotEmpty()
-            && $existingAttendance->where('status', 'holiday')->count() === $existingAttendance->count();
+        $isHolidayDate = app(SchoolCalendarService::class)->isHoliday($date)
+            || ($existingAttendance->isNotEmpty()
+                && $existingAttendance->where('status', 'holiday')->count() === $existingAttendance->count());
 
         return view('tenant.attendance.staff.index', compact(
             'staff',
@@ -139,12 +141,13 @@ class StaffAttendanceController extends Controller
         }
 
         $isSunday = Carbon::parse($request->date)->isSunday();
-        $isHolidayDate = StaffAttendance::whereDate('date', $request->date)
-            ->where('status', 'holiday')
-            ->exists()
-            && ! StaffAttendance::whereDate('date', $request->date)
-                ->whereIn('status', ['present', 'absent', 'late', 'half_day'])
-                ->exists();
+        $isHolidayDate = app(SchoolCalendarService::class)->isHoliday($request->date)
+            || (StaffAttendance::whereDate('date', $request->date)
+                ->where('status', 'holiday')
+                ->exists()
+                && ! StaffAttendance::whereDate('date', $request->date)
+                    ->whereIn('status', ['present', 'absent', 'late', 'half_day'])
+                    ->exists());
 
         $hasNonHolidayEntries = collect($request->attendance)
             ->contains(fn (array $entry): bool => ($entry['status'] ?? 'present') !== 'holiday');
