@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class FeeReportService
 {
-    public const VALID_TABS = ['daily', 'summary', 'defaulters', 'monthly'];
+    public const VALID_TABS = ['daily', 'summary', 'defaulters', 'monthly', 'metrics'];
 
     /**
      * Normalize request filter parameters and resolve dropdown options.
@@ -48,7 +48,7 @@ class FeeReportService
                 $academicYear = $matchedYear;
                 $academicYearId = $matchedYear->id;
             }
-        } elseif (in_array($tab, ['monthly', 'defaulters'], true) || ! $hasExplicitDates) {
+        } elseif (in_array($tab, ['monthly', 'defaulters', 'metrics'], true) || ! $hasExplicitDates) {
             if ($activeYear) {
                 $academicYear = $activeYear;
                 $academicYearId = $activeYear->id;
@@ -1070,6 +1070,638 @@ class FeeReportService
         }
 
         return $query;
+    }
+
+    /**
+     * Build aggregated Fee Metrics & Analytics payload using SQL aggregation (zero N+1 queries).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function buildMetricsDashboard(array $filters): array
+    {
+        $today = today();
+        $todayStr = $today->toDateString();
+        $monthStartStr = $today->copy()->startOfMonth()->toDateString();
+        $monthEndStr = $today->copy()->endOfMonth()->toDateString();
+
+        /** @var AcademicYear|null $academicYear */
+        $academicYear = $filters['academicYear'] ?? null;
+        $classId = ! empty($filters['class_id']) ? (int) $filters['class_id'] : null;
+
+        /** @var Collection<int, SchoolClass> $classes */
+        $classes = $filters['classes'] ?? collect();
+        $selectedClass = $classId ? $classes->firstWhere('id', $classId) : null;
+
+        // 1. Live Today & This Month collection pulse (scoped by academic year & class, independent of custom date range)
+        $pulseTotals = $this->metricsCollectionBaseQuery($filters, includeDateRange: false)
+            ->selectRaw('
+                COALESCE(SUM(CASE WHEN DATE(fee_collections.collection_date) = ? THEN fee_collections.total_amount ELSE 0 END), 0) as today_collection,
+                SUM(CASE WHEN DATE(fee_collections.collection_date) = ? THEN 1 ELSE 0 END) as today_receipts,
+                COALESCE(SUM(CASE WHEN DATE(fee_collections.collection_date) BETWEEN ? AND ? THEN fee_collections.total_amount ELSE 0 END), 0) as month_collection,
+                SUM(CASE WHEN DATE(fee_collections.collection_date) BETWEEN ? AND ? THEN 1 ELSE 0 END) as month_receipts
+            ', [$todayStr, $todayStr, $monthStartStr, $monthEndStr, $monthStartStr, $monthEndStr])
+            ->first();
+
+        // 2. Payment mode breakdown & filtered period collection
+        $paymentModes = $this->buildMetricsPaymentModes($filters);
+        $periodCollection = round((float) $paymentModes['total'], 2);
+        $periodReceipts = (int) array_sum($paymentModes['counts']);
+
+        // 3. Pending dues, collection rate & waived demands (single SQL aggregate)
+        $demandStats = $this->metricsDemandBaseQuery($filters, includeDateRange: true)
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN fee_demands.status != 'waived' THEN fee_demands.amount_due ELSE 0 END), 0) as demand_expected,
+                COALESCE(SUM(CASE WHEN fee_demands.status != 'waived' THEN fee_demands.amount_paid ELSE 0 END), 0) as demand_paid,
+                COALESCE(SUM(CASE WHEN fee_demands.status != 'waived' THEN fee_demands.balance ELSE 0 END), 0) as pending_dues,
+                COALESCE(SUM(CASE WHEN fee_demands.status != 'waived' AND fee_demands.balance > 0 AND (fee_demands.status = 'overdue' OR DATE(fee_demands.due_date) < ?) THEN fee_demands.balance ELSE 0 END), 0) as overdue_dues,
+                COUNT(DISTINCT CASE WHEN fee_demands.status != 'waived' AND fee_demands.balance > 0 THEN fee_demands.student_profile_id END) as defaulter_students,
+                COALESCE(SUM(CASE WHEN fee_demands.status = 'waived' THEN (CASE WHEN fee_demands.amount_due > fee_demands.amount_paid THEN fee_demands.amount_due - fee_demands.amount_paid ELSE 0 END) ELSE 0 END), 0) as waived_amount,
+                SUM(CASE WHEN fee_demands.status = 'waived' THEN 1 ELSE 0 END) as waived_count
+            ", [$todayStr])
+            ->first();
+
+        // 4. Student concessions (overrides lower than class fee structure)
+        $concessionStats = $this->metricsConcessionStats($filters);
+
+        $demandExpected = round((float) ($demandStats->demand_expected ?? 0), 2);
+        $demandPaid = round((float) ($demandStats->demand_paid ?? 0), 2);
+        $pendingDues = round((float) ($demandStats->pending_dues ?? 0), 2);
+        $overdueDues = round((float) ($demandStats->overdue_dues ?? 0), 2);
+        $waivedAmount = round((float) ($demandStats->waived_amount ?? 0), 2);
+        $waivedCount = (int) ($demandStats->waived_count ?? 0);
+        $concessionAmount = round((float) ($concessionStats->concession_amount ?? 0), 2);
+        $concessionsCount = (int) ($concessionStats->concessions_count ?? 0);
+
+        if ($demandExpected > 0) {
+            $collectionRate = round(min(100.0, ($demandPaid / $demandExpected) * 100), 1);
+        } elseif ($periodCollection > 0) {
+            $collectionRate = 100.0;
+        } else {
+            $collectionRate = 0.0;
+        }
+
+        return [
+            'filters' => [
+                'academic_year_id' => $filters['academic_year_id'],
+                'academic_year_label' => $academicYear?->name ?? 'All Academic Years',
+                'from_date' => $filters['from_date'],
+                'to_date' => $filters['to_date'],
+                'class_id' => $classId,
+                'class_label' => $selectedClass?->name ?? 'All Classes',
+            ],
+            'classes' => $classes->map(static fn (SchoolClass $class): array => [
+                'id' => $class->id,
+                'name' => $class->name,
+            ])->values()->all(),
+            'kpis' => [
+                'today_collection' => round((float) ($pulseTotals->today_collection ?? 0), 2),
+                'today_receipts' => (int) ($pulseTotals->today_receipts ?? 0),
+                'month_collection' => round((float) ($pulseTotals->month_collection ?? 0), 2),
+                'month_receipts' => (int) ($pulseTotals->month_receipts ?? 0),
+                'period_collection' => $periodCollection,
+                'period_receipts' => $periodReceipts,
+                'pending_dues' => $pendingDues,
+                'overdue_dues' => $overdueDues,
+                'defaulter_students' => (int) ($demandStats->defaulter_students ?? 0),
+                'collection_rate' => $collectionRate,
+                'demand_expected' => $demandExpected,
+                'demand_paid' => $demandPaid,
+                'waivers_total' => round($waivedAmount + $concessionAmount, 2),
+                'waived_amount' => $waivedAmount,
+                'waived_count' => $waivedCount,
+                'concession_amount' => $concessionAmount,
+                'concessions_count' => $concessionsCount,
+            ],
+            'charts' => [
+                'trend' => $this->buildMetricsTrend($filters),
+                'class_comparison' => $this->buildMetricsClassComparison($filters),
+                'payment_modes' => $paymentModes,
+                'fee_heads' => $this->buildMetricsFeeHeads($filters),
+            ],
+        ];
+    }
+
+    /**
+     * Base tenant query builder for fee collections in metrics dashboard.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function metricsCollectionBaseQuery(array $filters, bool $includeDateRange = true): \Illuminate\Database\Query\Builder
+    {
+        $query = DB::connection('tenant')
+            ->table('fee_collections')
+            ->leftJoin('student_profiles', 'student_profiles.id', '=', 'fee_collections.student_profile_id');
+
+        /** @var AcademicYear|null $academicYear */
+        $academicYear = $filters['academicYear'] ?? null;
+        if ($academicYear) {
+            $query->where(function ($q) use ($academicYear): void {
+                if ($academicYear->start_date && $academicYear->end_date) {
+                    $q->whereDate('fee_collections.collection_date', '>=', $academicYear->start_date->toDateString())
+                        ->whereDate('fee_collections.collection_date', '<=', $academicYear->end_date->toDateString());
+                }
+
+                $q->orWhereExists(function ($sub) use ($academicYear): void {
+                    $sub->selectRaw('1')
+                        ->from('fee_collection_items')
+                        ->join('fee_demands', 'fee_demands.id', '=', 'fee_collection_items.fee_demand_id')
+                        ->whereColumn('fee_collection_items.fee_collection_id', 'fee_collections.id')
+                        ->where('fee_demands.academic_year_id', $academicYear->id);
+                });
+            });
+        }
+
+        if ($includeDateRange && ! empty($filters['from_date'])) {
+            $query->whereDate('fee_collections.collection_date', '>=', $filters['from_date']);
+        }
+
+        if ($includeDateRange && ! empty($filters['to_date'])) {
+            $query->whereDate('fee_collections.collection_date', '<=', $filters['to_date']);
+        }
+
+        if (! empty($filters['class_id'])) {
+            $query->where('student_profiles.class_id', (int) $filters['class_id']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Base tenant query builder for fee demands in metrics dashboard.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function metricsDemandBaseQuery(array $filters, bool $includeDateRange = true): \Illuminate\Database\Query\Builder
+    {
+        $query = DB::connection('tenant')
+            ->table('fee_demands')
+            ->join('student_profiles', function ($join): void {
+                $join->on('student_profiles.id', '=', 'fee_demands.student_profile_id')
+                    ->whereNull('student_profiles.deleted_at');
+            });
+
+        /** @var AcademicYear|null $academicYear */
+        $academicYear = $filters['academicYear'] ?? null;
+        if ($academicYear) {
+            $query->where('fee_demands.academic_year_id', $academicYear->id);
+        }
+
+        if ($includeDateRange && ! empty($filters['from_date'])) {
+            $query->whereDate('fee_demands.due_date', '>=', $filters['from_date']);
+        }
+
+        if ($includeDateRange && ! empty($filters['to_date'])) {
+            $query->whereDate('fee_demands.due_date', '<=', $filters['to_date']);
+        }
+
+        if (! empty($filters['class_id'])) {
+            $query->where('student_profiles.class_id', (int) $filters['class_id']);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Aggregate student fee override concessions against class fee structures.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function metricsConcessionStats(array $filters): object
+    {
+        $query = DB::connection('tenant')
+            ->table('student_fee_overrides')
+            ->join('student_profiles', function ($join): void {
+                $join->on('student_profiles.id', '=', 'student_fee_overrides.student_profile_id')
+                    ->whereNull('student_profiles.deleted_at');
+            })
+            ->join('fee_structures', function ($join): void {
+                $join->on('fee_structures.academic_year_id', '=', 'student_fee_overrides.academic_year_id')
+                    ->on('fee_structures.class_id', '=', 'student_profiles.class_id')
+                    ->on('fee_structures.fee_head_id', '=', 'student_fee_overrides.fee_head_id');
+            });
+
+        /** @var AcademicYear|null $academicYear */
+        $academicYear = $filters['academicYear'] ?? null;
+        if ($academicYear) {
+            $query->where('student_fee_overrides.academic_year_id', $academicYear->id);
+        }
+
+        if (! empty($filters['class_id'])) {
+            $query->where('student_profiles.class_id', (int) $filters['class_id']);
+        }
+
+        return $query->selectRaw('
+                COALESCE(SUM(CASE WHEN fee_structures.amount > student_fee_overrides.amount THEN fee_structures.amount - student_fee_overrides.amount ELSE 0 END), 0) as concession_amount,
+                SUM(CASE WHEN fee_structures.amount > student_fee_overrides.amount THEN 1 ELSE 0 END) as concessions_count
+            ')
+            ->first() ?? (object) ['concession_amount' => 0, 'concessions_count' => 0];
+    }
+
+    /**
+     * Build Daily and Monthly collection trend datasets via SQL date grouping.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    protected function buildMetricsTrend(array $filters): array
+    {
+        $dailyRows = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
+            ->whereNotNull('fee_collections.collection_date')
+            ->selectRaw('
+                DATE(fee_collections.collection_date) as col_date,
+                COALESCE(SUM(fee_collections.total_amount), 0) as total_amount,
+                COUNT(*) as receipt_count
+            ')
+            ->groupByRaw('DATE(fee_collections.collection_date)')
+            ->orderBy('col_date')
+            ->get();
+
+        $dailyMap = [];
+        $monthlyCollectedMap = [];
+
+        foreach ($dailyRows as $row) {
+            $dateStr = substr((string) $row->col_date, 0, 10);
+            $amount = round((float) $row->total_amount, 2);
+            $count = (int) $row->receipt_count;
+
+            $dailyMap[$dateStr] = [
+                'amount' => round(($dailyMap[$dateStr]['amount'] ?? 0.0) + $amount, 2),
+                'receipts' => ($dailyMap[$dateStr]['receipts'] ?? 0) + $count,
+            ];
+
+            $monthKey = substr($dateStr, 0, 7);
+            $monthlyCollectedMap[$monthKey] = round(($monthlyCollectedMap[$monthKey] ?? 0.0) + $amount, 2);
+        }
+
+        // Resolve Daily window (selected date range or 30-day window anchored inside academic year / today)
+        /** @var AcademicYear|null $academicYear */
+        $academicYear = $filters['academicYear'] ?? null;
+        $today = today();
+
+        if (! empty($filters['from_date']) && ! empty($filters['to_date'])) {
+            $dailyStart = Carbon::parse($filters['from_date'])->startOfDay();
+            $dailyEnd = Carbon::parse($filters['to_date'])->startOfDay();
+        } elseif (! empty($filters['from_date'])) {
+            $dailyStart = Carbon::parse($filters['from_date'])->startOfDay();
+            $dailyEnd = $dailyStart->copy()->addDays(29);
+            if ($dailyStart->lte($today) && $today->lte($dailyEnd)) {
+                $dailyEnd = $today->copy();
+            }
+        } elseif (! empty($filters['to_date'])) {
+            $dailyEnd = Carbon::parse($filters['to_date'])->startOfDay();
+            $dailyStart = $dailyEnd->copy()->subDays(29);
+        } else {
+            if ($academicYear?->start_date && $academicYear?->end_date) {
+                if ($today->between($academicYear->start_date, $academicYear->end_date)) {
+                    $dailyEnd = $today->copy();
+                } elseif ($today->gt($academicYear->end_date)) {
+                    $dailyEnd = $academicYear->end_date->copy()->startOfDay();
+                } else {
+                    $dailyEnd = $academicYear->start_date->copy()->addDays(29)->min($academicYear->end_date)->startOfDay();
+                }
+                $dailyStart = $dailyEnd->copy()->subDays(29)->max($academicYear->start_date->copy()->startOfDay());
+            } else {
+                $dailyEnd = $today->copy();
+                $dailyStart = $dailyEnd->copy()->subDays(29);
+            }
+        }
+
+        $spanDays = $dailyStart->diffInDays($dailyEnd);
+        if ($spanDays > 365) {
+            $dailyStart = $dailyEnd->copy()->subDays(365);
+        }
+
+        $dailyLabels = [];
+        $dailyDates = [];
+        $dailyAmounts = [];
+        $dailyReceipts = [];
+
+        $cursor = $dailyStart->copy();
+        while ($cursor->lte($dailyEnd)) {
+            $dateStr = $cursor->toDateString();
+            $dailyLabels[] = $cursor->format('d M');
+            $dailyDates[] = $dateStr;
+            $dailyAmounts[] = round((float) ($dailyMap[$dateStr]['amount'] ?? 0.0), 2);
+            $dailyReceipts[] = (int) ($dailyMap[$dateStr]['receipts'] ?? 0);
+            $cursor->addDay();
+        }
+
+        // Monthly billed demands grouped by due/period date
+        $demandDates = $this->metricsDemandBaseQuery($filters, includeDateRange: true)
+            ->where('fee_demands.status', '!=', 'waived')
+            ->selectRaw('DATE(COALESCE(fee_demands.due_date, fee_demands.period_start)) as demand_date, COALESCE(SUM(fee_demands.amount_due), 0) as total_due')
+            ->groupByRaw('DATE(COALESCE(fee_demands.due_date, fee_demands.period_start))')
+            ->get();
+
+        $monthlyBilledMap = [];
+        foreach ($demandDates as $row) {
+            if (! $row->demand_date) {
+                continue;
+            }
+            $monthKey = substr((string) $row->demand_date, 0, 7);
+            $monthlyBilledMap[$monthKey] = round(($monthlyBilledMap[$monthKey] ?? 0.0) + (float) $row->total_due, 2);
+        }
+
+        // Resolve Monthly window
+        if (! empty($filters['from_date']) && ! empty($filters['to_date'])) {
+            $monthStart = Carbon::parse($filters['from_date'])->startOfMonth();
+            $monthEnd = Carbon::parse($filters['to_date'])->startOfMonth();
+        } elseif ($academicYear?->start_date && $academicYear?->end_date) {
+            $monthStart = $academicYear->start_date->copy()->startOfMonth();
+            $monthEnd = $academicYear->end_date->copy()->startOfMonth();
+        } else {
+            /** @var AcademicYear|null $activeYear */
+            $activeYear = $filters['activeYear'] ?? null;
+            if ($activeYear?->start_date && $activeYear?->end_date) {
+                $monthStart = $activeYear->start_date->copy()->startOfMonth();
+                $monthEnd = $activeYear->end_date->copy()->startOfMonth();
+            } else {
+                $fyStartYear = $today->month >= 4 ? $today->year : $today->year - 1;
+                $monthStart = Carbon::create($fyStartYear, 4, 1)->startOfMonth();
+                $monthEnd = $monthStart->copy()->addMonths(11);
+            }
+        }
+
+        $monthlyLabels = [];
+        $monthlyCollected = [];
+        $monthlyBilled = [];
+        $mCursor = $monthStart->copy();
+        $guard = 0;
+
+        while ($mCursor->lte($monthEnd) && $guard < 24) {
+            $key = $mCursor->format('Y-m');
+            $monthlyLabels[] = $mCursor->format('M Y');
+            $monthlyCollected[] = round((float) ($monthlyCollectedMap[$key] ?? 0.0), 2);
+            $monthlyBilled[] = round((float) ($monthlyBilledMap[$key] ?? 0.0), 2);
+            $mCursor->addMonth();
+            $guard++;
+        }
+
+        return [
+            'daily' => [
+                'labels' => $dailyLabels,
+                'dates' => $dailyDates,
+                'amounts' => $dailyAmounts,
+                'receipts' => $dailyReceipts,
+                'period_label' => $dailyStart->format('d M Y').' – '.$dailyEnd->format('d M Y'),
+            ],
+            'monthly' => [
+                'labels' => $monthlyLabels,
+                'collected' => $monthlyCollected,
+                'billed' => $monthlyBilled,
+                'period_label' => $monthStart->format('M Y').' – '.$monthEnd->format('M Y'),
+            ],
+        ];
+    }
+
+    /**
+     * Build Class-wise Fee Collection vs. Pending Dues comparison dataset.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    protected function buildMetricsClassComparison(array $filters): array
+    {
+        $buckets = [];
+
+        /** @var Collection<int, SchoolClass> $classes */
+        $classes = $filters['classes'] ?? collect();
+        $selectedClassId = ! empty($filters['class_id']) ? (int) $filters['class_id'] : null;
+
+        foreach ($classes as $class) {
+            if ($selectedClassId && $class->id !== $selectedClassId) {
+                continue;
+            }
+            $buckets[(string) $class->id] = [
+                'class_id' => $class->id,
+                'name' => $class->name,
+                'order' => (int) ($class->order ?? 9999),
+                'collected' => 0.0,
+                'pending' => 0.0,
+            ];
+        }
+
+        $wrappedOrder = DB::connection('tenant')->getQueryGrammar()->wrap('classes.order');
+
+        $collectedRows = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
+            ->leftJoin('classes', 'classes.id', '=', 'student_profiles.class_id')
+            ->selectRaw("
+                student_profiles.class_id,
+                classes.name as class_name,
+                {$wrappedOrder} as class_order,
+                COALESCE(SUM(fee_collections.total_amount), 0) as total_collected
+            ")
+            ->groupBy('student_profiles.class_id', 'classes.name', 'classes.order')
+            ->get();
+
+        foreach ($collectedRows as $row) {
+            $key = $row->class_id ? (string) $row->class_id : 'unassigned';
+            $amount = round((float) $row->total_collected, 2);
+
+            if (! isset($buckets[$key])) {
+                if ($key === 'unassigned' && $amount <= 0) {
+                    continue;
+                }
+                $buckets[$key] = [
+                    'class_id' => $row->class_id ? (int) $row->class_id : null,
+                    'name' => $row->class_name ?: 'Unassigned',
+                    'order' => (int) ($row->class_order ?? 99999),
+                    'collected' => 0.0,
+                    'pending' => 0.0,
+                ];
+            }
+
+            $buckets[$key]['collected'] = $amount;
+        }
+
+        $pendingRows = $this->metricsDemandBaseQuery($filters, includeDateRange: true)
+            ->leftJoin('classes', 'classes.id', '=', 'student_profiles.class_id')
+            ->where('fee_demands.status', '!=', 'waived')
+            ->selectRaw("
+                student_profiles.class_id,
+                classes.name as class_name,
+                {$wrappedOrder} as class_order,
+                COALESCE(SUM(fee_demands.balance), 0) as total_pending
+            ")
+            ->groupBy('student_profiles.class_id', 'classes.name', 'classes.order')
+            ->get();
+
+        foreach ($pendingRows as $row) {
+            $key = $row->class_id ? (string) $row->class_id : 'unassigned';
+            $amount = round((float) $row->total_pending, 2);
+
+            if (! isset($buckets[$key])) {
+                if ($key === 'unassigned' && $amount <= 0) {
+                    continue;
+                }
+                $buckets[$key] = [
+                    'class_id' => $row->class_id ? (int) $row->class_id : null,
+                    'name' => $row->class_name ?: 'Unassigned',
+                    'order' => (int) ($row->class_order ?? 99999),
+                    'collected' => 0.0,
+                    'pending' => 0.0,
+                ];
+            }
+
+            $buckets[$key]['pending'] = $amount;
+        }
+
+        // Only keep classes that either belong to active classes list or have activity, and filter out all-zero rows if there are active rows
+        $sorted = collect($buckets)
+            ->filter(fn (array $row): bool => $row['collected'] > 0 || $row['pending'] > 0 || $row['class_id'] !== null)
+            ->sortBy([
+                ['order', 'asc'],
+                ['name', 'asc'],
+            ])
+            ->values();
+
+        return [
+            'labels' => $sorted->pluck('name')->all(),
+            'collected' => $sorted->pluck('collected')->all(),
+            'pending' => $sorted->pluck('pending')->all(),
+        ];
+    }
+
+    /**
+     * Build Payment Mode breakdown dataset via SQL aggregation.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    protected function buildMetricsPaymentModes(array $filters): array
+    {
+        $shortLabels = [
+            'cash' => 'Cash',
+            'upi' => 'UPI',
+            'bank_transfer' => 'Bank Transfer',
+            'cheque' => 'Cheque',
+            'dd' => 'Demand Draft',
+            'online' => 'Online',
+        ];
+
+        $grouped = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
+            ->selectRaw('
+                fee_collections.payment_mode,
+                COALESCE(SUM(fee_collections.total_amount), 0) as total_amount,
+                COUNT(*) as receipt_count
+            ')
+            ->groupBy('fee_collections.payment_mode')
+            ->orderByDesc('total_amount')
+            ->get();
+
+        $labels = [];
+        $keys = [];
+        $amounts = [];
+        $counts = [];
+        $total = 0.0;
+
+        foreach ($grouped as $row) {
+            $mode = (string) $row->payment_mode;
+            $amount = round((float) $row->total_amount, 2);
+            $count = (int) $row->receipt_count;
+            if ($amount <= 0 && $count <= 0) {
+                continue;
+            }
+
+            $keys[] = $mode;
+            $labels[] = $shortLabels[$mode] ?? ucwords(str_replace('_', ' ', $mode));
+            $amounts[] = $amount;
+            $counts[] = $count;
+            $total = round($total + $amount, 2);
+        }
+
+        return [
+            'keys' => $keys,
+            'labels' => $labels,
+            'amounts' => $amounts,
+            'counts' => $counts,
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Build Fee-Head-wise revenue distribution dataset via SQL aggregation.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    protected function buildMetricsFeeHeads(array $filters): array
+    {
+        $itemQuery = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
+            ->join('fee_collection_items', 'fee_collection_items.fee_collection_id', '=', 'fee_collections.id')
+            ->leftJoin('fee_demands', 'fee_demands.id', '=', 'fee_collection_items.fee_demand_id')
+            ->leftJoin('fee_heads', 'fee_heads.id', '=', DB::raw('COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id)'));
+
+        $rows = $itemQuery
+            ->selectRaw("
+                COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id) as resolved_head_id,
+                COALESCE(fee_heads.name, fee_collection_items.item_name, 'Custom / Direct Fee') as head_name,
+                COALESCE(SUM(fee_collection_items.amount_paid), 0) as total_amount,
+                COUNT(DISTINCT fee_collections.id) as receipt_count
+            ")
+            ->groupByRaw("
+                COALESCE(fee_collection_items.fee_head_id, fee_demands.fee_head_id),
+                COALESCE(fee_heads.name, fee_collection_items.item_name, 'Custom / Direct Fee')
+            ")
+            ->orderByDesc('total_amount')
+            ->get();
+
+        $buckets = [];
+        $total = 0.0;
+
+        foreach ($rows as $row) {
+            $amount = round((float) $row->total_amount, 2);
+            if ($amount <= 0) {
+                continue;
+            }
+            $name = (string) $row->head_name;
+            $key = $row->resolved_head_id
+                ? 'head_'.$row->resolved_head_id
+                : 'custom_'.mb_strtolower(trim($name));
+
+            if (! isset($buckets[$key])) {
+                $buckets[$key] = [
+                    'name' => $name,
+                    'amount' => 0.0,
+                    'count' => 0,
+                ];
+            }
+
+            $buckets[$key]['amount'] = round($buckets[$key]['amount'] + $amount, 2);
+            $buckets[$key]['count'] += (int) $row->receipt_count;
+            $total = round($total + $amount, 2);
+        }
+
+        // Account for any receipts created without fee_collection_items
+        $unitemized = $this->metricsCollectionBaseQuery($filters, includeDateRange: true)
+            ->whereNotExists(function ($sub): void {
+                $sub->selectRaw('1')
+                    ->from('fee_collection_items')
+                    ->whereColumn('fee_collection_items.fee_collection_id', 'fee_collections.id');
+            })
+            ->selectRaw('COALESCE(SUM(fee_collections.total_amount), 0) as total_amount, COUNT(*) as receipt_count')
+            ->first();
+
+        $unitemizedAmount = round((float) ($unitemized->total_amount ?? 0), 2);
+        if ($unitemizedAmount > 0) {
+            $buckets['unitemized'] = [
+                'name' => 'General / Unitemized',
+                'amount' => $unitemizedAmount,
+                'count' => (int) ($unitemized->receipt_count ?? 0),
+            ];
+            $total = round($total + $unitemizedAmount, 2);
+        }
+
+        $sorted = collect($buckets)->sortByDesc('amount')->values();
+
+        return [
+            'labels' => $sorted->pluck('name')->all(),
+            'amounts' => $sorted->pluck('amount')->all(),
+            'counts' => $sorted->pluck('count')->all(),
+            'shares' => $sorted->map(static fn (array $row): float => $total > 0 ? round(($row['amount'] / $total) * 100, 1) : 0.0)->all(),
+            'total' => $total,
+        ];
     }
 
     /**

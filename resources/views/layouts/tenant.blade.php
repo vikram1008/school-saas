@@ -234,6 +234,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.fees.metrics.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.metrics.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chart-area-line"></i>
+                <div>Fee Metrics &amp; Analytics</div>
+              </a>
+            </li>
+
             <li class="menu-item {{ request()->routeIs('tenant.fees.reports.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.reports.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chart-pie"></i>
@@ -668,6 +675,12 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
             @if($staffShowFeeReports)
+            <li class="menu-item {{ request()->routeIs('tenant.fees.metrics.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.metrics.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chart-area-line"></i>
+                <div>Fee Metrics &amp; Analytics</div>
+              </a>
+            </li>
             <li class="menu-item {{ request()->routeIs('tenant.fees.reports.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.reports.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-chart-pie"></i>

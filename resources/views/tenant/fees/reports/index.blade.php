@@ -174,6 +174,12 @@
 
         <x-slot:actions>
             <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="{{ route('tenant.fees.metrics.index') }}"
+                   class="btn fw-semibold px-3 text-nowrap"
+                   style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
+                    <i class="ti tabler-chart-area-line me-1"></i> Fee Metrics
+                </a>
+
                 <a href="{{ route('tenant.fees.collections.index') }}"
                    class="btn fw-semibold px-3 text-nowrap"
                    style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">

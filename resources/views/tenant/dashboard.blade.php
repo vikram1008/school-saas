@@ -80,9 +80,12 @@
         <span class="avatar-initial rounded bg-label-warning" style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:.75rem!important;font-size:1.3rem;flex-shrink:0;">
           <i class="ti tabler-cash text-warning"></i>
         </span>
-        <div>
+        <div class="min-w-0 flex-grow-1">
           <h4 class="fw-bolder mb-0">{{ Helper::formatCurrency($monthlyFeeCollection->total ?? 0) }}</h4>
-          <p class="text-muted mb-0 small">Fees This Month <span class="badge bg-label-secondary">{{ $monthlyFeeCollection->receipts ?? 0 }} receipts</span></p>
+          <p class="text-muted mb-1 small">Fees This Month <span class="badge bg-label-secondary">{{ $monthlyFeeCollection->receipts ?? 0 }} receipts</span></p>
+          <a href="{{ route('tenant.fees.metrics.index') }}" class="small fw-semibold text-primary text-decoration-none">
+            Fee Analytics <i class="ti tabler-arrow-right"></i>
+          </a>
         </div>
       </div>
     </div>

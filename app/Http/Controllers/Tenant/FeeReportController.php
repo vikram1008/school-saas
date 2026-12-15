@@ -46,6 +46,38 @@ class FeeReportController extends Controller
         ]);
     }
 
+    /**
+     * Render the dedicated Fee Metrics & Analytics dashboard (or JSON for AJAX requests).
+     */
+    public function metrics(Request $request): View|JsonResponse
+    {
+        $this->tenantUser()->authorizePermission('can_view_fee_reports');
+
+        $filters = $this->reportService->resolveFilters($request->all(), 'metrics');
+        $metrics = $this->reportService->buildMetricsDashboard($filters);
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json($metrics);
+        }
+
+        return view('tenant.fees.reports.metrics', [
+            'filters' => $filters,
+            'metrics' => $metrics,
+        ]);
+    }
+
+    /**
+     * Serve dynamic JSON metrics payload for quick-filter updates.
+     */
+    public function metricsData(Request $request): JsonResponse
+    {
+        $this->tenantUser()->authorizePermission('can_view_fee_reports');
+
+        $filters = $this->reportService->resolveFilters($request->all(), 'metrics');
+
+        return response()->json($this->reportService->buildMetricsDashboard($filters));
+    }
+
     public function print(Request $request): View
     {
         $this->tenantUser()->authorizePermission('can_view_fee_reports');

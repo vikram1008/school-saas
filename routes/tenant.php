@@ -298,6 +298,10 @@ Route::middleware([
                     ->name('reports.print');
                 Route::get('/reports/export', [FeeReportController::class, 'export'])
                     ->name('reports.export');
+                Route::get('/metrics', [FeeReportController::class, 'metrics'])
+                    ->name('metrics.index');
+                Route::get('/metrics/data', [FeeReportController::class, 'metricsData'])
+                    ->name('metrics.data');
 
                 // Ajax
                 Route::get('/students/search', [FeeCollectionController::class, 'searchStudents'])

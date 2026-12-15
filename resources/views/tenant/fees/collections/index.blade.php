@@ -21,6 +21,11 @@
                 </div>
                 <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
                     @if(auth('tenant')->user()?->hasPermission('can_view_fee_reports'))
+                    <a href="{{ route('tenant.fees.metrics.index') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-chart-area-line me-1"></i> Fee Metrics
+                    </a>
                     <a href="{{ route('tenant.fees.reports.index') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
