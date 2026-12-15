@@ -1,8 +1,11 @@
 @php
+  use App\Support\LocaleManager;
+
   $customizerHidden = 'customizer-hide';
   $configData = Helper::appClasses();
   // $schoolSettings is the Tenant model, injected by AppServiceProvider — safe and no extra DB query.
   $loginSettings = $schoolSettings ?? tenant();
+  $displaySchoolName = LocaleManager::localizedValue($loginSettings, 'school_name', __('auth.school_fallback'));
   $portalAvailability = $portalAvailability ?? [
       \App\Models\TenantUser::PORTAL_PARENT => ! $loginSettings || $loginSettings->hasModule('parent_portal'),
       \App\Models\TenantUser::PORTAL_STUDENT => ! $loginSettings || $loginSettings->hasModule('student_portal'),
@@ -19,19 +22,19 @@
 
   $portalMeta = [
       \App\Models\TenantUser::PORTAL_PARENT => [
-          'label' => 'Parent',
+          'label' => __('auth.portals.parent.label'),
           'icon' => 'tabler-heart-handshake',
-          'subtitle' => 'Sign in to access your parent portal and school updates.',
-          'loginLabel' => 'Login ID or Mobile Number / लॉगिन आईडी या मोबाइल',
-          'placeholder' => 'e.g. PR-SS26-M3P8 or 9812345678',
+          'subtitle' => __('auth.portals.parent.subtitle'),
+          'loginLabel' => __('auth.portals.parent.login_label'),
+          'placeholder' => __('auth.portals.parent.placeholder'),
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_PARENT],
       ],
       \App\Models\TenantUser::PORTAL_STUDENT => [
-          'label' => 'Student',
+          'label' => __('auth.portals.student.label'),
           'icon' => 'tabler-school',
-          'subtitle' => 'Sign in to access your student portal and school updates.',
-          'loginLabel' => 'Login ID / लॉगिन आईडी',
-          'placeholder' => 'e.g. ST-RS26-7K4M',
+          'subtitle' => __('auth.portals.student.subtitle'),
+          'loginLabel' => __('auth.portals.student.login_label'),
+          'placeholder' => __('auth.portals.student.placeholder'),
           'enabled' => $portalAvailability[\App\Models\TenantUser::PORTAL_STUDENT],
       ],
   ];
@@ -41,7 +44,7 @@
 
 @extends('layouts/blankLayout')
 
-@section('title', ($loginSettings?->school_name ?? 'School') . ' — Login')
+@section('title', __('auth.login_page_title', ['school' => $displaySchoolName]))
 
 @section('vendor-style')
   @vite(['resources/assets/vendor/libs/@form-validation/form-validation.scss'])
@@ -126,6 +129,9 @@
 @endsection
 
 @section('page-script')
+  <script>
+    window.__authValidationMessages = @json(__('auth.validation'));
+  </script>
   @vite(['resources/assets/js/pages-auth.js'])
 @endsection
 
@@ -144,19 +150,16 @@
           <div class="app-brand justify-content-center mb-4">
             <div class="text-center mb-2">
               <img src="{{ $loginSettings?->logo_url }}"
-                  alt="{{ $loginSettings?->school_name }}"
+                  alt="{{ $displaySchoolName }}"
                   style="max-height:76px; max-width:200px; object-fit:contain;"
                   onerror="this.style.display='none'">
-              <h5 class="fw-bold mt-2 mb-0">{{ $loginSettings?->school_name }}</h5>
-              @if($loginSettings?->school_name_hi)
-                  <p class="text-muted small mb-0">{{ $loginSettings->school_name_hi }}</p>
-              @endif
+              <h5 class="fw-bold mt-2 mb-0">{{ $displaySchoolName }}</h5>
             </div>
           </div>
 
-          <h4 class="mb-1">Welcome back! 👋</h4>
+          <h4 class="mb-1">{{ __('auth.welcome_back') }} 👋</h4>
           <p class="mb-4 text-muted small" id="portalSubtitle">
-            {{ $currentPortalMeta ? $currentPortalMeta['subtitle'] : 'Parent and Student portals are currently unavailable.' }}
+            {{ $currentPortalMeta ? $currentPortalMeta['subtitle'] : __('auth.portals_unavailable') }}
           </p>
 
           {{-- Role / Portal Switcher --}}
@@ -165,7 +168,7 @@
               <div class="portal-switcher"
                    id="portalSwitcher"
                    role="tablist"
-                   aria-label="Select login portal"
+                   aria-label="{{ __('auth.select_login_portal') }}"
                    data-has-explicit-portal="{{ $hasExplicitPortal ? '1' : '0' }}">
                 @foreach($portalMeta as $portalKey => $meta)
                   <button type="button"
@@ -179,7 +182,7 @@
                           aria-selected="{{ $activePortal === $portalKey ? 'true' : 'false' }}"
                           @if(! $meta['enabled'])
                             disabled
-                            title="{{ $meta['label'] }} Portal is disabled for this school"
+                            title="{{ __('auth.portal_disabled_tooltip', ['portal' => $meta['label']]) }}"
                           @endif>
                     @if(! $meta['enabled'])
                       <i class="icon-base ti tabler-lock portal-lock-badge" aria-hidden="true"></i>
@@ -240,11 +243,11 @@
               {{-- Password --}}
               <div class="mb-4 form-password-toggle form-control-validation">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                  <label class="form-label mb-0" for="password">Password</label>
+                  <label class="form-label mb-0" for="password">{{ __('auth.password_label') }}</label>
                   <a href="{{ route('tenant.password.request') }}"
                      id="forgotPasswordLink"
                      class="small text-decoration-none">
-                    Forgot Password?
+                    {{ __('auth.forgot_password_link') }}
                   </a>
                 </div>
                 <div class="input-group input-group-merge">
@@ -269,7 +272,7 @@
                   <input class="form-check-input" type="checkbox"
                          id="remember-me" name="remember" />
                   <label class="form-check-label" for="remember-me">
-                    Remember Me
+                    {{ __('auth.remember_me') }}
                   </label>
                 </div>
               </div>
@@ -277,19 +280,19 @@
               {{-- Submit --}}
               <div class="mb-4">
                 <button class="btn btn-primary d-grid w-100" type="submit" id="portalSubmitBtn">
-                  Sign In
+                  {{ __('auth.sign_in') }}
                 </button>
               </div>
 
             </form>
           @else
             <div class="alert alert-warning mb-4">
-              Parent and Student portals are disabled for this school. Please contact your school administrator.
+              {{ __('auth.portals_disabled_alert') }}
             </div>
           @endif
 
           <p class="text-center text-muted small mb-0">
-            Having trouble? Contact
+            {{ __('auth.having_trouble') }}
             <a href="mailto:{{ \App\Models\SaasSettings::get('support_email', 'support@saas.com') }}">
               {{ \App\Models\SaasSettings::get('support_email', 'support@saas.com') }}
             </a>

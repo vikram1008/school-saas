@@ -34,10 +34,10 @@ class LocaleManager
             ],
             'hinglish' => [
                 'code' => 'hinglish',
-                'html_lang' => 'hi-Latn',
+                'html_lang' => 'hi',
                 'short' => 'Hi-En',
                 'label' => 'Hinglish',
-                'sublabel' => 'Hindi in English',
+                'sublabel' => 'सरल हिन्दी',
             ],
         ];
     }
@@ -76,5 +76,42 @@ class LocaleManager
     public static function htmlLang(?string $locale = null): string
     {
         return self::meta($locale)['html_lang'];
+    }
+
+    /**
+     * Both Hindi and Devanagari Hinglish resolve DB values from `*_hi` columns first.
+     */
+    public static function usesHindiColumns(?string $locale = null): bool
+    {
+        $resolved = self::normalize($locale ?? self::current());
+
+        return in_array($resolved, ['hi', 'hinglish'], true);
+    }
+
+    /**
+     * Resolve a localized field from an Eloquent model or plain object with automatic English fallback.
+     */
+    public static function localizedValue(?object $record, string $attribute, string $default = '', ?string $locale = null): string
+    {
+        if (! $record) {
+            return $default;
+        }
+
+        if (self::usesHindiColumns($locale)) {
+            $hindiAttribute = $attribute.'_hi';
+            $hindiValue = data_get($record, $hindiAttribute);
+
+            if (is_string($hindiValue) && trim($hindiValue) !== '') {
+                return $hindiValue;
+            }
+        }
+
+        $englishValue = data_get($record, $attribute);
+
+        if (is_string($englishValue) && trim($englishValue) !== '') {
+            return $englishValue;
+        }
+
+        return $default;
     }
 }

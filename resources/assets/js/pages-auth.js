@@ -12,11 +12,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const loginFieldLabel = document.querySelector('#loginFieldLabel');
     const loginInput = formAuthentication ? formAuthentication.querySelector('[name="login"]') : null;
     const STORAGE_KEY = 'tenant_login_portal';
+    const authMessages = window.__authValidationMessages || {};
 
     const portalValidationMessages = {
-      staff: 'Please enter a valid email, employee code, or 10-digit mobile number',
-      parent: 'Please enter a valid Login ID, 10-digit mobile number, or email address',
-      student: 'Please enter a valid Student Login ID'
+      staff: authMessages.portal_invalid?.staff || 'Please enter a valid email, employee code, or 10-digit mobile number',
+      parent: authMessages.portal_invalid?.parent || 'Please enter a valid Login ID, 10-digit mobile number, or email address',
+      student: authMessages.portal_invalid?.student || 'Please enter a valid Student Login ID'
     };
 
     const getCurrentPortal = () => (portalInput && portalInput.value ? portalInput.value : 'parent');
@@ -91,14 +92,14 @@ document.addEventListener('DOMContentLoaded', function () {
       const isTenantLogin = Boolean(loginInput);
       const passwordValidators = {
         notEmpty: {
-          message: 'Please enter your password'
+          message: authMessages.password_required || 'Please enter your password'
         }
       };
 
       if (!isTenantLogin) {
         passwordValidators.stringLength = {
           min: 6,
-          message: 'Password must be more than 6 characters'
+          message: authMessages.password_min || 'Password must be more than 6 characters'
         };
       }
 
@@ -107,18 +108,18 @@ document.addEventListener('DOMContentLoaded', function () {
           username: {
             validators: {
               notEmpty: {
-                message: 'Please enter username'
+                message: authMessages.username_required || 'Please enter username'
               },
               stringLength: {
                 min: 6,
-                message: 'Username must be more than 6 characters'
+                message: authMessages.username_min || 'Username must be more than 6 characters'
               }
             }
           },
           login: {
             validators: {
               notEmpty: {
-                message: 'Please enter your login ID'
+                message: authMessages.login_required || 'Please enter your login ID'
               },
               callback: {
                 message: portalValidationMessages[getCurrentPortal()] || portalValidationMessages.staff,
@@ -129,21 +130,21 @@ document.addEventListener('DOMContentLoaded', function () {
           email: {
             validators: {
               notEmpty: {
-                message: 'Please enter your email'
+                message: authMessages.email_required || 'Please enter your email'
               },
               emailAddress: {
-                message: 'Please enter a valid email address'
+                message: authMessages.email_invalid || 'Please enter a valid email address'
               }
             }
           },
           'email-username': {
             validators: {
               notEmpty: {
-                message: 'Please enter email / username'
+                message: authMessages.email_username_required || 'Please enter email / username'
               },
               stringLength: {
                 min: 6,
-                message: 'Username must be more than 6 characters'
+                message: authMessages.username_min || 'Username must be more than 6 characters'
               }
             }
           },
@@ -153,22 +154,22 @@ document.addEventListener('DOMContentLoaded', function () {
           'confirm-password': {
             validators: {
               notEmpty: {
-                message: 'Please confirm password'
+                message: authMessages.confirm_password_required || 'Please confirm password'
               },
               identical: {
                 compare: () => formAuthentication.querySelector('[name="password"]').value,
-                message: 'The password and its confirmation do not match'
+                message: authMessages.confirm_password_mismatch || 'The password and its confirmation do not match'
               },
               stringLength: {
                 min: 6,
-                message: 'Password must be more than 6 characters'
+                message: authMessages.password_min || 'Password must be more than 6 characters'
               }
             }
           },
           terms: {
             validators: {
               notEmpty: {
-                message: 'Please agree to terms & conditions'
+                message: authMessages.terms_required || 'Please agree to terms & conditions'
               }
             }
           }

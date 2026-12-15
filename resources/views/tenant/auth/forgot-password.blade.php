@@ -1,21 +1,26 @@
 @php
+  use App\Support\LocaleManager;
+
   $customizerHidden = 'customizer-hide';
   $configData = Helper::appClasses();
   $activeSchool = $schoolSettings ?? $school ?? (function_exists('tenant') ? tenant() : null);
-  $schoolName = $activeSchool?->school_name ?? $loginSettings?->school_name ?? 'School Portal';
-  $schoolNameHi = $activeSchool?->school_name_hi ?? $loginSettings?->school_name_hi ?? '';
+  $schoolName = LocaleManager::localizedValue(
+      $activeSchool ?? $loginSettings ?? null,
+      'school_name',
+      __('auth.school_portal_fallback')
+  );
   $logoUrl = $activeSchool?->logo_url ?? $loginSettings?->logo_url ?? asset('assets/img/school-logo-placeholder.png');
   $schoolPhone = $activeSchool?->phone;
   $schoolPhoneAlt = $activeSchool?->phone_alt;
   $schoolEmail = $activeSchool?->email;
-  $schoolAddress = $activeSchool?->full_address;
+  $schoolAddress = LocaleManager::localizedValue($activeSchool, 'full_address');
   $hasSchoolContact = filled($schoolPhone) || filled($schoolPhoneAlt) || filled($schoolEmail) || filled($schoolAddress);
   $supportEmail = \App\Models\SaasSettings::get('support_email', 'support@saas.com');
 @endphp
 
 @extends('layouts/blankLayout')
 
-@section('title', 'Forgot Password')
+@section('title', __('auth.forgot_password_page_title'))
 
 @section('page-style')
   @vite(['resources/assets/vendor/scss/pages/page-auth.scss'])
@@ -98,9 +103,6 @@
                    style="max-height:76px; max-width:200px; object-fit:contain;"
                    onerror="this.style.display='none'">
               <h5 class="fw-bold mt-2 mb-0">{{ $schoolName }}</h5>
-              @if(filled($schoolNameHi))
-                <p class="text-muted small mb-0">{{ $schoolNameHi }}</p>
-              @endif
             </div>
           </div>
 
@@ -109,19 +111,19 @@
             <div class="forgot-hero-badge" aria-hidden="true">
               <i class="icon-base ti tabler-lock-square-rounded"></i>
             </div>
-            <h4 class="fw-bold mb-2">Forgot Your Password?</h4>
+            <h4 class="fw-bold mb-2">{{ __('auth.forgot_heading') }}</h4>
             <p class="text-muted small mb-0">
-              Self-service password reset is disabled for this portal.
+              {{ __('auth.self_reset_disabled') }}
             </p>
           </div>
 
           {{-- Primary Message --}}
           <div class="forgot-message-card text-center mb-4" role="status">
             <p class="fw-semibold text-heading mb-1">
-              Please contact your school to reset your password.
+              {{ __('auth.contact_school_reset') }}
             </p>
             <p class="text-muted small mb-0">
-              Your school administrator or office staff can verify your identity and issue a new password for your account.
+              {{ __('auth.contact_school_reset_desc') }}
             </p>
           </div>
 
@@ -130,7 +132,7 @@
             <div class="d-flex align-items-center gap-2 mb-3">
               <i class="icon-base ti tabler-building-community text-primary"></i>
               <span class="fw-semibold small text-uppercase text-heading" style="letter-spacing: 0.04em;">
-                School Helpdesk
+                {{ __('auth.school_helpdesk') }}
               </span>
             </div>
 
@@ -141,7 +143,7 @@
                     <i class="icon-base ti tabler-phone"></i>
                   </span>
                   <div class="small">
-                    <div class="text-muted">Phone</div>
+                    <div class="text-muted">{{ __('auth.phone') }}</div>
                     <div class="fw-medium">
                       @if(filled($schoolPhone))
                         <a href="tel:{{ preg_replace('/\s+/', '', $schoolPhone) }}" class="text-heading text-decoration-none">
@@ -167,7 +169,7 @@
                     <i class="icon-base ti tabler-mail"></i>
                   </span>
                   <div class="small text-break">
-                    <div class="text-muted">Email</div>
+                    <div class="text-muted">{{ __('auth.email') }}</div>
                     <a href="mailto:{{ $schoolEmail }}" class="fw-medium text-heading text-decoration-none">
                       {{ $schoolEmail }}
                     </a>
@@ -181,7 +183,7 @@
                     <i class="icon-base ti tabler-map-pin"></i>
                   </span>
                   <div class="small">
-                    <div class="text-muted">School Office</div>
+                    <div class="text-muted">{{ __('auth.school_office') }}</div>
                     <div class="fw-medium text-heading">{{ $schoolAddress }}</div>
                   </div>
                 </div>
@@ -192,9 +194,9 @@
                   <i class="icon-base ti tabler-school"></i>
                 </span>
                 <div class="small">
-                  <div class="fw-medium text-heading">Visit or call your school office</div>
+                  <div class="fw-medium text-heading">{{ __('auth.visit_or_call_office') }}</div>
                   <div class="text-muted">
-                    Reach out to the school admin desk with your registered mobile number, email, or Admission / Employee ID.
+                    {{ __('auth.visit_or_call_office_desc') }}
                   </div>
                 </div>
               </div>
@@ -205,12 +207,12 @@
           <div class="mb-4">
             <a href="{{ route('tenant.login') }}" class="btn btn-primary d-flex align-items-center justify-content-center gap-1 w-100">
               <i class="icon-base ti tabler-chevron-left"></i>
-              <span>Back to Sign In</span>
+              <span>{{ __('auth.back_to_sign_in') }}</span>
             </a>
           </div>
 
           <p class="text-center text-muted small mb-0">
-            Having trouble? Contact
+            {{ __('auth.having_trouble') }}
             <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>
           </p>
 

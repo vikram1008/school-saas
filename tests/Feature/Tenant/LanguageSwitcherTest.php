@@ -36,7 +36,7 @@ test('LocaleManager normalizes locales and resolves html lang attributes', funct
         ->and(LocaleManager::normalize(null))->toBe('en')
         ->and(LocaleManager::htmlLang('en'))->toBe('en')
         ->and(LocaleManager::htmlLang('hi'))->toBe('hi')
-        ->and(LocaleManager::htmlLang('hinglish'))->toBe('hi-Latn');
+        ->and(LocaleManager::htmlLang('hinglish'))->toBe('hi');
 });
 
 test('SetLocaleFromCookie sets locale from browser cookie and resets to en on superadmin routes', function () {
@@ -100,7 +100,7 @@ test('tenant layout renders language switcher dropdown for school admin, staff, 
         ->toContain('data-locale-choice="en"')
         ->toContain('data-locale-choice="hi"')
         ->toContain('data-locale-choice="hinglish"')
-        ->toContain('lang="hi-Latn"');
+        ->toContain('lang="hi"');
 })->with([
     'school_admin',
     'teacher',
@@ -148,7 +148,7 @@ test('path-based tenant HTTP request applies unencrypted app_locale cookie and r
         ->get('/school/'.$tenant->id.'/login');
 
     $response->assertOk()
-        ->assertSee('lang="hi-Latn"', false)
+        ->assertSee('lang="hi"', false)
         ->assertSee('data-language-switcher', false)
         ->assertSee('data-current-locale="hinglish"', false);
 });

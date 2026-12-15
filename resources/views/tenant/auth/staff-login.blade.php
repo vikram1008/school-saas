@@ -1,12 +1,15 @@
 @php
+  use App\Support\LocaleManager;
+
   $customizerHidden = 'customizer-hide';
   $configData = Helper::appClasses();
   $loginSettings = $schoolSettings ?? tenant();
+  $displaySchoolName = LocaleManager::localizedValue($loginSettings, 'school_name', __('auth.school_fallback'));
 @endphp
 
 @extends('layouts/blankLayout')
 
-@section('title', ($loginSettings?->school_name ?? 'School') . ' — Staff Login')
+@section('title', __('auth.staff_login_page_title', ['school' => $displaySchoolName]))
 
 @section('vendor-style')
   @vite(['resources/assets/vendor/libs/@form-validation/form-validation.scss'])
@@ -25,6 +28,9 @@
 @endsection
 
 @section('page-script')
+  <script>
+    window.__authValidationMessages = @json(__('auth.validation'));
+  </script>
   @vite(['resources/assets/js/pages-auth.js'])
 @endsection
 
@@ -43,22 +49,19 @@
           <div class="app-brand justify-content-center mb-4">
             <div class="text-center mb-2">
               <img src="{{ $loginSettings?->logo_url }}"
-                  alt="{{ $loginSettings?->school_name }}"
+                  alt="{{ $displaySchoolName }}"
                   style="max-height:76px; max-width:200px; object-fit:contain;"
                   onerror="this.style.display='none'">
-              <h5 class="fw-bold mt-2 mb-0">{{ $loginSettings?->school_name }}</h5>
-              @if($loginSettings?->school_name_hi)
-                  <p class="text-muted small mb-0">{{ $loginSettings->school_name_hi }}</p>
-              @endif
+              <h5 class="fw-bold mt-2 mb-0">{{ $displaySchoolName }}</h5>
             </div>
           </div>
 
           <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-            <h4 class="mb-0">School / Staff Sign In</h4>
-            <span class="badge bg-label-primary">Staff Portal</span>
+            <h4 class="mb-0">{{ __('auth.staff_heading') }}</h4>
+            <span class="badge bg-label-primary">{{ __('auth.staff_badge') }}</span>
           </div>
           <p class="mb-4 text-muted small">
-            Sign in to manage classes, academics, and school operations.
+            {{ __('auth.staff_subtitle') }}
           </p>
 
           {{-- Errors --}}
@@ -88,12 +91,12 @@
 
             {{-- Email / Employee Code / Mobile --}}
             <div class="mb-5 form-control-validation">
-              <label for="login" id="loginFieldLabel" class="form-label">Email, Employee Code, or Mobile / ईमेल, कोड या मोबाइल</label>
+              <label for="login" id="loginFieldLabel" class="form-label">{{ __('auth.staff_login_label') }}</label>
               <input type="text"
                      class="form-control @error('email') is-invalid @enderror @error('login') is-invalid @enderror"
                      id="login"
                      name="login"
-                     placeholder="e.g. 9812345678, EMP001, or staff@school.com"
+                     placeholder="{{ __('auth.staff_login_placeholder') }}"
                      value="{{ old('login', old('email')) }}"
                      autofocus
                      required />
@@ -108,11 +111,11 @@
             {{-- Password --}}
             <div class="mb-4 form-password-toggle form-control-validation">
               <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label mb-0" for="password">Password</label>
+                <label class="form-label mb-0" for="password">{{ __('auth.password_label') }}</label>
                 <a href="{{ route('tenant.password.request') }}"
                    id="forgotPasswordLink"
                    class="small text-decoration-none">
-                  Forgot Password?
+                  {{ __('auth.forgot_password_link') }}
                 </a>
               </div>
               <div class="input-group input-group-merge">
@@ -137,7 +140,7 @@
                 <input class="form-check-input" type="checkbox"
                        id="remember-me" name="remember" />
                 <label class="form-check-label" for="remember-me">
-                  Remember Me
+                  {{ __('auth.remember_me') }}
                 </label>
               </div>
             </div>
@@ -145,13 +148,13 @@
             {{-- Submit --}}
             <div class="mb-4">
               <button class="btn btn-primary d-grid w-100" type="submit" id="portalSubmitBtn">
-                Sign In
+                {{ __('auth.sign_in') }}
               </button>
             </div>
           </form>
 
           <p class="text-center text-muted small mb-0">
-            Having trouble? Contact
+            {{ __('auth.having_trouble') }}
             <a href="mailto:{{ \App\Models\SaasSettings::get('support_email', 'support@saas.com') }}">
               {{ \App\Models\SaasSettings::get('support_email', 'support@saas.com') }}
             </a>

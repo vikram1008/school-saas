@@ -51,7 +51,7 @@ class LoginRateLimiter
         $seconds = max($seconds, 1);
 
         throw ValidationException::withMessages([
-            $errorField => "Too many login attempts. Please try again in {$seconds} seconds.",
+            $errorField => __('auth.throttle', ['seconds' => $seconds]),
         ]);
     }
 

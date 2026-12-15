@@ -18,8 +18,6 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    private const GENERIC_LOGIN_ERROR = 'These credentials do not match our records.';
-
     /**
      * Show the parent & student login form with role-based portal tabs.
      */
@@ -142,7 +140,7 @@ class AuthController extends Controller
             return $this->loginError(
                 $request,
                 $inputField,
-                'Parent and Student portals are not enabled for this school. Please contact your school administrator.'
+                __('auth.portal_disabled.both')
             );
         }
 
@@ -152,7 +150,7 @@ class AuthController extends Controller
         if (! $matchedUser || ! $matchedUser->is_active) {
             LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
-            return $this->loginError($request, $inputField, self::GENERIC_LOGIN_ERROR);
+            return $this->loginError($request, $inputField, __('auth.failed'));
         }
 
         $targetPortal = $matchedUser->portalKey();
@@ -177,7 +175,7 @@ class AuthController extends Controller
 
         LoginRateLimiter::hit($request, $throttleScope, $loginValue);
 
-        return $this->loginError($request, $inputField, self::GENERIC_LOGIN_ERROR);
+        return $this->loginError($request, $inputField, __('auth.failed'));
     }
 
     private function loginError(Request $request, string $inputField, string $message): RedirectResponse
@@ -203,9 +201,9 @@ class AuthController extends Controller
     private function disabledPortalMessage(string $portal): string
     {
         return match ($portal) {
-            TenantUser::PORTAL_PARENT => 'Parent Portal is not enabled for this school. Please contact your school administrator.',
-            TenantUser::PORTAL_STUDENT => 'Student Portal is not enabled for this school. Please contact your school administrator.',
-            default => 'This portal is not enabled for this school.',
+            TenantUser::PORTAL_PARENT => __('auth.portal_disabled.parent'),
+            TenantUser::PORTAL_STUDENT => __('auth.portal_disabled.student'),
+            default => __('auth.portal_disabled.default'),
         };
     }
 
