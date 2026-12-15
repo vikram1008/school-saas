@@ -279,19 +279,39 @@
     </div>
   </div>
 
-  {{-- Subscription --}}
+  {{-- Subscription & ERP Plan --}}
   <div class="col-lg-4">
     <div class="card h-100" style="border-radius:1rem;border:none;">
-      <div class="card-header py-3 d-flex align-items-center gap-2">
-        <span class="avatar-initial rounded bg-label-warning" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
-          <i class="ti tabler-receipt text-warning" style="font-size:1rem;"></i>
-        </span>
-        <div>
-          <h5 class="mb-0 fw-bold">Subscription</h5>
-          <p class="text-muted small mb-0">Current billing cycle</p>
+      <div class="card-header py-3 d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="avatar-initial rounded bg-label-warning" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:.6rem!important;font-size:1rem;flex-shrink:0;">
+            <i class="ti tabler-packages text-warning" style="font-size:1rem;"></i>
+          </span>
+          <div>
+            <h5 class="mb-0 fw-bold">Plan &amp; Subscription</h5>
+            <p class="text-muted small mb-0">Current ERP tier &amp; billing</p>
+          </div>
         </div>
+        @if($currentPlan)
+          <span class="badge bg-label-{{ $currentPlan->badge_color ?: 'primary' }} rounded-pill">
+            {{ $currentPlan->name }}
+          </span>
+        @else
+          <span class="badge bg-label-secondary rounded-pill">Custom</span>
+        @endif
       </div>
       <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center p-2 rounded-3 mb-3"
+             style="background:var(--app-surface-subtle); border:1px solid var(--app-border-subtle);">
+          <div>
+            <div class="small text-muted">Active Modules</div>
+            <div class="fw-semibold small">{{ $enabledModuleCount }} of {{ $totalModuleCount }} modules enabled</div>
+          </div>
+          <a href="{{ route('tenant.settings.school.edit') }}#tab-plan" class="btn btn-xs btn-outline-primary rounded-pill">
+            View Plan
+          </a>
+        </div>
+
         @if($subscription)
           <div class="mb-3">
             <p class="text-muted small mb-1">Status</p>
@@ -326,6 +346,22 @@
             compact
             title="No active subscription found."
           />
+        @endif
+
+        @if($nextUpgradePlan)
+          <div class="mt-3 p-3 rounded-3" style="background:rgba(105,108,255,.07); border:1px dashed rgba(105,108,255,.3);">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="small fw-bold text-primary">
+                <i class="ti tabler-sparkles me-1"></i>Upgrade to {{ $nextUpgradePlan->name }}
+              </span>
+              <span class="badge bg-label-primary" style="font-size:.68rem;">{{ $nextUpgradePlan->includedModuleCount() }} modules</span>
+            </div>
+            <p class="text-muted small mb-2">{{ $nextUpgradePlan->description }}</p>
+            <a href="mailto:{{ $supportEmail }}?subject={{ rawurlencode('ERP Plan Upgrade Inquiry - ' . ($school?->school_name ?? 'School')) }}"
+               class="btn btn-xs btn-primary rounded-pill">
+              Request Upgrade
+            </a>
+          </div>
         @endif
       </div>
     </div>

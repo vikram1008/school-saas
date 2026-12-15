@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\SaasSettings;
 use App\Models\Tenant;
 use App\Services\ActivityLogger;
+use App\Support\ModuleRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,8 +18,19 @@ class SchoolSettingsController extends Controller
         // $settings is the Tenant model (single source of truth).
         // SchoolSettings::current() is a proxy for tenant() — same thing.
         $settings = tenant();
+        $settings?->loadMissing('plan');
+        $availablePlans = Plan::activeOrdered()->get();
+        $resolvedModules = $settings ? $settings->resolvedModules() : ModuleRegistry::defaults();
+        $addonModules = $settings ? $settings->addonModuleKeys() : [];
+        $supportEmail = (string) SaasSettings::get('support_email', 'support@saas.com');
 
-        return view('tenant.settings.school', compact('settings'));
+        return view('tenant.settings.school', compact(
+            'settings',
+            'availablePlans',
+            'resolvedModules',
+            'addonModules',
+            'supportEmail'
+        ));
     }
 
     public function update(Request $request)

@@ -311,19 +311,56 @@
                     <div class="card-body">
                         <div class="row g-3">
 
-                            <div class="col-md-4">
-                                <label class="form-label fw-semibold">Rate per Student <span class="text-danger">*</span></label>
-                                <select name="per_student_rate"
-                                        id="rateSelect"
-                                        class="form-select @error('per_student_rate') is-invalid @enderror">
-                                    @foreach([10, 20, 30, 40, 50] as $rate)
-                                        <option value="{{ $rate }}"
-                                            {{ old('per_student_rate', $school->per_student_rate) == $rate ? 'selected' : '' }}>
-                                            ₹{{ $rate }} / student / month
+                            <div class="col-12">
+                                <label class="form-label fw-semibold" for="planSelect">
+                                    ERP Plan <span class="badge bg-label-info ms-1">Predefined Module Bundle</span>
+                                </label>
+                                <select name="plan_id"
+                                        id="planSelect"
+                                        class="form-select @error('plan_id') is-invalid @enderror">
+                                    <option value="">Custom / No Plan</option>
+                                    @foreach($plans as $plan)
+                                        <option value="{{ $plan->id }}"
+                                                data-rate="{{ $plan->per_student_rate }}"
+                                                data-modules='@json($plan->normalizedIncludedModules())'
+                                                data-name="{{ $plan->name }}"
+                                                {{ (string) old('plan_id', $school->plan_id) === (string) $plan->id ? 'selected' : '' }}>
+                                            {{ $plan->name }} ({{ $plan->includedModuleCount() }} modules · Std ₹{{ $plan->per_student_rate }}/student/mo)
                                         </option>
                                     @endforeach
                                 </select>
-                                @error('per_student_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @error('plan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <div class="form-text">
+                                    Switching the ERP Plan automatically updates module toggles below to match that plan. You can still toggle extra add-on modules without changing the plan, and keep any custom agreed rate.
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold" for="rateInput">Agreed Rate / Student <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number"
+                                           name="per_student_rate"
+                                           id="rateInput"
+                                           min="0"
+                                           max="100000"
+                                           step="1"
+                                           class="form-control @error('per_student_rate') is-invalid @enderror"
+                                           value="{{ old('per_student_rate', $school->per_student_rate) }}"
+                                           required>
+                                    <span class="input-group-text">/mo</span>
+                                    @error('per_student_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                    @foreach([10, 15, 20, 30, 40, 50] as $preset)
+                                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setSchoolRate({{ $preset }})">₹{{ $preset }}</button>
+                                    @endforeach
+                                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill {{ $school->plan ? '' : 'd-none' }}" id="usePlanRateBtn" onclick="applySelectedPlanRate()">
+                                        @if($school->plan)
+                                            Plan Std (₹{{ $school->plan->per_student_rate }})
+                                        @endif
+                                    </button>
+                                </div>
                             </div>
 
                             <div class="col-md-4">
@@ -375,6 +412,7 @@
                             'groupedModules' => $groupedModules,
                             'coreModules' => $coreModules,
                             'resolvedModules' => $resolvedModules,
+                            'planIncludedModules' => $school->plan?->normalizedIncludedModules(),
                         ])
                     </div>
                 </div>
@@ -482,14 +520,57 @@ function previewLogo(input) {
     }
 }
 
-// Live billing preview on rate change
-document.getElementById('rateSelect')?.addEventListener('change', function () {
-    const rate = parseInt(this.value) || 0;
+const rateInputEl = document.getElementById('rateInput');
+const planSelectEl = document.getElementById('planSelect');
+const usePlanRateBtn = document.getElementById('usePlanRateBtn');
+
+function updateRatePreview() {
+    const rate = parseInt(rateInputEl?.value, 10) || 0;
     const fmt  = n => '₹' + (n * rate).toLocaleString('en-IN');
     document.getElementById('bill100').textContent  = fmt(100);
     document.getElementById('bill300').textContent  = fmt(300);
     document.getElementById('bill500').textContent  = fmt(500);
     document.getElementById('bill1000').textContent = fmt(1000);
+}
+
+function setSchoolRate(amount) {
+    if (!rateInputEl) return;
+    rateInputEl.value = amount;
+    updateRatePreview();
+}
+
+function applySelectedPlanRate() {
+    const opt = planSelectEl?.selectedOptions?.[0];
+    if (!opt || !opt.value || !rateInputEl) return;
+    rateInputEl.value = opt.dataset.rate ?? rateInputEl.value;
+    updateRatePreview();
+}
+
+rateInputEl?.addEventListener('input', updateRatePreview);
+
+planSelectEl?.addEventListener('change', function () {
+    const opt = this.selectedOptions?.[0];
+    const hasPlan = Boolean(opt && opt.value);
+
+    if (usePlanRateBtn) {
+        usePlanRateBtn.classList.toggle('d-none', !hasPlan);
+        if (hasPlan) {
+            usePlanRateBtn.textContent = `Plan Std (₹${opt.dataset.rate})`;
+        }
+    }
+
+    const picker = document.querySelector('[data-module-picker]');
+    if (!picker || typeof picker.setPlanModules !== 'function') return;
+
+    if (!hasPlan) {
+        picker.setPlanModules(null);
+        return;
+    }
+
+    try {
+        const mods = JSON.parse(opt.dataset.modules || '[]');
+        picker.setPlanModules(mods);
+    } catch (e) {}
 });
 </script>
 @endpush

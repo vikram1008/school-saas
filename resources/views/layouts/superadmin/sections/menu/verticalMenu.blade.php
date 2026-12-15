@@ -89,6 +89,13 @@ try {
       <span class="menu-header-text">Billing</span>
     </li>
 
+    <li class="menu-item {{ request()->routeIs('superadmin.plans.*') ? 'active' : '' }}">
+      <a href="{{ route('superadmin.plans.index') }}" class="menu-link">
+        <i class="menu-icon icon-base ti tabler-packages"></i>
+        <div data-i18n="ERP Plans">ERP Plans</div>
+      </a>
+    </li>
+
     <li class="menu-item {{ request()->routeIs('superadmin.subscriptions.*') ? 'active' : '' }}">
       <a href="{{ route('superadmin.subscriptions.index') }}" class="menu-link">
         <i class="menu-icon icon-base ti tabler-receipt"></i>

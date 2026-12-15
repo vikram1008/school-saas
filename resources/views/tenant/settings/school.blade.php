@@ -253,6 +253,11 @@
                                     <i class="icon-base ti tabler-adjustments-horizontal me-1"></i> Preferences
                                 </a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#tab-plan">
+                                    <i class="icon-base ti tabler-packages me-1"></i> Plan &amp; Modules
+                                </a>
+                            </li>
                         </ul>
                     </div>
                     <div class="card-body tab-content pt-4">
@@ -615,6 +620,107 @@
                             </div>
                         </div>
 
+                        {{-- TAB: Plan & Modules (Read-Only) --}}
+                        <div class="tab-pane fade" id="tab-plan">
+                            @php
+                                $currentPlan = $settings->plan;
+                                $planModules = $currentPlan ? $currentPlan->normalizedIncludedModules() : [];
+                                $enabledCount = count(array_filter($resolvedModules));
+                                $totalModules = count($resolvedModules);
+                                $upgradePlans = $availablePlans->filter(function ($p) use ($currentPlan): bool {
+                                    return ! $currentPlan || $p->display_order > $currentPlan->display_order;
+                                });
+                            @endphp
+
+                            <div class="p-3 rounded-3 mb-4"
+                                 style="background:var(--app-surface-subtle); border:1px solid var(--app-border-subtle);">
+                                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                            <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing:.05em;">Current ERP Plan</span>
+                                            @if($currentPlan)
+                                                <span class="badge bg-label-{{ $currentPlan->badge_color ?: 'primary' }} rounded-pill">
+                                                    {{ $currentPlan->name }}
+                                                </span>
+                                                @if($currentPlan->badge_label)
+                                                    <span class="badge bg-label-secondary rounded-pill">{{ $currentPlan->badge_label }}</span>
+                                                @endif
+                                            @else
+                                                <span class="badge bg-label-secondary rounded-pill">Custom Plan</span>
+                                            @endif
+                                        </div>
+                                        <p class="small text-muted mb-0">
+                                            {{ $currentPlan?->description ?: 'Custom module configuration managed by the platform administrator.' }}
+                                        </p>
+                                    </div>
+                                    <div class="text-sm-end flex-shrink-0">
+                                        <div class="fw-bold text-primary">₹{{ number_format((int) ($settings->per_student_rate ?? 0)) }}<small class="text-muted fw-normal">/student/mo</small></div>
+                                        <div class="small text-muted">{{ ucfirst(str_replace('_', ' ', $settings->billing_cycle ?? 'monthly')) }} · {{ $enabledCount }}/{{ $totalModules }} modules</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h6 class="fw-bold mb-2">Module Access Summary</h6>
+                            <div class="row g-2 mb-4">
+                                @foreach(\App\Support\ModuleRegistry::all() as $modKey => $modMeta)
+                                    @php
+                                        $isEnabled = $resolvedModules[$modKey] ?? false;
+                                        $isAddon = in_array($modKey, $addonModules ?? [], true);
+                                    @endphp
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-center justify-content-between p-2 rounded-3"
+                                             style="border:1px solid var(--app-border-subtle); background:{{ $isEnabled ? 'var(--app-surface-bg)' : 'var(--app-surface-subtle)' }}; opacity:{{ $isEnabled ? '1' : '0.78' }};">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                <i class="ti {{ $modMeta['icon'] }} text-{{ $isEnabled ? ($modMeta['color'] ?? 'primary') : 'secondary' }}"></i>
+                                                <span class="small fw-semibold text-truncate">{{ $modMeta['label'] }}</span>
+                                            </div>
+                                            <div class="flex-shrink-0 ms-2">
+                                                @if($isAddon)
+                                                    <span class="badge bg-label-warning" style="font-size:.65rem;">Add-on</span>
+                                                @elseif($isEnabled)
+                                                    <span class="badge bg-label-success" style="font-size:.65rem;">Active</span>
+                                                @else
+                                                    <span class="badge bg-label-secondary" style="font-size:.65rem;">Upgrade</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            @if($upgradePlans->isNotEmpty())
+                                <div class="p-3 rounded-3" style="background:rgba(105,108,255,.06); border:1px dashed rgba(105,108,255,.35);">
+                                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                                        <div>
+                                            <h6 class="fw-bold mb-0 text-primary">
+                                                <i class="ti tabler-sparkles me-1"></i>Available Upgrade Tiers
+                                            </h6>
+                                            <p class="small text-muted mb-0">Unlock additional modules or request individual add-ons by contacting support.</p>
+                                        </div>
+                                        <a href="mailto:{{ $supportEmail }}?subject={{ rawurlencode('Plan Upgrade Request - ' . $settings->school_name) }}"
+                                           class="btn btn-sm btn-primary rounded-pill flex-shrink-0">
+                                            Contact Support
+                                        </a>
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach($upgradePlans as $upPlan)
+                                            <div class="col-md-6">
+                                                <div class="p-2 rounded-3 bg-body border h-100">
+                                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                                        <span class="fw-bold small">{{ $upPlan->name }}</span>
+                                                        <span class="badge bg-label-{{ $upPlan->badge_color ?: 'primary' }}" style="font-size:.65rem;">
+                                                            {{ $upPlan->includedModuleCount() }} modules
+                                                        </span>
+                                                    </div>
+                                                    <div class="text-muted" style="font-size:.73rem;">{{ $upPlan->description }}</div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+
                     </div>
 
                     <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -654,6 +760,14 @@ window.previewImage = function(input, previewId, livePreviewId) {
 document.querySelector('[name="primary_color"]')?.addEventListener('input', function() {
     document.getElementById('colorHex').value = this.value;
 });
+
+// Open tab directly when navigated via URL hash (e.g. #tab-plan)
+if (window.location.hash) {
+    const targetTab = document.querySelector(`.school-settings-tabs a[href="${window.location.hash}"]`);
+    if (targetTab && window.bootstrap?.Tab) {
+        new window.bootstrap.Tab(targetTab).show();
+    }
+}
 </script>
 @endpush
 

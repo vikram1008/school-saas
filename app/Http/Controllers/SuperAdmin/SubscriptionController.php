@@ -15,7 +15,7 @@ class SubscriptionController extends Controller
 
     public function index()
     {
-        $unpaidByTenant = Subscription::with('tenant.domains')
+        $unpaidByTenant = Subscription::with(['tenant.domains', 'tenant.plan', 'plan'])
             ->whereNotIn('status', ['paid', 'waived'])
             ->orderBy('period_start')
             ->orderBy('id')
@@ -62,7 +62,7 @@ class SubscriptionController extends Controller
 
     public function show(Request $request, Tenant $school)
     {
-        $school->load('domains');
+        $school->load('domains', 'plan');
 
         $statusFilter = $request->query('status');
         $allowedFilters = ['unpaid', 'paid', 'waived'];
@@ -79,6 +79,7 @@ class SubscriptionController extends Controller
         }
 
         $history = $historyQuery
+            ->with('plan')
             ->orderByDesc('period_start')
             ->orderByDesc('id')
             ->get();

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasLocalizedAttributes;
 use App\Support\ModuleRegistry;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -47,6 +48,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public const BILLING_ONLY_FIELDS = [
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at', 'is_active',
+        'plan_id',
         'enabled_modules',
     ];
 
@@ -76,11 +78,13 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at',
         'is_active',
+        'plan_id',
         'enabled_modules',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'plan_id' => 'integer',
         'per_student_rate' => 'integer',
         'established_year' => 'integer',
         'provisioned_at' => 'date',
@@ -115,6 +119,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'per_student_rate', 'billing_cycle',
             'subscription_status', 'provisioned_at',
             'is_active',
+            'plan_id',
             'enabled_modules',
             // SuperAdmin provisioning helpers (written once, never stored)
             'admin_name', 'admin_email', 'admin_password',
@@ -385,7 +390,94 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return array_keys(array_filter($this->resolvedModules(), static fn (bool $enabled): bool => ! $enabled));
     }
 
+    /**
+     * Assign or switch this school's ERP Plan and sync its included modules.
+     */
+    public function assignPlan(Plan $plan, bool $preserveAddons = false, bool $applyPlanRate = false): void
+    {
+        $modules = $plan->resolvedModulesMap();
+
+        if ($preserveAddons) {
+            foreach ($this->resolvedModules() as $key => $enabled) {
+                if ($enabled) {
+                    $modules[$key] = true;
+                }
+            }
+        }
+
+        $attributes = [
+            'plan_id' => $plan->id,
+            'enabled_modules' => $modules,
+        ];
+
+        if ($applyPlanRate) {
+            $attributes['per_student_rate'] = $plan->per_student_rate;
+        }
+
+        $this->update($attributes);
+        $this->setRelation('plan', $plan);
+    }
+
+    /**
+     * Whether this school's per-student rate differs from its assigned plan's standard rate.
+     */
+    public function hasCustomPricing(): bool
+    {
+        if (! $this->plan) {
+            return false;
+        }
+
+        return (int) $this->per_student_rate !== (int) $this->plan->per_student_rate;
+    }
+
+    /**
+     * Enabled configurable modules beyond the assigned plan's predefined module list.
+     *
+     * @return list<string>
+     */
+    public function addonModuleKeys(): array
+    {
+        if (! $this->plan) {
+            return [];
+        }
+
+        return array_values(array_diff(
+            $this->enabledModuleKeys(),
+            $this->plan->normalizedIncludedModules()
+        ));
+    }
+
+    /**
+     * Plan modules that were explicitly disabled for this school.
+     *
+     * @return list<string>
+     */
+    public function removedPlanModuleKeys(): array
+    {
+        if (! $this->plan) {
+            return [];
+        }
+
+        return array_values(array_diff(
+            $this->plan->normalizedIncludedModules(),
+            $this->enabledModuleKeys()
+        ));
+    }
+
+    /**
+     * Whether this school has any per-module overrides relative to its assigned plan.
+     */
+    public function hasModuleOverrides(): bool
+    {
+        return $this->addonModuleKeys() !== [] || $this->removedPlanModuleKeys() !== [];
+    }
+
     // ── Relationships ──────────────────────────────────────────────────────
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'plan_id');
+    }
 
     public function subscriptions()
     {

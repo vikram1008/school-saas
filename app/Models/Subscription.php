@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Subscription extends Model
 {
@@ -15,6 +16,8 @@ class Subscription extends Model
 
     protected $fillable = [
         'tenant_id',
+        'plan_id',
+        'plan_name_snapshot',
         'billing_cycle',
         'period_start',
         'period_end',
@@ -31,6 +34,7 @@ class Subscription extends Model
     ];
 
     protected $casts = [
+        'plan_id' => 'integer',
         'period_start' => 'date',
         'period_end' => 'date',
         'due_date' => 'date',
@@ -40,9 +44,22 @@ class Subscription extends Model
     ];
 
     // Relationships
-    public function tenant()
+    public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'tenant_id');
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'plan_id');
+    }
+
+    /**
+     * Resolve the display name of the plan active during this billing cycle.
+     */
+    public function resolvedPlanName(): ?string
+    {
+        return $this->plan_name_snapshot ?: $this->plan?->name;
     }
 
     // Helpers

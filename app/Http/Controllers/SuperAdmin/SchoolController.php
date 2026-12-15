@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\SaasSettings;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Services\SubscriptionService;
@@ -18,7 +20,7 @@ class SchoolController extends Controller
 {
     public function index()
     {
-        $schools = Tenant::with('domains')->latest()->paginate(15);
+        $schools = Tenant::with(['domains', 'plan'])->latest()->paginate(15);
         $activeCount = Tenant::where('is_active', true)->count();
 
         // Pull student counts for the current page of schools
@@ -43,11 +45,19 @@ class SchoolController extends Controller
 
     public function create()
     {
+        $plans = Plan::activeOrdered()->get();
         $groupedModules = ModuleRegistry::grouped();
         $coreModules = ModuleRegistry::core();
         $resolvedModules = ModuleRegistry::defaults();
+        $defaultBillingCycle = (string) SaasSettings::get('default_billing_cycle', 'monthly');
 
-        return view('superadmin.schools.create', compact('groupedModules', 'coreModules', 'resolvedModules'));
+        return view('superadmin.schools.create', compact(
+            'plans',
+            'groupedModules',
+            'coreModules',
+            'resolvedModules',
+            'defaultBillingCycle'
+        ));
     }
 
     public function store(Request $request)
@@ -73,8 +83,9 @@ class SchoolController extends Controller
             'board_affiliation' => ['nullable', 'string', 'max:100'],
             'school_code' => ['nullable', 'string', 'max:50'],
             'udise_code' => ['nullable', 'string', 'max:20'],
-            // Billing
-            'per_student_rate' => ['required', 'integer', 'in:10,20,30,40,50'],
+            // Billing & Plan
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'per_student_rate' => ['required', 'integer', 'min:0', 'max:100000'],
             'billing_cycle' => ['required', 'in:monthly,quarterly,half_yearly,yearly'],
             // Admin credentials
             'admin_name' => ['required', 'string', 'max:255'],
@@ -104,9 +115,17 @@ class SchoolController extends Controller
             $logoPath = $request->file('logo')->store('school/logo', 'public');
         }
 
-        $enabledModules = $request->boolean('modules_configured')
-            ? ModuleRegistry::fromFormInput($request->input('modules', []))
-            : ModuleRegistry::defaults();
+        $selectedPlan = ! empty($validated['plan_id'])
+            ? Plan::find($validated['plan_id'])
+            : null;
+
+        if ($request->boolean('modules_configured')) {
+            $enabledModules = ModuleRegistry::fromFormInput($request->input('modules', []));
+        } elseif ($selectedPlan !== null) {
+            $enabledModules = $selectedPlan->resolvedModulesMap();
+        } else {
+            $enabledModules = ModuleRegistry::defaults();
+        }
 
         // Step 1: Create tenant in central DB — single source of truth
         $tenant = Tenant::create([
@@ -127,6 +146,7 @@ class SchoolController extends Controller
             'board_affiliation' => $validated['board_affiliation'] ?? null,
             'school_code' => $validated['school_code'] ?? null,
             'udise_code' => $validated['udise_code'] ?? null,
+            'plan_id' => $selectedPlan?->id,
             'per_student_rate' => $validated['per_student_rate'],
             'billing_cycle' => $validated['billing_cycle'],
             'subscription_status' => 'active',
@@ -180,7 +200,7 @@ class SchoolController extends Controller
 
     public function show(Tenant $school)
     {
-        $school->load('domains', 'latestSubscription');
+        $school->load('domains', 'plan', 'latestSubscription.plan');
 
         // Pull live counts from the tenant DB
         $stats = ['students' => 0, 'staff' => 0, 'parents' => 0, 'classes' => 0];
@@ -228,12 +248,20 @@ class SchoolController extends Controller
 
     public function edit(Tenant $school)
     {
-        $school->load('domains');
+        $school->load('domains', 'plan');
+        $plans = Plan::ordered()
+            ->where(function ($query) use ($school): void {
+                $query->where('is_active', true);
+                if ($school->plan_id) {
+                    $query->orWhere('id', $school->plan_id);
+                }
+            })
+            ->get();
         $groupedModules = ModuleRegistry::grouped();
         $coreModules = ModuleRegistry::core();
         $resolvedModules = $school->resolvedModules();
 
-        return view('superadmin.schools.edit', compact('school', 'groupedModules', 'coreModules', 'resolvedModules'));
+        return view('superadmin.schools.edit', compact('school', 'plans', 'groupedModules', 'coreModules', 'resolvedModules'));
     }
 
     public function update(Request $request, Tenant $school)
@@ -260,13 +288,21 @@ class SchoolController extends Controller
             'school_code' => ['nullable', 'string', 'max:50'],
             'udise_code' => ['nullable', 'string', 'max:20'],
             // Billing (super admin only)
-            'per_student_rate' => ['required', 'integer', 'in:10,20,30,40,50'],
+            'plan_id' => ['nullable', 'integer', 'exists:plans,id'],
+            'per_student_rate' => ['required', 'integer', 'min:0', 'max:100000'],
             'billing_cycle' => ['required', 'in:monthly,quarterly,half_yearly,yearly'],
             'is_active' => ['required', 'boolean'],
             'modules' => ['nullable', 'array'],
         ]);
 
-        if ($request->boolean('modules_configured')) {
+        $newPlanId = ! empty($validated['plan_id']) ? (int) $validated['plan_id'] : null;
+        $planChanged = (int) ($school->plan_id ?? 0) !== (int) ($newPlanId ?? 0);
+        $validated['plan_id'] = $newPlanId;
+
+        if ($newPlanId !== null && ($request->boolean('apply_plan_modules') || ($planChanged && ! $request->boolean('modules_configured')))) {
+            $plan = Plan::findOrFail($newPlanId);
+            $validated['enabled_modules'] = $plan->resolvedModulesMap();
+        } elseif ($request->boolean('modules_configured')) {
             $validated['enabled_modules'] = ModuleRegistry::fromFormInput($request->input('modules', []));
         }
         unset($validated['modules']);

@@ -22,9 +22,12 @@ class SubscriptionService
         // Snapshot live student count from tenant DB (0 when newly provisioned)
         $studentCount = $this->getStudentCount($tenant);
         $amountDue = $studentCount * $tenant->per_student_rate;
+        $plan = $tenant->plan;
 
         return Subscription::create([
             'tenant_id' => $tenant->id,
+            'plan_id' => $plan?->id,
+            'plan_name_snapshot' => $plan?->name,
             'billing_cycle' => $cycle,
             'period_start' => $anchorDate,
             'period_end' => $periodEnd,
@@ -60,9 +63,12 @@ class SubscriptionService
         // Snapshot live student count from tenant DB unless already provided for this run
         $resolvedStudentCount = $studentCount ?? $this->getStudentCount($tenant);
         $amountDue = $resolvedStudentCount * $tenant->per_student_rate;
+        $plan = $tenant->plan;
 
         return Subscription::create([
             'tenant_id' => $tenant->id,
+            'plan_id' => $plan?->id ?? $current->plan_id,
+            'plan_name_snapshot' => $plan?->name ?? $current->plan_name_snapshot,
             'billing_cycle' => $cycle,
             'period_start' => $newStart,
             'period_end' => $newEnd,

@@ -19,8 +19,8 @@
     </div>
 
     <div class="card-body py-4 px-4 position-relative" style="z-index: 1;">
-        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
-            <div>
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+            <div class="min-w-0">
                 @if ($badge)
                     <div class="mb-3">
                         <span class="app-hero-pill">
@@ -50,7 +50,7 @@
             </div>
 
             @if (isset($stats) || isset($actions))
-                <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="d-flex align-items-center gap-3 flex-wrap flex-lg-nowrap flex-shrink-0">
                     @if (isset($stats))
                         {{ $stats }}
                     @endif

@@ -468,23 +468,57 @@
                 </div>
               </div>
 
-              <div class="col-md-6">
-                <label class="form-label fw-semibold" for="rateSelect">
-                  Rate per Student <span class="text-danger">*</span>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="planSelect">
+                  ERP Plan <span class="badge bg-label-info ms-1">Auto-syncs Modules</span>
                 </label>
-                <select name="per_student_rate"
-                        id="rateSelect"
-                        class="form-select @error('per_student_rate') is-invalid @enderror"
-                        required>
-                  <option value="">Select Rate</option>
-                  @foreach([10, 20, 30, 40, 50] as $rate)
-                    <option value="{{ $rate }}" {{ old('per_student_rate') == $rate ? 'selected' : '' }}>
-                      ₹{{ $rate }} / student / month
+                <select name="plan_id"
+                        id="planSelect"
+                        class="form-select @error('plan_id') is-invalid @enderror">
+                  <option value="">Custom / No Plan (Configure Modules Manually)</option>
+                  @foreach($plans as $plan)
+                    <option value="{{ $plan->id }}"
+                            data-rate="{{ $plan->per_student_rate }}"
+                            data-modules='@json($plan->normalizedIncludedModules())'
+                            data-name="{{ $plan->name }}"
+                            {{ (string) old('plan_id') === (string) $plan->id ? 'selected' : '' }}>
+                      {{ $plan->name }} ({{ $plan->includedModuleCount() }} modules · Std ₹{{ $plan->per_student_rate }}/student/mo)
                     </option>
                   @endforeach
                 </select>
-                @error('per_student_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                <div class="form-text">Monthly bill = active students × rate</div>
+                @error('plan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="form-text">Selecting a plan enables its included modules automatically. You can still set a custom agreed rate or add extra modules below.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="rateInput">
+                  Agreed Rate per Student <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                  <span class="input-group-text">₹</span>
+                  <input type="number"
+                         name="per_student_rate"
+                         id="rateInput"
+                         class="form-control @error('per_student_rate') is-invalid @enderror"
+                         value="{{ old('per_student_rate', 20) }}"
+                         min="0"
+                         max="100000"
+                         step="1"
+                         placeholder="e.g. 20"
+                         required>
+                  <span class="input-group-text">/ student / mo</span>
+                  @error('per_student_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+                <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
+                  <span class="text-muted small me-1">Quick:</span>
+                  @foreach([10, 15, 20, 30, 40, 50] as $preset)
+                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill" onclick="setSchoolRate({{ $preset }})">₹{{ $preset }}</button>
+                  @endforeach
+                  <button type="button" class="btn btn-xs btn-outline-primary rounded-pill d-none" id="usePlanRateBtn" onclick="applySelectedPlanRate()">
+                    Use Plan Rate
+                  </button>
+                </div>
+                <div class="form-text">Any custom rate allowed (independent of plan standard price).</div>
               </div>
 
               <div class="col-md-6">
@@ -497,7 +531,7 @@
                         required>
                   <option value="">Select Cycle</option>
                   @foreach(['monthly' => 'Monthly (1 month)', 'quarterly' => 'Quarterly (3 months)', 'half_yearly' => 'Half-Yearly (6 months)', 'yearly' => 'Yearly (12 months)'] as $v => $l)
-                    <option value="{{ $v }}" {{ old('billing_cycle') === $v ? 'selected' : '' }}>{{ $l }}</option>
+                    <option value="{{ $v }}" {{ old('billing_cycle', $defaultBillingCycle ?? 'monthly') === $v ? 'selected' : '' }}>{{ $l }}</option>
                   @endforeach
                 </select>
                 @error('billing_cycle')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -766,10 +800,70 @@ const nameHiInput         = document.getElementById('schoolNameHiInput');
 const subdomainInput      = document.getElementById('subdomainInput');
 const preview             = document.getElementById('subdomainPreview');
 const centralDomain       = '{{ config("tenancy.central_domains")[0] }}';
-const rateSelect          = document.getElementById('rateSelect');
+const planSelect          = document.getElementById('planSelect');
+const rateInput           = document.getElementById('rateInput');
+const usePlanRateBtn      = document.getElementById('usePlanRateBtn');
 const billingCycleSelect  = document.getElementById('billingCycleSelect');
 const logoDropzone        = document.getElementById('logoDropzone');
 const logoInput           = document.getElementById('logoInput');
+
+function setSchoolRate(amount) {
+    if (!rateInput) return;
+    rateInput.value = amount;
+    rateInput.dataset.manuallyEdited = 'true';
+    updateBillingPreview();
+    validateField(rateInput);
+}
+
+function applySelectedPlanRate() {
+    const opt = planSelect?.selectedOptions?.[0];
+    if (!opt || !opt.value) return;
+    rateInput.value = opt.dataset.rate ?? 0;
+    delete rateInput.dataset.manuallyEdited;
+    updateBillingPreview();
+    validateField(rateInput);
+}
+
+function syncPlanSelection(isInitial = false) {
+    if (!planSelect) return;
+    const opt = planSelect.selectedOptions?.[0];
+    const hasPlan = Boolean(opt && opt.value);
+
+    if (usePlanRateBtn) {
+        usePlanRateBtn.classList.toggle('d-none', !hasPlan);
+        if (hasPlan) {
+            usePlanRateBtn.textContent = `Use ${opt.dataset.name} Rate (₹${opt.dataset.rate})`;
+        }
+    }
+
+    if (!hasPlan) {
+        const picker = document.querySelector('[data-module-picker]');
+        if (picker && typeof picker.setPlanModules === 'function') {
+            picker.setPlanModules(null);
+        }
+        return;
+    }
+
+    if (!isInitial) {
+        try {
+            const mods = JSON.parse(opt.dataset.modules || '[]');
+            const picker = document.querySelector('[data-module-picker]');
+            if (picker && typeof picker.setPlanModules === 'function') {
+                picker.setPlanModules(mods);
+            }
+        } catch (e) {}
+
+        if (rateInput && !rateInput.dataset.manuallyEdited) {
+            rateInput.value = opt.dataset.rate ?? rateInput.value;
+            updateBillingPreview();
+        }
+    }
+}
+
+planSelect?.addEventListener('change', () => syncPlanSelection(false));
+rateInput?.addEventListener('input', () => {
+    rateInput.dataset.manuallyEdited = 'true';
+});
 
 // Logo preview & drag-and-drop
 function previewLogo(input) {
@@ -879,15 +973,16 @@ const cycleMultipliers = {
 };
 
 function updateBillingPreview() {
-    const rate  = parseInt(rateSelect.value) || 0;
+    const rawRate = rateInput.value.trim();
+    const rate = rawRate === '' ? null : (parseInt(rawRate, 10) || 0);
     const cycle = cycleMultipliers[billingCycleSelect.value] || cycleMultipliers.monthly;
 
     document.getElementById('cycleMultiplierBadge').textContent = cycle.label;
-    document.getElementById('billingPreviewCaption').textContent = rate
+    document.getElementById('billingPreviewCaption').textContent = rate !== null
         ? `Estimated ${cycle.label.toLowerCase()} invoice at ₹${rate}/student/mo:`
-        : 'Select a rate & cycle to estimate invoices:';
+        : 'Enter a rate & cycle to estimate invoices:';
 
-    const fmt = n => rate ? '₹' + (n * rate * cycle.months).toLocaleString('en-IN') : '₹—';
+    const fmt = n => rate !== null ? '₹' + (n * rate * cycle.months).toLocaleString('en-IN') : '₹—';
     document.getElementById('bill100').textContent  = fmt(100);
     document.getElementById('bill300').textContent  = fmt(300);
     document.getElementById('bill500').textContent  = fmt(500);
@@ -895,7 +990,7 @@ function updateBillingPreview() {
     updateLiveSidebar();
 }
 
-rateSelect.addEventListener('change', updateBillingPreview);
+rateInput.addEventListener('input', updateBillingPreview);
 billingCycleSelect.addEventListener('change', updateBillingPreview);
 
 // Password toggle, generator & strength meter
@@ -1007,7 +1102,10 @@ const fieldValidators = {
         return '';
     },
     per_student_rate(field) {
-        return field.value === '' ? 'Please select a rate per student.' : '';
+        const val = field.value.trim();
+        if (val === '') return 'Please enter a rate per student.';
+        if (parseInt(val, 10) < 0) return 'Rate cannot be negative.';
+        return '';
     },
     billing_cycle(field) {
         return field.value === '' ? 'Please select a billing cycle.' : '';
@@ -1095,7 +1193,7 @@ function updateLiveSidebar() {
     const identityReady = fieldValidators.school_name(nameInput) === '';
     const contactReady  = fieldValidators.email(document.getElementById('schoolEmailInput')) === '';
     const billingReady  = fieldValidators.subdomain(subdomainInput) === ''
-                       && fieldValidators.per_student_rate(rateSelect) === ''
+                       && fieldValidators.per_student_rate(rateInput) === ''
                        && fieldValidators.billing_cycle(billingCycleSelect) === '';
     const adminReady    = fieldValidators.admin_name(document.getElementById('adminNameInput')) === ''
                        && fieldValidators.admin_email(document.getElementById('adminEmailInput')) === ''
@@ -1126,6 +1224,7 @@ Object.keys(fieldValidators).forEach(name => {
 
 // Initialize previews on page load (handles old() values after validation redirect)
 updatePreview();
+syncPlanSelection(true);
 updateBillingPreview();
 updateLiveSidebar();
 

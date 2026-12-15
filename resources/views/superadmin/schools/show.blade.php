@@ -44,6 +44,11 @@
             <span class="badge rounded-pill" style="background:rgba({{ $subColor }},.2);color:rgb({{ $subColor }});border:1px solid rgba({{ $subColor }},.4);font-size:.75rem;padding:.35em .85em;">
               {{ ucfirst(str_replace('_', ' ', $school->subscription_status)) }}
             </span>
+            @if($school->plan)
+              <span class="badge rounded-pill" style="background:rgba(255,255,255,.15);color:#e0e7ff;border:1px solid rgba(255,255,255,.3);font-size:.75rem;padding:.35em .85em;">
+                <i class="ti tabler-packages me-1"></i>{{ $school->plan->name }} Plan
+              </span>
+            @endif
           </div>
           <p class="mb-0" style="color:rgba(255,255,255,.55); font-size:.8rem;">
             <i class="ti tabler-id me-1"></i><code style="color:rgba(255,255,255,.7);">{{ $school->id }}</code>
@@ -380,7 +385,19 @@
         </div>
         <div class="card-body">
           <div class="text-center py-3 mb-3" style="background:var(--bs-body-bg); border-radius:.75rem;">
-            <p class="text-muted small mb-1 text-uppercase fw-semibold" style="font-size:.68rem; letter-spacing:.06em;">Rate per Student</p>
+            @if($school->plan)
+              <div class="mb-2">
+                <span class="badge bg-label-{{ $school->plan->badge_color ?: 'primary' }} rounded-pill px-3 py-1">
+                  <i class="ti tabler-packages me-1"></i>{{ $school->plan->name }} Plan
+                </span>
+                @if($school->hasCustomPricing())
+                  <span class="badge bg-label-info rounded-pill ms-1" title="Standard plan rate: ₹{{ $school->plan->per_student_rate }}">
+                    Custom Rate
+                  </span>
+                @endif
+              </div>
+            @endif
+            <p class="text-muted small mb-1 text-uppercase fw-semibold" style="font-size:.68rem; letter-spacing:.06em;">Agreed Rate per Student</p>
             <h2 class="fw-bolder text-primary mb-0">
               ₹{{ $school->per_student_rate }}
               <small class="fs-6 text-muted fw-normal">/student/mo</small>

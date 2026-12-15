@@ -314,6 +314,11 @@
                     {{ $periodEnd->format('d M Y') }}
                   </div>
                   <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+                    @if($sub->resolvedPlanName())
+                      <span class="badge bg-label-primary" style="font-size:.68rem;">
+                        {{ $sub->resolvedPlanName() }}
+                      </span>
+                    @endif
                     <span class="badge bg-label-secondary" style="font-size:.68rem;">
                       {{ ucfirst(str_replace('_', ' ', $sub->billing_cycle)) }}
                     </span>

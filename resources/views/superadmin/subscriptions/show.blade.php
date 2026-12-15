@@ -169,6 +169,11 @@
                         </span>
                     </div>
                     <p class="mb-0" style="color:rgba(255,255,255,.65); font-size:.82rem;">
+                        @if($school->plan)
+                            <span class="badge rounded-pill me-1" style="background:rgba(255,255,255,.15);color:#fff;">
+                                <i class="icon-base ti tabler-packages me-1"></i>{{ $school->plan->name }} Plan
+                            </span>
+                        @endif
                         <i class="icon-base ti tabler-calendar-repeat me-1"></i>{{ ucfirst(str_replace('_', ' ', $school->billing_cycle)) }} Cycle
                         &nbsp;·&nbsp;
                         <i class="icon-base ti tabler-currency-rupee me-1"></i>₹{{ number_format($school->per_student_rate) }}/student
@@ -281,7 +286,7 @@
 
         <div class="col-sm-6 col-lg-3">
             <x-stat-card
-                title="Billing Plan"
+                title="{{ $school->plan ? $school->plan->name . ' Plan' : 'Billing Plan' }}"
                 value="₹{{ number_format($school->per_student_rate) }}/student"
                 icon="calendar-stats"
                 color="info"
@@ -377,7 +382,12 @@
                                                 <span class="text-muted mx-1">→</span>
                                                 {{ $sub->period_end->format('d M Y') }}
                                             </div>
-                                            <div class="mt-1">
+                                            <div class="mt-1 d-flex gap-1 flex-wrap">
+                                                @if($sub->resolvedPlanName())
+                                                    <span class="badge bg-label-primary" style="font-size:.68rem;">
+                                                        {{ $sub->resolvedPlanName() }}
+                                                    </span>
+                                                @endif
                                                 <span class="badge bg-label-secondary" style="font-size:.68rem;">
                                                     {{ ucfirst(str_replace('_', ' ', $sub->billing_cycle)) }}
                                                 </span>
@@ -476,6 +486,16 @@
                         <span class="text-muted small">Access State</span>
                         <span class="badge rounded-pill bg-label-{{ $statusColors[$school->subscription_status] ?? 'secondary' }}">
                             {{ ucfirst(str_replace('_', ' ', $school->subscription_status)) }}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="text-muted small">ERP Plan</span>
+                        <span class="fw-semibold small">
+                            @if($school->plan)
+                                <span class="badge bg-label-{{ $school->plan->badge_color ?: 'primary' }} rounded-pill">{{ $school->plan->name }}</span>
+                            @else
+                                Custom
+                            @endif
                         </span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">

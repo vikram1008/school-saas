@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\SaasSettings;
 use App\Models\TenantUser;
+use App\Support\ModuleRegistry;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -30,6 +33,14 @@ class DashboardController extends Controller
         }
 
         $school = tenant();
+        $school?->loadMissing('plan');
+        $currentPlan = $school?->plan;
+        $nextUpgradePlan = $currentPlan
+            ? Plan::activeOrdered()->where('display_order', '>', $currentPlan->display_order)->first()
+            : Plan::activeOrdered()->first();
+        $supportEmail = (string) SaasSettings::get('support_email', 'support@saas.com');
+        $enabledModuleCount = $school ? count($school->enabledModuleKeys()) : count(ModuleRegistry::keys());
+        $totalModuleCount = count(ModuleRegistry::keys());
 
         // Consolidated live user stats from tenant DB in a single query
         $sub30Days = now()->subDays(30);
@@ -147,6 +158,11 @@ class DashboardController extends Controller
         return view('tenant.dashboard', compact(
             'user',
             'school',
+            'currentPlan',
+            'nextUpgradePlan',
+            'supportEmail',
+            'enabledModuleCount',
+            'totalModuleCount',
             'totalStudents',
             'activeStudents',
             'totalStaff',

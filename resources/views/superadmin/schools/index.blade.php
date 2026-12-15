@@ -75,7 +75,7 @@
             <th style="min-width:160px; white-space:nowrap;">Subdomain</th>
             <th style="min-width:180px; white-space:nowrap;">Email</th>
             <th class="text-center" style="white-space:nowrap;">Students</th>
-            <th class="text-center" style="white-space:nowrap;">Rate</th>
+            <th class="text-center" style="white-space:nowrap;">Plan &amp; Rate</th>
             <th class="text-center" style="white-space:nowrap;">Modules</th>
             <th class="text-center" style="white-space:nowrap;">Status</th>
             <th style="white-space:nowrap;">Registered</th>
@@ -128,8 +128,15 @@
                 <div class="text-muted" style="font-size:.7rem;">students</div>
               </td>
 
-              {{-- Rate --}}
+              {{-- Plan & Rate --}}
               <td class="text-center">
+                @if($school->plan)
+                  <div class="mb-1">
+                    <span class="badge bg-label-{{ $school->plan->badge_color ?: 'primary' }} rounded-pill">
+                      {{ $school->plan->name }}
+                    </span>
+                  </div>
+                @endif
                 <span class="badge bg-label-secondary fw-semibold">₹{{ $school->per_student_rate }}/student</span>
               </td>
 

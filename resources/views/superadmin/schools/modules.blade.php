@@ -47,6 +47,85 @@
     </div>
   @endif
 
+  @if(session('error'))
+    <div class="alert alert-danger alert-dismissible mb-4" style="border-radius:.85rem; border:none; border-left: 4px solid #ff4b4b; background:rgba(255,75,75,.1);">
+      <i class="ti tabler-alert-circle me-2 text-danger"></i> {{ session('error') }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  @endif
+
+  {{-- ERP Plan Assignment Card --}}
+  <div class="card mb-4" style="border-radius:1rem; border:none;">
+    <div class="card-header py-3 border-bottom d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2" style="background:transparent;">
+      <div class="d-flex align-items-center gap-2">
+        <span class="avatar-initial rounded bg-label-primary" style="width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:.6rem!important;flex-shrink:0;">
+          <i class="ti tabler-packages text-primary"></i>
+        </span>
+        <div>
+          <h5 class="mb-0 fw-bold">
+            ERP Plan Assignment
+            @if($school->plan)
+              <span class="badge bg-label-{{ $school->plan->badge_color ?: 'primary' }} rounded-pill ms-2" style="font-size:.75rem;">
+                {{ $school->plan->name }}
+              </span>
+            @else
+              <span class="badge bg-label-secondary rounded-pill ms-2" style="font-size:.75rem;">Custom / No Plan</span>
+            @endif
+          </h5>
+          <p class="text-muted small mb-0">
+            Assigning a plan enables its module group automatically. Agreed school rate: <strong>₹{{ number_format($school->per_student_rate) }}/student/mo</strong>.
+            @if(count($addonModules ?? []) > 0)
+              · <span class="text-warning fw-semibold">{{ count($addonModules) }} add-on {{ Str::plural('module', count($addonModules)) }} enabled</span>
+            @endif
+            @if(count($removedPlanModules ?? []) > 0)
+              · <span class="text-danger fw-semibold">{{ count($removedPlanModules) }} plan {{ Str::plural('module', count($removedPlanModules)) }} excluded</span>
+            @endif
+          </p>
+        </div>
+      </div>
+
+      @if($school->plan && $school->hasModuleOverrides())
+        <form action="{{ route('superadmin.schools.modules.reset-plan', $school) }}" method="POST">
+          @csrf
+          <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3">
+            <i class="ti tabler-restore me-1"></i> Reset to Plan Defaults
+          </button>
+        </form>
+      @endif
+    </div>
+    <div class="card-body pt-3">
+      <form action="{{ route('superadmin.schools.modules.assign-plan', $school) }}" method="POST" class="row g-3 align-items-end">
+        @csrf
+        <div class="col-md-5">
+          <label class="form-label fw-semibold small" for="assignPlanSelect">Select ERP Plan</label>
+          <select name="plan_id" id="assignPlanSelect" class="form-select" required>
+            <option value="">Choose an ERP plan...</option>
+            @foreach($plans as $planOption)
+              <option value="{{ $planOption->id }}" {{ (int) $school->plan_id === (int) $planOption->id ? 'selected' : '' }}>
+                {{ $planOption->name }} ({{ $planOption->includedModuleCount() }} modules · Std ₹{{ $planOption->per_student_rate }}/student)
+              </option>
+            @endforeach
+          </select>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="preserve_addons" value="1" id="preserveAddonsCheck">
+            <label class="form-check-label small" for="preserveAddonsCheck">Keep currently enabled add-on modules</label>
+          </div>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="apply_plan_rate" value="1" id="applyPlanRateCheck">
+            <label class="form-check-label small" for="applyPlanRateCheck">Also update school rate to plan standard</label>
+          </div>
+        </div>
+        <div class="col-md-3 text-md-end">
+          <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold w-100 w-md-auto">
+            <i class="ti tabler-check me-1"></i> Apply Plan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <form action="{{ route('superadmin.schools.modules.update', $school) }}" method="POST">
     @csrf
     @method('PUT')
@@ -55,7 +134,7 @@
       <div class="card-header py-3 border-bottom d-flex align-items-center justify-content-between" style="background:transparent;">
         <div>
           <h5 class="mb-0 fw-bold">School Module Permissions</h5>
-          <p class="text-muted small mb-0">Toggle modules on or off for <strong>{{ $school->school_name }}</strong>. Changes take effect immediately.</p>
+          <p class="text-muted small mb-0">Toggle modules or enable add-ons from other plans for <strong>{{ $school->school_name }}</strong> without changing its assigned plan.</p>
         </div>
       </div>
       <div class="card-body pt-4">
@@ -63,6 +142,7 @@
             'groupedModules' => $groupedModules,
             'coreModules' => $coreModules,
             'resolvedModules' => $resolvedModules,
+            'planIncludedModules' => $school->plan?->normalizedIncludedModules(),
         ])
       </div>
       <div class="card-footer border-top d-flex justify-content-between align-items-center flex-wrap gap-2 py-3" style="background:transparent;">
