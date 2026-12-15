@@ -234,6 +234,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.fees.reports.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.reports.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chart-pie"></i>
+                <div>Accounts &amp; Reports</div>
+              </a>
+            </li>
+
             <li class="menu-item {{ request()->routeIs('tenant.fees.structures.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.structures.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-file-invoice"></i>
@@ -657,6 +664,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.fees.collections.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-report-money"></i>
                 <div>Collections &amp; Ledger</div>
+              </a>
+            </li>
+            @endif
+            @if($staffShowFeeReports)
+            <li class="menu-item {{ request()->routeIs('tenant.fees.reports.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.fees.reports.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-chart-pie"></i>
+                <div>Accounts &amp; Reports</div>
               </a>
             </li>
             @endif

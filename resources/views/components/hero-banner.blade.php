@@ -13,8 +13,10 @@
 
 <div {{ $attributes->merge(['class' => "card mb-4 app-hero-banner app-hero-gradient-{$resolvedGradient}"]) }}>
     {{-- Decorative circles --}}
-    <span class="hero-circle-1"></span>
-    <span class="hero-circle-2"></span>
+    <div style="position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;">
+        <span class="hero-circle-1"></span>
+        <span class="hero-circle-2"></span>
+    </div>
 
     <div class="card-body py-4 px-4 position-relative" style="z-index: 1;">
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">

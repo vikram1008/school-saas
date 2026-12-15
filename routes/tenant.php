@@ -11,6 +11,7 @@ use App\Http\Controllers\Tenant\ExamController;
 use App\Http\Controllers\Tenant\FeeCollectionController;
 use App\Http\Controllers\Tenant\FeeHeadController;
 use App\Http\Controllers\Tenant\FeeOverrideController;
+use App\Http\Controllers\Tenant\FeeReportController;
 use App\Http\Controllers\Tenant\FeeStructureController;
 use App\Http\Controllers\Tenant\ForgotPasswordController;
 use App\Http\Controllers\Tenant\GradeScaleController;
@@ -289,6 +290,14 @@ Route::middleware([
                     ->name('collections.generate-demands');
                 Route::patch('/collections/demands/{demand}/waive', [FeeCollectionController::class, 'waiveDemand'])
                     ->name('collections.waive-demand');
+
+                // Accounts & Reports (can_view_fee_reports)
+                Route::get('/reports', [FeeReportController::class, 'index'])
+                    ->name('reports.index');
+                Route::get('/reports/print', [FeeReportController::class, 'print'])
+                    ->name('reports.print');
+                Route::get('/reports/export', [FeeReportController::class, 'export'])
+                    ->name('reports.export');
 
                 // Ajax
                 Route::get('/students/search', [FeeCollectionController::class, 'searchStudents'])

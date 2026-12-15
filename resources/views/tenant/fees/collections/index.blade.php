@@ -20,6 +20,13 @@
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">Collect fees, manage demands, and track student payments.</p>
                 </div>
                 <div class="d-flex gap-2 flex-shrink-0 flex-wrap">
+                    @if(auth('tenant')->user()?->hasPermission('can_view_fee_reports'))
+                    <a href="{{ route('tenant.fees.reports.index') }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-chart-pie me-1"></i> Accounts &amp; Reports
+                    </a>
+                    @endif
                     <a href="{{ route('tenant.fees.collections.export') }}"
                        class="btn fw-semibold px-3"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
