@@ -19,46 +19,50 @@
 @endphp
 
 {{-- Executive KPI Cards --}}
-<div class="row g-4 mb-4">
-    <div class="col-sm-6 col-xl-3">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4 fee-kpi-grid">
+    <div class="col">
         <x-stat-card
-            title="Students with Dues"
+            :title="__('fees.reports.defaulters.students_with_dues')"
             :value="number_format($summary['defaulter_count'])"
             icon="users-minus"
             color="warning"
-            :badge="$overdueStudentsCount . ' overdue'"
+            :badge="__('fees.reports.defaulters.overdue_badge', ['count' => $overdueStudentsCount])"
             badgeColor="danger"
-            subtitle="Students with balance > 0"
+            :subtitle="__('fees.reports.defaulters.balance_gt_zero')"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Expected Demands"
+            :title="__('fees.reports.defaulters.expected_demands')"
             :value="$currency . number_format($totalExpected, 2)"
             icon="file-invoice"
             color="primary"
-            badge="Billed"
-            subtitle="Non-waived billed demands"
+            :badge="__('fees.reports.defaulters.badge_billed')"
+            :subtitle="__('fees.reports.defaulters.non_waived_sub')"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Paid Against Demands"
+            :title="__('fees.reports.defaulters.paid_against')"
             :value="$currency . number_format($totalPaid, 2)"
             icon="circle-check"
             color="success"
-            :badge="$recoveryPct . '% recovered'"
-            subtitle="Collected toward these dues"
-        />
+            :badge="__('fees.reports.defaulters.recovered_badge', ['pct' => $recoveryPct])"
+            :subtitle="__('fees.reports.defaulters.collected_toward')"
+        >
+            <div class="progress" style="height: 6px; border-radius: 50rem;">
+                <div class="progress-bar bg-success" style="width: {{ min(100, max(0, $recoveryPct)) }}%; border-radius: 50rem;"></div>
+            </div>
+        </x-stat-card>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Pending Balance"
+            :title="__('fees.reports.defaulters.pending_balance')"
             :value="$currency . number_format($summary['total_balance'], 2)"
             icon="alert-triangle"
             color="danger"
-            badge="Outstanding"
-            :subtitle="'Overdue: ' . $currency . number_format($summary['total_overdue_balance'], 2)"
+            :badge="__('fees.reports.defaulters.badge_outstanding')"
+            :subtitle="__('fees.reports.defaulters.overdue_sub', ['amount' => $currency . number_format($summary['total_overdue_balance'], 2)])"
         />
     </div>
 </div>
@@ -70,15 +74,15 @@
             <thead>
                 <tr>
                     <th></th>
-                    <th>Student</th>
-                    <th>Class / Section</th>
-                    <th>Pending Fee Heads</th>
-                    <th class="text-center">Demands</th>
-                    <th>Earliest Due</th>
-                    <th class="text-end">Expected</th>
-                    <th>Recovery</th>
-                    <th class="text-end">Balance Due</th>
-                    <th class="text-center">Actions</th>
+                    <th>{{ __('fees.reports.defaulters.col_student') }}</th>
+                    <th>{{ __('fees.reports.defaulters.col_class_section') }}</th>
+                    <th>{{ __('fees.reports.defaulters.col_pending_heads') }}</th>
+                    <th class="text-center">{{ __('fees.reports.defaulters.col_demands') }}</th>
+                    <th>{{ __('fees.reports.defaulters.col_earliest_due') }}</th>
+                    <th class="text-end">{{ __('fees.reports.defaulters.col_expected') }}</th>
+                    <th>{{ __('fees.reports.defaulters.col_recovery') }}</th>
+                    <th class="text-end">{{ __('fees.reports.defaulters.col_balance_due') }}</th>
+                    <th class="text-center">{{ __('fees.reports.defaulters.col_actions') }}</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -91,8 +95,8 @@
         icon="circle-check"
         color="success"
         compact
-        title="All dues settled!"
-        description="No students have pending dues or overdue demands for the selected filters."
+        :title="__('fees.reports.defaulters.empty_title')"
+        :description="__('fees.reports.defaulters.empty_desc')"
     />
 </template>
 
@@ -107,7 +111,16 @@ document.addEventListener('DOMContentLoaded', function () {
     const currency = @json($currency);
     const dtFilters = @json($dtFilterPayload);
     const canCollect = @json($canCollect);
-    const emptyStateHtml = document.getElementById('defaultersEmptyStateTpl')?.innerHTML || 'No defaulters found.';
+    const tableHeading = @json(__('fees.reports.defaulters.table_title'));
+    const filterAllLabel = @json(__('fees.reports.defaulters.filter_all', ['count' => $summary['defaulter_count']]));
+    const filterOverdueLabel = @json(__('fees.reports.defaulters.filter_overdue', ['count' => $overdueStudentsCount]));
+    const searchPlaceholder = @json(__('fees.reports.defaulters.search_placeholder'));
+    const showEntriesText = @json(__('fees.reports.dt.show_entries'));
+    const overdueBadgeTpl = @json(__('fees.reports.defaulters.overdue_badge', ['count' => '__CNT__']));
+    const overdueSubTpl = @json(__('fees.reports.defaulters.overdue_sub', ['amount' => '__AMT__']));
+    const viewLedgerTitle = @json(__('fees.reports.defaulters.view_ledger'));
+    const collectFeeTitle = @json(__('fees.reports.defaulters.collect_fee'));
+    const emptyStateHtml = document.getElementById('defaultersEmptyStateTpl')?.innerHTML || @json(__('fees.reports.defaulters.empty_title'));
     let overdueOnly = false;
 
     const escapeHtml = (value) => {
@@ -130,12 +143,12 @@ document.addEventListener('DOMContentLoaded', function () {
     headerWrap.innerHTML = `
         <h5 class="card-title mb-0">
             <i class="ti tabler-alert-triangle me-2 text-danger"></i>
-            Pending Dues &amp; Defaulters
+            ${escapeHtml(tableHeading)}
             <span class="badge bg-label-danger ms-1" id="defaultersCountBadge">{{ $summary['defaulter_count'] }}</span>
         </h5>
         <div class="btn-group btn-group-sm" role="group">
-            <button type="button" class="btn btn-primary active" data-defaulter-mode="all">All ({{ $summary['defaulter_count'] }})</button>
-            <button type="button" class="btn btn-outline-danger" data-defaulter-mode="overdue">Overdue Only ({{ $overdueStudentsCount }})</button>
+            <button type="button" class="btn btn-primary active" data-defaulter-mode="all">${escapeHtml(filterAllLabel)}</button>
+            <button type="button" class="btn btn-outline-danger" data-defaulter-mode="overdue">${escapeHtml(filterOverdueLabel)}</button>
         </div>
     `;
 
@@ -209,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 responsivePriority: 4,
                 render: (_d, _t, row) => {
                     const overdueBadge = row.overdue_demands_count > 0
-                        ? `<span class="badge bg-label-danger ms-1">${Number(row.overdue_demands_count)} overdue</span>`
+                        ? `<span class="badge bg-label-danger ms-1">${escapeHtml(overdueBadgeTpl.replace('__CNT__', String(Number(row.overdue_demands_count))))}</span>`
                         : '';
                     return `<span class="badge bg-label-warning">${Number(row.pending_demands_count)}</span>${overdueBadge}`;
                 }
@@ -247,8 +260,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 className: 'text-end',
                 responsivePriority: 1,
                 render: (_d, _t, row) => {
+                    const overdueAmt = formatMoney(row.overdue_balance);
                     const overdueSub = Number(row.overdue_balance || 0) > 0
-                        ? `<div class="fw-normal text-danger" style="font-size:0.72rem;">Overdue: ${formatMoney(row.overdue_balance)}</div>`
+                        ? `<div class="fw-normal text-danger" style="font-size:0.72rem;">${overdueSubTpl.replace('__AMT__', overdueAmt)}</div>`
                         : '';
                     return `<span class="fw-bold text-danger text-nowrap">${formatMoney(row.balance_amount)}</span>${overdueSub}`;
                 }
@@ -261,11 +275,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 responsivePriority: 2,
                 render: (_d, _t, row) => {
                     const collectBtn = canCollect
-                        ? `<a href="${escapeHtml(row.collect_url)}" class="btn btn-sm btn-icon btn-outline-success" title="Collect Fee"><i class="icon-base ti tabler-cash"></i></a>`
+                        ? `<a href="${escapeHtml(row.collect_url)}" class="btn btn-sm btn-icon btn-outline-success" title="${escapeHtml(collectFeeTitle)}"><i class="icon-base ti tabler-cash"></i></a>`
                         : '';
                     return `
                         <div class="d-inline-flex gap-1">
-                            <a href="${escapeHtml(row.ledger_url)}" class="btn btn-sm btn-icon btn-outline-primary" title="View Fee Ledger">
+                            <a href="${escapeHtml(row.ledger_url)}" class="btn btn-sm btn-icon btn-outline-primary" title="${escapeHtml(viewLedgerTitle)}">
                                 <i class="icon-base ti tabler-eye"></i>
                             </a>
                             ${collectBtn}
@@ -281,10 +295,10 @@ document.addEventListener('DOMContentLoaded', function () {
             top2End: null,
             topStart: {
                 rowClass: 'row mx-0 px-3 my-0 justify-content-between border-bottom',
-                features: [{ pageLength: { menu: [10, 20, 50, 100], text: 'Show _MENU_ entries' } }]
+                features: [{ pageLength: { menu: [10, 20, 50, 100], text: showEntriesText } }]
             },
             topEnd: {
-                search: { placeholder: 'Search student, admission no...' }
+                search: { placeholder: searchPlaceholder }
             },
             bottomStart: {
                 rowClass: 'row mx-3 justify-content-between',

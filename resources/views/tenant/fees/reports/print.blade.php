@@ -33,14 +33,17 @@
     $selectedSection = $filters['section_id'] ? $filters['sections']->firstWhere('id', $filters['section_id']) : null;
     $selectedFeeHead = $filters['fee_head_id'] ? $filters['feeHeads']->firstWhere('id', $filters['fee_head_id']) : null;
     $dateRangeLabel = ($filters['from_date'] || $filters['to_date'])
-        ? ($filters['from_date'] ?: 'Start') . ' to ' . ($filters['to_date'] ?: 'Today')
-        : 'All Dates';
+        ? ($filters['from_date'] ?: __('fees.reports.filters.scope_start')) . ' - ' . ($filters['to_date'] ?: __('fees.reports.filters.scope_latest'))
+        : __('fees.reports.print.all_dates');
     $classFilterLabel = $selectedClass
         ? $selectedClass->name . ($selectedSection ? ' - ' . $selectedSection->name : '')
-        : 'All Classes';
-    $modeFilterLabel = $filters['payment_mode']
-        ? ($filters['paymentModes'][$filters['payment_mode']] ?? strtoupper($filters['payment_mode']))
-        : 'All Modes';
+        : __('fees.reports.filters.all_classes');
+    $modeKey = $filters['payment_mode'];
+    $modeFilterLabel = $modeKey
+        ? (__('fees.payment_modes.' . $modeKey) !== 'fees.payment_modes.' . $modeKey
+            ? __('fees.payment_modes.' . $modeKey)
+            : ($filters['paymentModes'][$modeKey] ?? strtoupper($modeKey)))
+        : __('fees.reports.print.all_modes');
 @endphp
 @extends('layouts.print', ['orientation' => 'landscape'])
 
@@ -149,21 +152,21 @@
 @section('toolbar')
 <div class="print-toolbar-group">
     <a href="{{ route('tenant.fees.reports.index', $currentQuery) }}" class="print-btn print-btn-outline">
-        &larr; Back to Reports
+        &larr; {{ __('fees.reports.print.back_to_reports') }}
     </a>
 </div>
 <div class="print-toolbar-end">
     <a href="{{ route('tenant.fees.reports.export', array_merge($currentQuery, ['format' => 'xlsx'])) }}" class="print-btn print-btn-outline-brand">
-        Export Excel
+        {{ __('fees.reports.print.export_excel') }}
     </a>
     <a href="{{ route('tenant.fees.reports.export', array_merge($currentQuery, ['format' => 'csv'])) }}" class="print-btn print-btn-light">
-        Export CSV
+        {{ __('fees.reports.print.export_csv') }}
     </a>
     <button type="button" onclick="window.print()" class="print-btn print-btn-brand">
-        Print / Save PDF
+        {{ __('fees.reports.print.print_pdf') }}
     </button>
     <button type="button" onclick="closePrintView(@js(route('tenant.fees.reports.index', $currentQuery)))" class="print-btn print-btn-outline">
-        Close
+        {{ __('fees.reports.print.close') }}
     </button>
 </div>
 @endsection
@@ -191,30 +194,30 @@
 
     <div class="fee-p-title-band">
         <h2 class="fee-p-title">{{ $reportTitle }}</h2>
-        <span class="doc-pill doc-pill-brand">Generated: {{ now()->format('d M Y, h:i A') }}</span>
+        <span class="doc-pill doc-pill-brand">{{ __('fees.reports.print.generated_at', ['datetime' => now()->format('d M Y, h:i A')]) }}</span>
     </div>
 
     {{-- Applied Filters --}}
     <div class="fee-p-filters">
         <div>
-            <div class="fee-p-filter-label">Academic Year</div>
-            <div class="fee-p-filter-val">{{ $filters['academicYear']?->name ?? 'All Years' }}</div>
+            <div class="fee-p-filter-label">{{ __('fees.metrics.academic_year') }}</div>
+            <div class="fee-p-filter-val">{{ $filters['academicYear']?->name ?? __('fees.metrics.all_academic_years') }}</div>
         </div>
         <div>
-            <div class="fee-p-filter-label">Date Range</div>
+            <div class="fee-p-filter-label">{{ __('fees.metrics.from_date') }} / {{ __('fees.metrics.to_date') }}</div>
             <div class="fee-p-filter-val">{{ $dateRangeLabel }}</div>
         </div>
         <div>
-            <div class="fee-p-filter-label">Class / Section</div>
+            <div class="fee-p-filter-label">{{ __('fees.reports.daily.col_class_section') }}</div>
             <div class="fee-p-filter-val">{{ $classFilterLabel }}</div>
         </div>
         <div>
-            <div class="fee-p-filter-label">Payment Mode</div>
-            <div class="fee-p-filter-val">{{ $tab === 'defaulters' ? 'N/A (Dues)' : $modeFilterLabel }}</div>
+            <div class="fee-p-filter-label">{{ __('fees.reports.filters.payment_mode') }}</div>
+            <div class="fee-p-filter-val">{{ $tab === 'defaulters' ? __('fees.reports.print.na_dues') : $modeFilterLabel }}</div>
         </div>
         <div>
-            <div class="fee-p-filter-label">Fee Head</div>
-            <div class="fee-p-filter-val">{{ $selectedFeeHead?->name ?? 'All Fee Heads' }}</div>
+            <div class="fee-p-filter-label">{{ __('fees.reports.filters.fee_head') }}</div>
+            <div class="fee-p-filter-val">{{ $selectedFeeHead?->name ?? __('fees.reports.filters.all_fee_heads') }}</div>
         </div>
     </div>
 
@@ -225,19 +228,19 @@
         @endphp
         <div class="doc-grid-4" style="margin-bottom: 14px;">
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Grand Total ({{ $summary['receipt_count'] }} Rcpts)</p>
+                <p class="doc-stat-label">{{ __('fees.reports.print.grand_total_rcpts', ['count' => $summary['receipt_count']]) }}</p>
                 <p class="doc-stat-value text-success tabular-nums">{{ $currency }}{{ number_format($summary['grand_total'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Cash</p>
+                <p class="doc-stat-label">{{ __('fees.payment_modes.cash') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['cash_total'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">UPI / Bank / Online</p>
+                <p class="doc-stat-label">{{ __('fees.reports.print.upi_bank_online') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['upi_total'] + $summary['bank_total'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Cheque / DD</p>
+                <p class="doc-stat-label">{{ __('fees.reports.print.cheque_dd') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['cheque_total'], 2) }}</p>
             </div>
         </div>
@@ -246,15 +249,15 @@
             <table class="doc-table">
                 <thead>
                     <tr>
-                        <th class="text-start">Receipt No.</th>
-                        <th class="text-start">Date</th>
-                        <th class="text-start">Adm. No.</th>
-                        <th class="text-start">Student</th>
-                        <th class="text-start">Class</th>
-                        <th class="text-start">Fee Heads</th>
-                        <th class="text-start">Mode</th>
-                        <th class="text-start">Collected By</th>
-                        <th class="text-end">Amount</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_receipt') }}</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_date') }}</th>
+                        <th class="text-start">{{ __('fees.reports.print.adm_no') }}</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_student') }}</th>
+                        <th class="text-start">{{ __('fees.reports.print.class') }}</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_fee_heads') }}</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_mode') }}</th>
+                        <th class="text-start">{{ __('fees.reports.daily.col_collected_by') }}</th>
+                        <th class="text-end">{{ __('fees.reports.daily.col_amount') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -266,20 +269,20 @@
                             <td class="fw-semibold">{{ $row['student']?->full_name ?? '—' }}</td>
                             <td>{{ $row['student']?->class_section ?: '—' }}</td>
                             <td>{{ $row['head_summary'] }}</td>
-                            <td>{{ strtoupper(str_replace('_', ' ', $row['payment_mode'])) }}</td>
+                            <td>{{ __('fees.payment_modes.' . $row['payment_mode']) !== 'fees.payment_modes.' . $row['payment_mode'] ? __('fees.payment_modes.' . $row['payment_mode']) : strtoupper(str_replace('_', ' ', $row['payment_mode'])) }}</td>
                             <td>{{ $row['collected_by'] }}</td>
                             <td class="text-end fw-bold tabular-nums">{{ $currency }}{{ number_format($row['filtered_amount'], 2) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted">No collections found for the selected filters.</td>
+                            <td colspan="9" class="text-center text-muted">{{ __('fees.reports.print.no_collections') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
                 @if($rows->isNotEmpty())
                     <tfoot>
                         <tr>
-                            <td colspan="8" class="text-end">Total ({{ $summary['receipt_count'] }} Receipts)</td>
+                            <td colspan="8" class="text-end">{{ __('fees.reports.print.total_receipts', ['count' => $summary['receipt_count']]) }}</td>
                             <td class="text-end text-success tabular-nums">{{ $currency }}{{ number_format($summary['grand_total'], 2) }}</td>
                         </tr>
                     </tfoot>
@@ -294,34 +297,34 @@
         @endphp
         <div class="doc-grid-4" style="margin-bottom: 14px;">
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Total Collected</p>
+                <p class="doc-stat-label">{{ __('fees.reports.summary.total_collected') }}</p>
                 <p class="doc-stat-value text-success tabular-nums">{{ $currency }}{{ number_format($summary['grand_total'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Receipts</p>
+                <p class="doc-stat-label">{{ __('fees.reports.summary.total_receipts') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ number_format($summary['receipt_count']) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Unique Students</p>
+                <p class="doc-stat-label">{{ __('fees.reports.summary.unique_students') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ number_format($summary['student_count']) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Fee Heads / Classes</p>
+                <p class="doc-stat-label">{{ __('fees.reports.summary.fee_heads_active') }} / {{ __('fees.reports.summary.classes_covered') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $summary['fee_head_count'] }} / {{ $summary['class_count'] }}</p>
             </div>
         </div>
 
         <div class="doc-grid-2">
             <div>
-                <h3 class="doc-section-title">Fee-Head-Wise Totals</h3>
+                <h3 class="doc-section-title">{{ __('fees.reports.summary.head_table_title') }}</h3>
                 <div class="doc-table-wrap">
                     <table class="doc-table">
                         <thead>
                             <tr>
-                                <th class="text-start">Fee Head</th>
-                                <th class="text-center">Rcpts</th>
-                                <th class="text-end">Share</th>
-                                <th class="text-end">Total</th>
+                                <th class="text-start">{{ __('fees.reports.summary.col_fee_head') }}</th>
+                                <th class="text-center">{{ __('fees.reports.summary.col_rcpts') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_share') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_total') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -334,14 +337,14 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted">No records found.</td>
+                                    <td colspan="4" class="text-center text-muted">{{ __('fees.reports.print.no_records') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         @if($feeHeadRows->isNotEmpty())
                             <tfoot>
                                 <tr>
-                                    <td>Total</td>
+                                    <td>{{ __('fees.reports.summary.total_row') }}</td>
                                     <td class="text-center">{{ $summary['receipt_count'] }}</td>
                                     <td class="text-end">100%</td>
                                     <td class="text-end text-success tabular-nums">{{ $currency }}{{ number_format($summary['grand_total'], 2) }}</td>
@@ -353,18 +356,18 @@
             </div>
 
             <div>
-                <h3 class="doc-section-title">Class-Wise Totals</h3>
+                <h3 class="doc-section-title">{{ __('fees.reports.summary.class_table_title') }}</h3>
                 <div class="doc-table-wrap">
                     <table class="doc-table">
                         <thead>
                             <tr>
-                                <th class="text-start">Class</th>
-                                <th class="text-center">Rcpts</th>
-                                <th class="text-end">Cash</th>
-                                <th class="text-end">UPI</th>
-                                <th class="text-end">Bank</th>
-                                <th class="text-end">Cheque</th>
-                                <th class="text-end">Total</th>
+                                <th class="text-start">{{ __('fees.reports.summary.col_class') }}</th>
+                                <th class="text-center">{{ __('fees.reports.summary.col_rcpts') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_cash') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_upi') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_bank_online') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_cheque_dd') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_total') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -380,14 +383,14 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted">No records found.</td>
+                                    <td colspan="7" class="text-center text-muted">{{ __('fees.reports.print.no_records') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
                         @if($classRows->isNotEmpty())
                             <tfoot>
                                 <tr>
-                                    <td>Total</td>
+                                    <td>{{ __('fees.reports.summary.total_row') }}</td>
                                     <td class="text-center">{{ $summary['receipt_count'] }}</td>
                                     <td class="text-end tabular-nums">{{ $currency }}{{ number_format($classRows->sum('cash'), 2) }}</td>
                                     <td class="text-end tabular-nums">{{ $currency }}{{ number_format($classRows->sum('upi'), 2) }}</td>
@@ -408,19 +411,19 @@
         @endphp
         <div class="doc-grid-4" style="margin-bottom: 14px;">
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Defaulter Students</p>
+                <p class="doc-stat-label">{{ __('fees.reports.defaulters.students_with_dues') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ number_format($summary['defaulter_count']) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Total Expected</p>
+                <p class="doc-stat-label">{{ __('fees.reports.defaulters.expected_demands') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['total_expected'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Total Paid</p>
+                <p class="doc-stat-label">{{ __('fees.reports.defaulters.paid_against') }}</p>
                 <p class="doc-stat-value text-success tabular-nums">{{ $currency }}{{ number_format($summary['total_paid'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Pending Balance</p>
+                <p class="doc-stat-label">{{ __('fees.reports.defaulters.pending_balance') }}</p>
                 <p class="doc-stat-value text-danger tabular-nums">{{ $currency }}{{ number_format($summary['total_balance'], 2) }}</p>
             </div>
         </div>
@@ -429,15 +432,15 @@
             <table class="doc-table">
                 <thead>
                     <tr>
-                        <th class="text-start">Adm. No.</th>
-                        <th class="text-start">Student Name</th>
-                        <th class="text-start">Class / Section</th>
-                        <th class="text-start">Pending Fee Heads</th>
-                        <th class="text-center">Demands</th>
-                        <th class="text-start">Earliest Due</th>
-                        <th class="text-end">Expected</th>
-                        <th class="text-end">Paid</th>
-                        <th class="text-end">Balance Due</th>
+                        <th class="text-start">{{ __('fees.reports.print.adm_no') }}</th>
+                        <th class="text-start">{{ __('fees.reports.print.student_name') }}</th>
+                        <th class="text-start">{{ __('fees.reports.defaulters.col_class_section') }}</th>
+                        <th class="text-start">{{ __('fees.reports.defaulters.col_pending_heads') }}</th>
+                        <th class="text-center">{{ __('fees.reports.defaulters.col_demands') }}</th>
+                        <th class="text-start">{{ __('fees.reports.defaulters.col_earliest_due') }}</th>
+                        <th class="text-end">{{ __('fees.reports.defaulters.col_expected') }}</th>
+                        <th class="text-end">{{ __('fees.reports.defaulters.paid_against') }}</th>
+                        <th class="text-end">{{ __('fees.reports.defaulters.col_balance_due') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -455,14 +458,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted">No pending dues or defaulters found.</td>
+                            <td colspan="9" class="text-center text-muted">{{ __('fees.reports.print.no_defaulters') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
                 @if($rows->isNotEmpty())
                     <tfoot>
                         <tr>
-                            <td colspan="6" class="text-end">Total ({{ $summary['defaulter_count'] }} Students)</td>
+                            <td colspan="6" class="text-end">{{ __('fees.reports.print.total_students', ['count' => $summary['defaulter_count']]) }}</td>
                             <td class="text-end tabular-nums">{{ $currency }}{{ number_format($summary['total_expected'], 2) }}</td>
                             <td class="text-end text-success tabular-nums">{{ $currency }}{{ number_format($summary['total_paid'], 2) }}</td>
                             <td class="text-end text-danger tabular-nums">{{ $currency }}{{ number_format($summary['total_balance'], 2) }}</td>
@@ -478,19 +481,19 @@
         @endphp
         <div class="doc-grid-4" style="margin-bottom: 14px;">
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Annual Collection</p>
+                <p class="doc-stat-label">{{ __('fees.reports.monthly.annual_collection') }}</p>
                 <p class="doc-stat-value text-success tabular-nums">{{ $currency }}{{ number_format($summary['total_collected'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Cash + UPI</p>
+                <p class="doc-stat-label">{{ __('fees.reports.monthly.cash_and_upi') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['cash'] + $summary['upi'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Bank + Cheque</p>
+                <p class="doc-stat-label">{{ __('fees.reports.monthly.bank_and_cheque') }}</p>
                 <p class="doc-stat-value tabular-nums">{{ $currency }}{{ number_format($summary['bank_online'] + $summary['cheque_dd'], 2) }}</p>
             </div>
             <div class="doc-stat-card">
-                <p class="doc-stat-label">Pending Demands</p>
+                <p class="doc-stat-label">{{ __('fees.reports.monthly.col_demand_pending') }}</p>
                 <p class="doc-stat-value text-danger tabular-nums">{{ $currency }}{{ number_format($summary['demand_balance'], 2) }}</p>
             </div>
         </div>
@@ -499,15 +502,15 @@
             <table class="doc-table">
                 <thead>
                     <tr>
-                        <th class="text-start">Month</th>
-                        <th class="text-center">Receipts</th>
-                        <th class="text-end">Cash</th>
-                        <th class="text-end">UPI</th>
-                        <th class="text-end">Bank / Online</th>
-                        <th class="text-end">Cheque / DD</th>
-                        <th class="text-end">Total Collected</th>
-                        <th class="text-end">Demand Billed</th>
-                        <th class="text-end">Demand Pending</th>
+                        <th class="text-start">{{ __('fees.reports.monthly.col_month') }}</th>
+                        <th class="text-center">{{ __('fees.reports.monthly.col_receipts') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_cash') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_upi') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_bank_online') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_cheque_dd') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_total_collected') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_demand_billed') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_demand_pending') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -527,7 +530,7 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td>Total ({{ $report['periodLabel'] }})</td>
+                        <td>{{ __('fees.reports.monthly.total_period', ['period' => $report['periodLabel']]) }}</td>
                         <td class="text-center">{{ $summary['receipt_count'] }}</td>
                         <td class="text-end tabular-nums">{{ $currency }}{{ number_format($summary['cash'], 2) }}</td>
                         <td class="text-end tabular-nums">{{ $currency }}{{ number_format($summary['upi'], 2) }}</td>
@@ -543,9 +546,9 @@
     @endif
 
     <div class="doc-signatures-3">
-        <div class="doc-sig-box"><div class="doc-sig-line">Prepared By (Accountant)</div></div>
-        <div class="doc-sig-box"><div class="doc-sig-line">Checked By</div></div>
-        <div class="doc-sig-box"><div class="doc-sig-line">Principal / Authorized Signatory</div></div>
+        <div class="doc-sig-box"><div class="doc-sig-line">{{ __('fees.reports.print.sig_prepared') }}</div></div>
+        <div class="doc-sig-box"><div class="doc-sig-line">{{ __('fees.reports.print.sig_checked') }}</div></div>
+        <div class="doc-sig-box"><div class="doc-sig-line">{{ __('fees.reports.print.sig_principal') }}</div></div>
     </div>
 </div>
 @endsection

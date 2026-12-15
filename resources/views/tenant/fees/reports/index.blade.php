@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Accounts and Fee Reports')
+@section('title', __('fees.reports.page_title'))
 
 @section('vendor-style')
     @vite([
@@ -82,6 +82,44 @@
         color: #697a8d;
         width: 140px;
     }
+
+    .fee-filter-actions {
+        container-type: inline-size;
+    }
+
+    .fee-filter-actions .btn .ti {
+        flex-shrink: 0;
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    @container (max-width: 250px) {
+        .fee-filter-actions .btn .ti {
+            display: none;
+        }
+    }
+
+    .fee-kpi-grid .card-body {
+        padding: 1.1rem 1.15rem;
+    }
+
+    .fee-kpi-grid .app-stat-icon-wrap {
+        width: 44px;
+        height: 44px;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .fee-kpi-grid .app-stat-value {
+        font-size: clamp(1.12rem, 1.35vw, 1.45rem);
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    .fee-kpi-grid .app-stat-label {
+        font-size: 0.84rem;
+        margin-bottom: 0.25rem;
+    }
 </style>
 @endsection
 
@@ -90,26 +128,26 @@
     $currency = \App\Helpers\Helpers::currencySymbol();
     $tabMeta = [
         'daily' => [
-            'label' => 'Daily Collection',
-            'desc' => 'Receipt-wise & modes',
+            'label' => __('fees.reports.tabs.daily'),
+            'desc' => __('fees.reports.tabs.daily_desc'),
             'icon' => 'calendar-dollar',
             'color' => 'success',
         ],
         'summary' => [
-            'label' => 'Collection Summary',
-            'desc' => 'Fee-head & class totals',
+            'label' => __('fees.reports.tabs.summary'),
+            'desc' => __('fees.reports.tabs.summary_desc'),
             'icon' => 'chart-pie',
             'color' => 'primary',
         ],
         'defaulters' => [
-            'label' => 'Pending Dues',
-            'desc' => 'Student-wise defaulters',
+            'label' => __('fees.reports.tabs.defaulters'),
+            'desc' => __('fees.reports.tabs.defaulters_desc'),
             'icon' => 'alert-triangle',
             'color' => 'danger',
         ],
         'monthly' => [
-            'label' => 'Monthly Financial',
-            'desc' => 'Academic year trend',
+            'label' => __('fees.reports.tabs.monthly'),
+            'desc' => __('fees.reports.tabs.monthly_desc'),
             'icon' => 'calendar-stats',
             'color' => 'info',
         ],
@@ -131,7 +169,9 @@
         return $list->map(fn ($s) => ['id' => $s->id, 'name' => $s->name])->values();
     });
 
-    $heroMetricLabel = $tab === 'defaulters' ? 'Pending Balance' : 'Total Collected';
+    $heroMetricLabel = $tab === 'defaulters'
+        ? __('fees.reports.pending_balance_label')
+        : __('fees.reports.total_collected_label');
     $heroMetricValue = $tab === 'defaulters'
         ? $currency . number_format($report['summary']['total_balance'] ?? 0, 2)
         : $currency . number_format($report['summary']['grand_total'] ?? ($report['summary']['total_collected'] ?? 0), 2);
@@ -156,15 +196,15 @@
     <x-hero-banner
         class="fee-reports-hero"
         gradient="success"
-        badge="Accounts & Finance"
+        :badge="__('fees.reports.badge')"
         badgeIcon="report-money"
-        title="Accounts & Reports / लेखा और रिपोर्ट"
-        subtitle="Real-time fee collections, head & class analytics, defaulter tracking, and academic-year statements."
+        :title="__('fees.reports.title')"
+        :subtitle="__('fees.reports.subtitle')"
     >
         <div class="d-flex flex-wrap gap-2">
             <span class="app-hero-pill" style="text-transform: none; letter-spacing: 0;">
                 <i class="ti tabler-calendar-event"></i>
-                Session: <strong>{{ $filters['academicYear']?->name ?? 'All Years' }}</strong>
+                {{ __('fees.metrics.session_label') }}: <strong>{{ $filters['academicYear']?->name ?? __('fees.metrics.all_academic_years') }}</strong>
             </span>
             <span class="app-hero-pill" style="text-transform: none; letter-spacing: 0;">
                 <i class="ti tabler-currency-rupee"></i>
@@ -183,7 +223,7 @@
                 <a href="{{ route('tenant.fees.collections.index') }}"
                    class="btn fw-semibold px-3 text-nowrap"
                    style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
-                    <i class="ti tabler-arrow-left me-1"></i> Collections
+                    <i class="ti tabler-arrow-left me-1"></i> {{ __('fees.nav.collections') }}
                 </a>
 
                 <div class="btn-group">
@@ -192,21 +232,21 @@
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
                             style="background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.32); color: #fff; border-radius: .75rem;">
-                        <i class="ti tabler-download me-1"></i> Export
+                        <i class="ti tabler-download me-1"></i> {{ __('fees.reports.export') }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end app-dropdown-menu">
                         <li>
                             <a class="dropdown-item d-flex align-items-center gap-2"
                                href="{{ route('tenant.fees.reports.export', array_merge($currentQuery, ['format' => 'xlsx'])) }}">
                                 <i class="ti tabler-file-spreadsheet text-success"></i>
-                                <span>Excel Workbook (.xlsx)</span>
+                                <span>{{ __('fees.reports.export_xlsx') }}</span>
                             </a>
                         </li>
                         <li>
                             <a class="dropdown-item d-flex align-items-center gap-2"
                                href="{{ route('tenant.fees.reports.export', array_merge($currentQuery, ['format' => 'csv'])) }}">
                                 <i class="ti tabler-file-text text-info"></i>
-                                <span>CSV Spreadsheet (.csv)</span>
+                                <span>{{ __('fees.reports.export_csv') }}</span>
                             </a>
                         </li>
                     </ul>
@@ -216,7 +256,7 @@
                    target="_blank"
                    class="btn fw-semibold px-3 shadow-sm text-nowrap"
                    style="background: #fff; color: #0f766e; border-radius: .75rem; border: none; font-weight: 700;">
-                    <i class="ti tabler-printer me-1"></i> Print Report
+                    <i class="ti tabler-printer me-1"></i> {{ __('fees.reports.print_report') }}
                 </a>
             </div>
         </x-slot:actions>
@@ -245,18 +285,18 @@
     </div>
 
     {{-- Filter Workspace --}}
-    <x-card title="Report Filters & Scope" icon="adjustments-horizontal" bordered class="mb-4">
+    <x-card :title="__('fees.reports.filters.title')" icon="adjustments-horizontal" bordered class="mb-4">
         <x-slot:actions>
             @if($activeFilterCount > 0)
-                <span class="badge bg-label-primary rounded-pill">{{ $activeFilterCount }} active</span>
+                <span class="badge bg-label-primary rounded-pill">{{ __('fees.reports.filters.active_count', ['count' => $activeFilterCount]) }}</span>
             @endif
             <div class="d-flex flex-wrap gap-1 align-items-center">
-                <span class="text-muted small me-1 d-none d-md-inline">Quick Dates:</span>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="today">Today</button>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="week">Last 7 Days</button>
-                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="month">This Month</button>
+                <span class="text-muted small me-1 d-none d-md-inline">{{ __('fees.metrics.quick_dates') }}</span>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="today">{{ __('fees.metrics.today') }}</button>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="week">{{ __('fees.metrics.last_7_days') }}</button>
+                <button type="button" class="btn btn-outline-secondary fee-preset-btn" data-date-preset="month">{{ __('fees.metrics.this_month') }}</button>
                 @if($filters['from_date'] || $filters['to_date'])
-                    <button type="button" class="btn btn-outline-danger fee-preset-btn" data-date-preset="clear">All Dates</button>
+                    <button type="button" class="btn btn-outline-danger fee-preset-btn" data-date-preset="clear">{{ __('fees.metrics.all_dates') }}</button>
                 @endif
             </div>
         </x-slot:actions>
@@ -264,42 +304,42 @@
         <form method="GET" action="{{ route('tenant.fees.reports.index') }}" id="feeReportsFilterForm">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="filterAcademicYear">Academic Year</label>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <label class="form-label app-form-label" for="filterAcademicYear">{{ __('fees.metrics.academic_year') }}</label>
                     <select name="academic_year_id" id="filterAcademicYear" class="form-select">
-                        <option value="all" {{ $filters['academic_year_id'] === 'all' ? 'selected' : '' }}>All Academic Years</option>
+                        <option value="all" {{ $filters['academic_year_id'] === 'all' ? 'selected' : '' }}>{{ __('fees.metrics.all_academic_years') }}</option>
                         @foreach($filters['academicYears'] as $year)
                             <option value="{{ $year->id }}" {{ (string) $filters['academic_year_id'] === (string) $year->id ? 'selected' : '' }}>
-                                {{ $year->name }}{{ $year->is_active ? ' (Active)' : '' }}
+                                {{ $year->name }}{{ $year->is_active ? ' ' . __('fees.metrics.active_suffix') : '' }}
                             </option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
                     <x-date-picker
                         name="from_date"
                         id="filterFromDate"
-                        :label="$tab === 'defaulters' ? 'Due From Date' : 'From Date'"
+                        :label="$tab === 'defaulters' ? __('fees.reports.filters.due_from_date') : __('fees.metrics.from_date')"
                         :value="$filters['from_date']"
-                        placeholder="From date"
+                        :placeholder="__('fees.metrics.from_date_placeholder')"
                     />
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
                     <x-date-picker
                         name="to_date"
                         id="filterToDate"
-                        :label="$tab === 'defaulters' ? 'Due To Date' : 'To Date'"
+                        :label="$tab === 'defaulters' ? __('fees.reports.filters.due_to_date') : __('fees.metrics.to_date')"
                         :value="$filters['to_date']"
-                        placeholder="To date"
+                        :placeholder="__('fees.metrics.to_date_placeholder')"
                     />
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="filterClassId">Class</label>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <label class="form-label app-form-label" for="filterClassId">{{ __('fees.reports.filters.class') }}</label>
                     <select name="class_id" id="filterClassId" class="form-select">
-                        <option value="">All Classes</option>
+                        <option value="">{{ __('fees.reports.filters.all_classes') }}</option>
                         @foreach($filters['classes'] as $class)
                             <option value="{{ $class->id }}" {{ (int) $filters['class_id'] === $class->id ? 'selected' : '' }}>
                                 {{ $class->name }}
@@ -308,10 +348,10 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="filterSectionId">Section</label>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <label class="form-label app-form-label" for="filterSectionId">{{ __('fees.reports.filters.section') }}</label>
                     <select name="section_id" id="filterSectionId" class="form-select">
-                        <option value="">All Sections</option>
+                        <option value="">{{ __('fees.reports.filters.all_sections') }}</option>
                         @foreach($filters['sections'] as $section)
                             <option value="{{ $section->id }}" {{ (int) $filters['section_id'] === $section->id ? 'selected' : '' }}>
                                 {{ $section->name }}
@@ -320,22 +360,22 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="filterPaymentMode">Payment Mode</label>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <label class="form-label app-form-label" for="filterPaymentMode">{{ __('fees.reports.filters.payment_mode') }}</label>
                     <select name="payment_mode" id="filterPaymentMode" class="form-select" {{ $tab === 'defaulters' ? 'disabled' : '' }}>
-                        <option value="">{{ $tab === 'defaulters' ? 'N/A for Unpaid Dues' : 'All Payment Modes' }}</option>
+                        <option value="">{{ $tab === 'defaulters' ? __('fees.reports.filters.na_for_dues') : __('fees.reports.filters.all_payment_modes') }}</option>
                         @foreach($filters['paymentModes'] as $modeKey => $modeLabel)
                             <option value="{{ $modeKey }}" {{ $filters['payment_mode'] === $modeKey ? 'selected' : '' }}>
-                                {{ $modeLabel }}
+                                {{ __('fees.payment_modes.' . $modeKey) !== 'fees.payment_modes.' . $modeKey ? __('fees.payment_modes.' . $modeKey) : $modeLabel }}
                             </option>
                         @endforeach
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label app-form-label" for="filterFeeHeadId">Fee Head</label>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <label class="form-label app-form-label" for="filterFeeHeadId">{{ __('fees.reports.filters.fee_head') }}</label>
                     <select name="fee_head_id" id="filterFeeHeadId" class="form-select">
-                        <option value="">All Fee Heads</option>
+                        <option value="">{{ __('fees.reports.filters.all_fee_heads') }}</option>
                         @foreach($filters['feeHeads'] as $head)
                             <option value="{{ $head->id }}" {{ (int) $filters['fee_head_id'] === $head->id ? 'selected' : '' }}>
                                 {{ $head->name }}
@@ -344,15 +384,17 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <div class="d-flex gap-2">
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                    <div class="d-flex gap-2 fee-filter-actions">
                         <button type="submit" class="btn btn-primary app-btn text-nowrap flex-fill">
-                            <i class="ti tabler-filter"></i> Apply Filters
+                            <i class="ti tabler-filter flex-shrink-0"></i>
+                            <span>{{ __('fees.reports.filters.apply') }}</span>
                         </button>
                         <a href="{{ route('tenant.fees.reports.index', ['tab' => $tab]) }}"
                            class="btn btn-outline-secondary app-btn text-nowrap"
-                           title="Reset all filters">
-                            <i class="ti tabler-refresh"></i> Reset
+                           title="{{ __('fees.metrics.reset_title') }}">
+                            <i class="ti tabler-refresh flex-shrink-0"></i>
+                            <span>{{ __('fees.metrics.reset') }}</span>
                         </a>
                     </div>
                 </div>
@@ -360,26 +402,32 @@
 
             @if($activeFilterCount > 0)
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top">
-                    <span class="text-muted small fw-semibold">Applied Scope:</span>
+                    <span class="text-muted small fw-semibold">{{ __('fees.reports.filters.applied_scope') }}</span>
                     @if($filters['from_date'] || $filters['to_date'])
                         <span class="badge bg-label-info rounded-pill">
                             <i class="ti tabler-calendar me-1"></i>
-                            {{ $filters['from_date'] ?: 'Start' }} &rarr; {{ $filters['to_date'] ?: 'Latest' }}
+                            {{ $filters['from_date'] ?: __('fees.reports.filters.scope_start') }} &rarr; {{ $filters['to_date'] ?: __('fees.reports.filters.scope_latest') }}
                         </span>
                     @endif
                     @if($selectedClass)
                         <span class="badge bg-label-primary rounded-pill">
-                            Class: {{ $selectedClass->name }}{{ $selectedSection ? ' - ' . $selectedSection->name : '' }}
+                            {{ __('fees.reports.filters.scope_class', ['name' => $selectedClass->name . ($selectedSection ? ' - ' . $selectedSection->name : '')]) }}
                         </span>
                     @endif
                     @if($filters['payment_mode'])
+                        @php
+                            $modeKey = $filters['payment_mode'];
+                            $modeTranslated = __('fees.payment_modes.' . $modeKey) !== 'fees.payment_modes.' . $modeKey
+                                ? __('fees.payment_modes.' . $modeKey)
+                                : ($filters['paymentModes'][$modeKey] ?? strtoupper($modeKey));
+                        @endphp
                         <span class="badge bg-label-success rounded-pill">
-                            Mode: {{ $filters['paymentModes'][$filters['payment_mode']] ?? strtoupper($filters['payment_mode']) }}
+                            {{ __('fees.reports.filters.scope_mode', ['name' => $modeTranslated]) }}
                         </span>
                     @endif
                     @if($selectedFeeHead)
                         <span class="badge bg-label-warning rounded-pill">
-                            Head: {{ $selectedFeeHead->name }}
+                            {{ __('fees.reports.filters.scope_head', ['name' => $selectedFeeHead->name]) }}
                         </span>
                     @endif
                 </div>
@@ -413,7 +461,7 @@
         classSelect.addEventListener('change', function () {
             const classId = this.value;
             const sections = sectionsByClass[classId] || [];
-            sectionSelect.innerHTML = '<option value="">All Sections</option>';
+            sectionSelect.innerHTML = '<option value="">' + @json(__('fees.reports.filters.all_sections')) + '</option>';
 
             sections.forEach(function (sec) {
                 const opt = document.createElement('option');

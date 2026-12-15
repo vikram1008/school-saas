@@ -170,10 +170,10 @@ class FeeReportController extends Controller
     protected function reportTitle(string $tab): string
     {
         return match ($tab) {
-            'summary' => 'Fee Collection Summary Report',
-            'defaulters' => 'Pending Dues & Defaulters Report',
-            'monthly' => 'Monthly Financial Summary Report',
-            default => 'Daily Fee Collection Report',
+            'summary' => __('fees.reports.print.title_summary'),
+            'defaulters' => __('fees.reports.print.title_defaulters'),
+            'monthly' => __('fees.reports.print.title_monthly'),
+            default => __('fees.reports.print.title_daily'),
         };
     }
 }

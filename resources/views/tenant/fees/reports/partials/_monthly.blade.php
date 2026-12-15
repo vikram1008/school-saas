@@ -9,70 +9,70 @@
 @endphp
 
 {{-- Executive KPI Cards --}}
-<div class="row g-4 mb-4">
-    <div class="col-sm-6 col-xl-3">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4 fee-kpi-grid">
+    <div class="col">
         <x-stat-card
-            title="Annual Collection"
+            :title="__('fees.reports.monthly.annual_collection')"
             :value="$currency . number_format($summary['total_collected'], 2)"
             icon="cash"
             color="success"
-            :badge="$summary['receipt_count'] . ' rcpts'"
+            :badge="__('fees.metrics.rcpts_badge', ['count' => $summary['receipt_count']])"
             :subtitle="$report['periodLabel']"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Cash & UPI"
+            :title="__('fees.reports.monthly.cash_and_upi')"
             :value="$currency . number_format($summary['cash'] + $summary['upi'], 2)"
             icon="wallet"
             color="primary"
-            badge="Counter + UPI"
-            :subtitle="'Cash: ' . $currency . number_format($summary['cash'], 0) . ' · UPI: ' . $currency . number_format($summary['upi'], 0)"
+            :badge="__('fees.reports.monthly.badge_counter_upi')"
+            :subtitle="__('fees.reports.monthly.cash_upi_sub', ['cash' => $currency . number_format($summary['cash'], 0), 'upi' => $currency . number_format($summary['upi'], 0)])"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Bank & Cheque"
+            :title="__('fees.reports.monthly.bank_and_cheque')"
             :value="$currency . number_format($summary['bank_online'] + $summary['cheque_dd'], 2)"
             icon="building-bank"
             color="info"
-            badge="Banking"
-            :subtitle="'Bank: ' . $currency . number_format($summary['bank_online'], 0) . ' · Cheque: ' . $currency . number_format($summary['cheque_dd'], 0)"
+            :badge="__('fees.reports.monthly.badge_banking')"
+            :subtitle="__('fees.reports.monthly.bank_cheque_sub', ['bank' => $currency . number_format($summary['bank_online'], 0), 'cheque' => $currency . number_format($summary['cheque_dd'], 0)])"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Demands Billed / Due"
+            :title="__('fees.reports.monthly.demands_billed_due')"
             :value="$currency . number_format($summary['demand_expected'], 2)"
             icon="file-invoice"
             color="warning"
-            badge="Receivables"
-            :subtitle="'Pending: ' . $currency . number_format($summary['demand_balance'], 2)"
+            :badge="__('fees.reports.monthly.badge_receivables')"
+            :subtitle="__('fees.reports.monthly.pending_sub', ['amount' => $currency . number_format($summary['demand_balance'], 2)])"
         />
     </div>
 </div>
 
 {{-- Academic Year Collection Trend Chart --}}
-<x-card title="Monthly Collection vs. Billed Demands" :subtitle="$report['periodLabel'] . ' cashflow overview'" icon="chart-line" bordered class="mb-4">
+<x-card :title="__('fees.reports.monthly.chart_title')" :subtitle="__('fees.reports.monthly.chart_sub', ['period' => $report['periodLabel']])" icon="chart-line" bordered class="mb-4">
     <div id="monthlyFinancialChart" style="min-height: 290px;"></div>
 </x-card>
 
 {{-- Month-by-Month Breakdown Table --}}
-<x-card title="Monthly Financial Summary" :subtitle="$report['periodLabel'] . ' · ' . $rows->count() . ' months'" icon="calendar-stats" bordered>
+<x-card :title="__('fees.reports.monthly.table_title')" :subtitle="__('fees.reports.monthly.table_sub', ['period' => $report['periodLabel'], 'count' => $rows->count()])" icon="calendar-stats" bordered>
     <div class="app-table-wrapper">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>Month</th>
-                        <th class="text-center">Receipts</th>
-                        <th class="text-end">Cash</th>
-                        <th class="text-end">UPI</th>
-                        <th class="text-end">Bank / Online</th>
-                        <th class="text-end">Cheque / DD</th>
-                        <th class="text-end">Total Collected</th>
-                        <th class="text-end">Demand Billed</th>
-                        <th class="text-end">Demand Pending</th>
+                        <th>{{ __('fees.reports.monthly.col_month') }}</th>
+                        <th class="text-center">{{ __('fees.reports.monthly.col_receipts') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_cash') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_upi') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_bank_online') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_cheque_dd') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_total_collected') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_demand_billed') }}</th>
+                        <th class="text-end">{{ __('fees.reports.monthly.col_demand_pending') }}</th>
                     </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
@@ -102,7 +102,7 @@
                 </tbody>
                 <tfoot class="table-light">
                     <tr class="fw-bold">
-                        <td>Total ({{ $report['periodLabel'] }})</td>
+                        <td>{{ __('fees.reports.monthly.total_period', ['period' => $report['periodLabel']]) }}</td>
                         <td class="text-center">{{ $summary['receipt_count'] }}</td>
                         <td class="text-end">{{ $currency }}{{ number_format($summary['cash'], 2) }}</td>
                         <td class="text-end">{{ $currency }}{{ number_format($summary['upi'], 2) }}</td>
@@ -130,8 +130,8 @@ document.addEventListener('DOMContentLoaded', function () {
     new ApexCharts(chartEl, {
         chart: { type: 'bar', height: 290, toolbar: { show: false }, fontFamily: 'inherit' },
         series: [
-            { name: 'Total Collected', data: @json($monthCollected) },
-            { name: 'Demand Billed', data: @json($monthBilled) },
+            { name: @json(__('fees.metrics.js.series_collected')), data: @json($monthCollected) },
+            { name: @json(__('fees.metrics.js.series_billed')), data: @json($monthBilled) },
         ],
         colors: ['#28c76f', '#7367f0'],
         xaxis: { categories: @json($monthLabels) },

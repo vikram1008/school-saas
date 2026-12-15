@@ -16,45 +16,45 @@
 @endphp
 
 {{-- Executive KPI Cards --}}
-<div class="row g-4 mb-4">
-    <div class="col-sm-6 col-xl-3">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4 fee-kpi-grid">
+    <div class="col">
         <x-stat-card
-            title="Total Collected"
+            :title="__('fees.reports.summary.total_collected')"
             :value="$currency . number_format($grandTotal, 2)"
             icon="cash"
             color="success"
-            badge="Summary"
-            subtitle="Across matched filters"
+            :badge="__('fees.reports.summary.badge_summary')"
+            :subtitle="__('fees.reports.summary.matched_filters')"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Total Receipts"
+            :title="__('fees.reports.summary.total_receipts')"
             :value="number_format($summary['receipt_count'])"
             icon="receipt"
             color="primary"
-            :badge="$summary['student_count'] . ' students'"
-            subtitle="Unique paying students"
+            :badge="__('fees.metrics.students_badge', ['count' => $summary['student_count']])"
+            :subtitle="__('fees.reports.summary.unique_students')"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Fee Heads Active"
+            :title="__('fees.reports.summary.fee_heads_active')"
             :value="number_format($summary['fee_head_count'])"
             icon="tags"
             color="info"
-            badge="Categories"
-            subtitle="Fee heads with collections"
+            :badge="__('fees.reports.summary.badge_categories')"
+            :subtitle="__('fees.reports.summary.fee_heads_sub')"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Classes Covered"
+            :title="__('fees.reports.summary.classes_covered')"
             :value="number_format($summary['class_count'])"
             icon="building-community"
             color="warning"
-            badge="Grades"
-            subtitle="Classes with fee inflows"
+            :badge="__('fees.reports.summary.badge_grades')"
+            :subtitle="__('fees.reports.summary.classes_sub')"
         />
     </div>
 </div>
@@ -63,12 +63,12 @@
 @if($feeHeadRows->isNotEmpty() || $classRows->isNotEmpty())
 <div class="row g-4 mb-4">
     <div class="col-lg-5">
-        <x-card title="Fee-Head Share" subtitle="Proportion of collections by fee head" icon="chart-donut" bordered class="h-100">
+        <x-card :title="__('fees.reports.summary.chart_head_share')" :subtitle="__('fees.reports.summary.chart_head_share_sub')" icon="chart-donut" bordered class="h-100">
             <div id="feeHeadDonutChart" style="min-height: 290px;"></div>
         </x-card>
     </div>
     <div class="col-lg-7">
-        <x-card title="Class-Wise Payment Mix" subtitle="Cash, UPI, Bank & Cheque split per class" icon="chart-bar" bordered class="h-100">
+        <x-card :title="__('fees.reports.summary.chart_class_mix')" :subtitle="__('fees.reports.summary.chart_class_mix_sub')" icon="chart-bar" bordered class="h-100">
             <div id="classCollectionBarChart" style="min-height: 290px;"></div>
         </x-card>
     </div>
@@ -78,16 +78,16 @@
 {{-- Tables --}}
 <div class="row g-4">
     <div class="col-lg-5">
-        <x-card title="Fee-Head-Wise Totals" :subtitle="$feeHeadRows->count() . ' fee head(s)'" icon="tags" bordered class="h-100">
+        <x-card :title="__('fees.reports.summary.head_table_title')" :subtitle="__('fees.reports.summary.head_count_sub', ['count' => $feeHeadRows->count()])" icon="tags" bordered class="h-100">
             <div class="app-table-wrapper">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Fee Head</th>
-                                <th class="text-center">Rcpts</th>
-                                <th style="width: 110px;">Share</th>
-                                <th class="text-end">Total</th>
+                                <th>{{ __('fees.reports.summary.col_fee_head') }}</th>
+                                <th class="text-center">{{ __('fees.reports.summary.col_rcpts') }}</th>
+                                <th style="width: 110px;">{{ __('fees.reports.summary.col_share') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_total') }}</th>
                             </tr>
                         </thead>
                         <tbody class="table-border-bottom-0">
@@ -111,7 +111,7 @@
                             @empty
                                 <tr>
                                     <td colspan="4" class="p-0">
-                                        <x-empty-state icon="tags-off" color="secondary" compact title="No fee-head collections found." />
+                                        <x-empty-state icon="tags-off" color="secondary" compact :title="__('fees.reports.summary.head_empty')" />
                                     </td>
                                 </tr>
                             @endforelse
@@ -119,7 +119,7 @@
                         @if($feeHeadRows->isNotEmpty())
                             <tfoot class="table-light">
                                 <tr class="fw-bold">
-                                    <td>Total</td>
+                                    <td>{{ __('fees.reports.summary.total_row') }}</td>
                                     <td class="text-center">{{ $summary['receipt_count'] }}</td>
                                     <td>100%</td>
                                     <td class="text-end text-success">{{ $currency }}{{ number_format($grandTotal, 2) }}</td>
@@ -133,19 +133,19 @@
     </div>
 
     <div class="col-lg-7">
-        <x-card title="Class-Wise Collection Totals" :subtitle="$classRows->count() . ' class(es)'" icon="building-community" bordered class="h-100">
+        <x-card :title="__('fees.reports.summary.class_table_title')" :subtitle="__('fees.reports.summary.class_count_sub', ['count' => $classRows->count()])" icon="building-community" bordered class="h-100">
             <div class="app-table-wrapper">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Class</th>
-                                <th class="text-center">Students / Rcpts</th>
-                                <th class="text-end">Cash</th>
-                                <th class="text-end">UPI</th>
-                                <th class="text-end">Bank / Online</th>
-                                <th class="text-end">Cheque / DD</th>
-                                <th class="text-end">Total</th>
+                                <th>{{ __('fees.reports.summary.col_class') }}</th>
+                                <th class="text-center">{{ __('fees.reports.summary.col_students_rcpts') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_cash') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_upi') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_bank_online') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_cheque_dd') }}</th>
+                                <th class="text-end">{{ __('fees.reports.summary.col_total') }}</th>
                             </tr>
                         </thead>
                         <tbody class="table-border-bottom-0">
@@ -164,7 +164,7 @@
                             @empty
                                 <tr>
                                     <td colspan="7" class="p-0">
-                                        <x-empty-state icon="school-off" color="secondary" compact title="No class-wise collections found." />
+                                        <x-empty-state icon="school-off" color="secondary" compact :title="__('fees.reports.summary.class_empty')" />
                                     </td>
                                 </tr>
                             @endforelse
@@ -172,7 +172,7 @@
                         @if($classRows->isNotEmpty())
                             <tfoot class="table-light">
                                 <tr class="fw-bold">
-                                    <td>Total</td>
+                                    <td>{{ __('fees.reports.summary.total_row') }}</td>
                                     <td class="text-center">{{ $summary['student_count'] }} / {{ $summary['receipt_count'] }}</td>
                                     <td class="text-end">{{ $currency }}{{ number_format($classRows->sum('cash'), 2) }}</td>
                                     <td class="text-end">{{ $currency }}{{ number_format($classRows->sum('upi'), 2) }}</td>
@@ -197,6 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const currency = @json($currency);
+    const totalLabel = @json(__('fees.metrics.js.donut_total'));
     const headLabels = @json($headChartLabels);
     const headValues = @json($headChartValues);
     const donutEl = document.getElementById('feeHeadDonutChart');
@@ -217,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             show: true,
                             total: {
                                 show: true,
-                                label: 'Total',
+                                label: totalLabel,
                                 formatter: function (w) {
                                     const sum = w.globals.seriesTotals.reduce((a, b) => a + b, 0);
                                     return currency + sum.toLocaleString('en-IN');
@@ -239,10 +240,10 @@ document.addEventListener('DOMContentLoaded', function () {
         new ApexCharts(barEl, {
             chart: { type: 'bar', height: 290, stacked: true, toolbar: { show: false }, fontFamily: 'inherit' },
             series: [
-                { name: 'Cash', data: @json($classCashSeries) },
-                { name: 'UPI', data: @json($classUpiSeries) },
-                { name: 'Bank / Online', data: @json($classBankSeries) },
-                { name: 'Cheque / DD', data: @json($classChequeSeries) },
+                { name: @json(__('fees.reports.summary.series_cash')), data: @json($classCashSeries) },
+                { name: @json(__('fees.reports.summary.series_upi')), data: @json($classUpiSeries) },
+                { name: @json(__('fees.reports.summary.series_bank_online')), data: @json($classBankSeries) },
+                { name: @json(__('fees.reports.summary.series_cheque_dd')), data: @json($classChequeSeries) },
             ],
             colors: ['#7367f0', '#00cfe8', '#28c76f', '#ff9f43'],
             xaxis: { categories: classLabels },

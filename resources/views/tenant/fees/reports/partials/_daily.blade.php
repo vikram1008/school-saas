@@ -28,64 +28,73 @@
         'payment_mode' => $filters['payment_mode'],
         'fee_head_id' => $filters['fee_head_id'],
     ];
+
+    $modeLabels = [
+        'cash' => __('fees.payment_modes.cash'),
+        'upi' => __('fees.payment_modes.upi'),
+        'bank_transfer' => __('fees.payment_modes.bank_transfer'),
+        'cheque' => __('fees.payment_modes.cheque'),
+        'dd' => __('fees.payment_modes.dd'),
+        'online' => __('fees.payment_modes.online'),
+    ];
 @endphp
 
 {{-- Executive KPI Cards --}}
-<div class="row g-4 mb-4">
-    <div class="col-sm-6 col-xl-3">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4 fee-kpi-grid">
+    <div class="col">
         <x-stat-card
-            title="Total Collected"
+            :title="__('fees.reports.daily.total_collected')"
             :value="$currency . number_format($grandTotal, 2)"
             icon="cash"
             color="success"
-            :badge="$summary['receipt_count'] . ' ' . \Illuminate\Support\Str::plural('Receipt', $summary['receipt_count'])"
-            :subtitle="'Avg ' . $currency . number_format($avgReceipt, 2) . ' / receipt'"
+            :badge="trans_choice('fees.reports.daily.receipt_badge', (int) $summary['receipt_count'], ['count' => $summary['receipt_count']])"
+            :subtitle="__('fees.reports.daily.avg_per_receipt', ['amount' => $currency . number_format($avgReceipt, 2)])"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Cash Collections"
+            :title="__('fees.reports.daily.cash_collections')"
             :value="$currency . number_format($cashAmount, 2)"
             icon="wallet"
             color="primary"
-            :badge="$cashCount . ' rcpts'"
-            :subtitle="$pct($cashAmount) . '% of total collection'"
+            :badge="__('fees.metrics.rcpts_badge', ['count' => $cashCount])"
+            :subtitle="__('fees.reports.daily.pct_of_total', ['pct' => $pct($cashAmount)])"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="UPI & Bank / Online"
+            :title="__('fees.reports.daily.upi_bank_online')"
             :value="$currency . number_format($digitalAmount, 2)"
             icon="qrcode"
             color="info"
-            :badge="$digitalCount . ' rcpts'"
-            :subtitle="'UPI: ' . $currency . number_format($upiAmount, 0) . ' · Bank: ' . $currency . number_format($bankAmount, 0)"
+            :badge="__('fees.metrics.rcpts_badge', ['count' => $digitalCount])"
+            :subtitle="__('fees.reports.daily.upi_bank_sub', ['upi' => $currency . number_format($upiAmount, 0), 'bank' => $currency . number_format($bankAmount, 0)])"
         />
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col">
         <x-stat-card
-            title="Cheque & Demand Draft"
+            :title="__('fees.reports.daily.cheque_dd')"
             :value="$currency . number_format($chequeAmount, 2)"
             icon="building-bank"
             color="warning"
-            :badge="$chequeCount . ' rcpts'"
-            :subtitle="$pct($chequeAmount) . '% of total collection'"
+            :badge="__('fees.metrics.rcpts_badge', ['count' => $chequeCount])"
+            :subtitle="__('fees.reports.daily.pct_of_total', ['pct' => $pct($chequeAmount)])"
         />
     </div>
 </div>
 
 {{-- Payment Mode Mix Bar --}}
 @if($grandTotal > 0)
-<x-card title="Payment Mode Mix" icon="chart-bar-popular" bordered class="mb-4">
+<x-card :title="__('fees.reports.daily.mode_mix_title')" icon="chart-bar-popular" bordered class="mb-4">
     <x-slot:actions>
-        <span class="text-muted small">Distribution across {{ number_format($summary['receipt_count']) }} receipt(s)</span>
+        <span class="text-muted small">{{ __('fees.reports.daily.mode_mix_sub', ['count' => number_format($summary['receipt_count'])]) }}</span>
     </x-slot:actions>
 
     <div class="progress mb-3" style="height: 12px; border-radius: 50rem;">
-        <div class="progress-bar bg-primary" style="width: {{ $pct($cashAmount) }}%;" title="Cash: {{ $pct($cashAmount) }}%"></div>
-        <div class="progress-bar bg-info" style="width: {{ $pct($upiAmount) }}%;" title="UPI: {{ $pct($upiAmount) }}%"></div>
-        <div class="progress-bar bg-success" style="width: {{ $pct($bankAmount) }}%;" title="Bank/Online: {{ $pct($bankAmount) }}%"></div>
-        <div class="progress-bar bg-warning" style="width: {{ $pct($chequeAmount) }}%;" title="Cheque/DD: {{ $pct($chequeAmount) }}%"></div>
+        <div class="progress-bar bg-primary" style="width: {{ $pct($cashAmount) }}%;" title="{{ __('fees.reports.daily.cash_pct', ['pct' => $pct($cashAmount)]) }}"></div>
+        <div class="progress-bar bg-info" style="width: {{ $pct($upiAmount) }}%;" title="{{ __('fees.reports.daily.upi_pct', ['pct' => $pct($upiAmount)]) }}"></div>
+        <div class="progress-bar bg-success" style="width: {{ $pct($bankAmount) }}%;" title="{{ __('fees.reports.daily.bank_pct', ['pct' => $pct($bankAmount)]) }}"></div>
+        <div class="progress-bar bg-warning" style="width: {{ $pct($chequeAmount) }}%;" title="{{ __('fees.reports.daily.cheque_pct', ['pct' => $pct($chequeAmount)]) }}"></div>
     </div>
 
     <div class="row g-3">
@@ -93,8 +102,8 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="app-badge-dot bg-primary"></span>
                 <div>
-                    <div class="small fw-semibold">Cash ({{ $pct($cashAmount) }}%)</div>
-                    <div class="text-muted small">{{ $currency }}{{ number_format($cashAmount, 2) }} · {{ $cashCount }} rcpts</div>
+                    <div class="small fw-semibold">{{ __('fees.reports.daily.cash_pct', ['pct' => $pct($cashAmount)]) }}</div>
+                    <div class="text-muted small">{{ $currency }}{{ number_format($cashAmount, 2) }} · {{ __('fees.metrics.rcpts_badge', ['count' => $cashCount]) }}</div>
                 </div>
             </div>
         </div>
@@ -102,8 +111,8 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="app-badge-dot bg-info"></span>
                 <div>
-                    <div class="small fw-semibold">UPI ({{ $pct($upiAmount) }}%)</div>
-                    <div class="text-muted small">{{ $currency }}{{ number_format($upiAmount, 2) }} · {{ $upiCount }} rcpts</div>
+                    <div class="small fw-semibold">{{ __('fees.reports.daily.upi_pct', ['pct' => $pct($upiAmount)]) }}</div>
+                    <div class="text-muted small">{{ $currency }}{{ number_format($upiAmount, 2) }} · {{ __('fees.metrics.rcpts_badge', ['count' => $upiCount]) }}</div>
                 </div>
             </div>
         </div>
@@ -111,8 +120,8 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="app-badge-dot bg-success"></span>
                 <div>
-                    <div class="small fw-semibold">Bank / Online ({{ $pct($bankAmount) }}%)</div>
-                    <div class="text-muted small">{{ $currency }}{{ number_format($bankAmount, 2) }} · {{ $bankCount }} rcpts</div>
+                    <div class="small fw-semibold">{{ __('fees.reports.daily.bank_pct', ['pct' => $pct($bankAmount)]) }}</div>
+                    <div class="text-muted small">{{ $currency }}{{ number_format($bankAmount, 2) }} · {{ __('fees.metrics.rcpts_badge', ['count' => $bankCount]) }}</div>
                 </div>
             </div>
         </div>
@@ -120,8 +129,8 @@
             <div class="d-flex align-items-center gap-2">
                 <span class="app-badge-dot bg-warning"></span>
                 <div>
-                    <div class="small fw-semibold">Cheque / DD ({{ $pct($chequeAmount) }}%)</div>
-                    <div class="text-muted small">{{ $currency }}{{ number_format($chequeAmount, 2) }} · {{ $chequeCount }} rcpts</div>
+                    <div class="small fw-semibold">{{ __('fees.reports.daily.cheque_pct', ['pct' => $pct($chequeAmount)]) }}</div>
+                    <div class="text-muted small">{{ $currency }}{{ number_format($chequeAmount, 2) }} · {{ __('fees.metrics.rcpts_badge', ['count' => $chequeCount]) }}</div>
                 </div>
             </div>
         </div>
@@ -136,15 +145,15 @@
             <thead>
                 <tr>
                     <th></th>
-                    <th>Receipt No.</th>
-                    <th>Date</th>
-                    <th>Student</th>
-                    <th>Class / Section</th>
-                    <th>Fee Heads</th>
-                    <th>Mode</th>
-                    <th>Collected By</th>
-                    <th class="text-end">Amount</th>
-                    <th class="text-center">Action</th>
+                    <th>{{ __('fees.reports.daily.col_receipt') }}</th>
+                    <th>{{ __('fees.reports.daily.col_date') }}</th>
+                    <th>{{ __('fees.reports.daily.col_student') }}</th>
+                    <th>{{ __('fees.reports.daily.col_class_section') }}</th>
+                    <th>{{ __('fees.reports.daily.col_fee_heads') }}</th>
+                    <th>{{ __('fees.reports.daily.col_mode') }}</th>
+                    <th>{{ __('fees.reports.daily.col_collected_by') }}</th>
+                    <th class="text-end">{{ __('fees.reports.daily.col_amount') }}</th>
+                    <th class="text-center">{{ __('fees.reports.daily.col_action') }}</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -157,8 +166,8 @@
         icon="cash-off"
         color="secondary"
         compact
-        title="No fee collections found"
-        description="Adjust the date range, class, payment mode, or fee head filters to view collections."
+        :title="__('fees.reports.daily.empty_title')"
+        :description="__('fees.reports.daily.empty_desc')"
     />
 </template>
 
@@ -172,7 +181,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const currency = @json($currency);
     const dtFilters = @json($dtFilterPayload);
-    const emptyStateHtml = document.getElementById('dailyEmptyStateTpl')?.innerHTML || 'No fee collections found.';
+    const modeLabels = @json($modeLabels);
+    const tableHeading = @json(__('fees.reports.daily.table_title'));
+    const searchPlaceholder = @json(__('fees.reports.daily.search_placeholder'));
+    const showEntriesText = @json(__('fees.reports.dt.show_entries'));
+    const printReceiptTitle = @json(__('fees.reports.daily.print_receipt'));
+    const ofTotalTemplate = @json(__('fees.reports.daily.of_total', ['amount' => '__AMT__']));
+    const emptyStateHtml = document.getElementById('dailyEmptyStateTpl')?.innerHTML || @json(__('fees.reports.daily.empty_title'));
 
     const escapeHtml = (value) => {
         if (value === null || value === undefined) return '';
@@ -195,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const tableTitle = document.createElement('h5');
     tableTitle.classList.add('card-title', 'mb-0', 'text-md-start', 'text-center', 'pb-md-0', 'pb-2');
-    tableTitle.innerHTML = '<i class="ti tabler-receipt me-2 text-success"></i>Daily Fee Collection Register <span class="badge bg-label-success ms-1" id="dailyReceiptCountBadge">{{ $summary['receipt_count'] }}</span>';
+    tableTitle.innerHTML = `<i class="ti tabler-receipt me-2 text-success"></i>${escapeHtml(tableHeading)} <span class="badge bg-label-success ms-1" id="dailyReceiptCountBadge">{{ $summary['receipt_count'] }}</span>`;
 
     new window.DataTable(tableEl, {
         processing: true,
@@ -273,7 +288,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 responsivePriority: 3,
                 render: (_d, _t, row) => {
                     const color = modeColors[row.payment_mode] || 'secondary';
-                    return `<span class="badge rounded-pill bg-label-${color} text-nowrap">${escapeHtml(row.payment_mode_label)}</span>`;
+                    const label = modeLabels[row.payment_mode] || row.payment_mode_label;
+                    return `<span class="badge rounded-pill bg-label-${color} text-nowrap">${escapeHtml(label)}</span>`;
                 }
             },
             {
@@ -293,8 +309,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 responsivePriority: 1,
                 render: (_d, _t, row) => {
                     const formatted = Number(row.filtered_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    const fullAmt = escapeHtml(currency) + Number(row.receipt_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                     const partialNote = row.is_head_filtered
-                        ? `<div class="text-muted fw-normal" style="font-size:0.72rem;">of ${escapeHtml(currency)}${Number(row.receipt_total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>`
+                        ? `<div class="text-muted fw-normal" style="font-size:0.72rem;">${escapeHtml(ofTotalTemplate.replace('__AMT__', fullAmt))}</div>`
                         : '';
                     return `<span class="fw-bold text-success text-nowrap">${escapeHtml(currency)}${formatted}</span>${partialNote}`;
                 }
@@ -306,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 searchable: false,
                 responsivePriority: 2,
                 render: (_d, _t, row) => `
-                    <a href="${escapeHtml(row.receipt_url)}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="Print Receipt">
+                    <a href="${escapeHtml(row.receipt_url)}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="${escapeHtml(printReceiptTitle)}">
                         <i class="icon-base ti tabler-receipt"></i>
                     </a>`
             }
@@ -319,10 +336,10 @@ document.addEventListener('DOMContentLoaded', function () {
             top2End: null,
             topStart: {
                 rowClass: 'row mx-0 px-3 my-0 justify-content-between border-bottom',
-                features: [{ pageLength: { menu: [10, 20, 50, 100], text: 'Show _MENU_ entries' } }]
+                features: [{ pageLength: { menu: [10, 20, 50, 100], text: showEntriesText } }]
             },
             topEnd: {
-                search: { placeholder: 'Search receipt, student, ref...' }
+                search: { placeholder: searchPlaceholder }
             },
             bottomStart: {
                 rowClass: 'row mx-3 justify-content-between',

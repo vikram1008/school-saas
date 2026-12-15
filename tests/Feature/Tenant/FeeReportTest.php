@@ -11,6 +11,7 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Services\FeeReportService;
 use App\Services\FeeService;
+use App\Support\LocaleManager;
 use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -636,3 +637,25 @@ test('accounts and reports enforce fees module gating and can_view_fee_reports s
         ->get("/school/{$disabledTenant->id}/fees/reports/export")
         ->assertForbidden();
 });
+
+test('accounts and reports views and print pages render localized copy for en, hi, and hinglish', function (string $locale, string $expectedTitle, string $expectedTab, string $expectedPrintTitle) {
+    [, $domain] = createFeeReportTenant();
+    $data = seedFeeReportDataset();
+
+    $this->actingAs($data['accountant'], 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, $locale)
+        ->get("http://{$domain}/fees/reports?tab=daily")
+        ->assertSuccessful()
+        ->assertSee($expectedTitle)
+        ->assertSee($expectedTab);
+
+    $this->actingAs($data['accountant'], 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, $locale)
+        ->get("http://{$domain}/fees/reports/print?tab=daily")
+        ->assertSuccessful()
+        ->assertSee($expectedPrintTitle);
+})->with([
+    'english' => ['en', 'Accounts & Reports', 'Daily Collection', 'Daily Fee Collection Report'],
+    'hindi' => ['hi', 'लेखा और रिपोर्ट', 'दैनिक संग्रह', 'दैनिक शुल्क संग्रह रिपोर्ट'],
+    'hinglish' => ['hinglish', 'अकाउंट्स और रिपोर्ट्स', 'डेली कलेक्शन', 'डेली फीस कलेक्शन रिपोर्ट'],
+]);
