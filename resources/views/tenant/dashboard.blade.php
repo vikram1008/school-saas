@@ -250,6 +250,7 @@
             if (Helper::hasModule('notices')) {
               $actions[] = ['route'=>'tenant.notices.index','label'=>'Post Notice','sub'=>'Publish a school notice','icon'=>'tabler-speakerphone','color'=>'info'];
             }
+            $actions[] = ['route'=>'tenant.data-import.index','label'=>__('data_import.menu.title'),'sub'=>__('data_import.menu.subtitle'),'icon'=>'tabler-database-import','color'=>'primary'];
           } elseif($user->isTeacher()) {
             if (Helper::hasModule('student_attendance')) {
               $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-clipboard-list','color'=>'primary'];

@@ -17,6 +17,7 @@ use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\ClassController;
 use App\Http\Controllers\Tenant\ContactEnquiryController;
 use App\Http\Controllers\Tenant\DashboardController;
+use App\Http\Controllers\Tenant\DataImportController;
 use App\Http\Controllers\Tenant\ExamController;
 use App\Http\Controllers\Tenant\FeeCollectionController;
 use App\Http\Controllers\Tenant\FeeHeadController;
@@ -450,6 +451,20 @@ Route::prefix('/school/{tenant}')->middleware([
                 Route::post('/settings/reset', [IdCardController::class, 'resetSettings'])
                     ->middleware(TenantAdminOnly::class)
                     ->name('settings.reset');
+            });
+
+            // ── Data Import Center (Admin + Authorized Staff) ────────
+            Route::prefix('data-import')->name('tenant.data-import.')->group(function () {
+                Route::get('/', [DataImportController::class, 'index'])->name('index');
+                Route::get('/templates/{type}', [DataImportController::class, 'template'])->name('template');
+                Route::post('/upload', [DataImportController::class, 'upload'])->name('upload');
+                Route::get('/{batch}', [DataImportController::class, 'show'])->whereUuid('batch')->name('show');
+                Route::patch('/{batch}/rows/{row}', [DataImportController::class, 'updateRow'])->whereUuid('batch')->name('rows.update');
+                Route::patch('/{batch}/resolutions', [DataImportController::class, 'updateResolutions'])->whereUuid('batch')->name('resolutions.update');
+                Route::post('/{batch}/commit', [DataImportController::class, 'commit'])->whereUuid('batch')->name('commit');
+                Route::post('/{batch}/commit-chunk', [DataImportController::class, 'commitChunk'])->whereUuid('batch')->name('commit-chunk');
+                Route::get('/{batch}/report', [DataImportController::class, 'downloadReport'])->whereUuid('batch')->name('report');
+                Route::delete('/{batch}', [DataImportController::class, 'destroy'])->whereUuid('batch')->name('destroy');
             });
         });
 

@@ -59,6 +59,11 @@
                         </a>
                     @endif
                     @if($isSchoolAdmin)
+                        <a href="{{ route('tenant.data-import.index', ['type' => 'staff']) }}"
+                           class="btn fw-semibold px-3"
+                           style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                            <i class="ti tabler-database-import me-1"></i> {{ __('data_import.menu.import_staff') }}
+                        </a>
                         <a href="{{ route('tenant.staff.create') }}"
                            class="btn fw-bold px-4"
                            style="background: #fff; color: #764ba2; border-radius: .75rem; border: none;">

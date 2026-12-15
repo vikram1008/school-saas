@@ -37,6 +37,13 @@
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
                         <i class="ti tabler-file-spreadsheet me-1"></i> Export
                     </a>
+                    @if(auth('tenant')->user()?->hasPermission('can_manage_fee_setup'))
+                    <a href="{{ route('tenant.data-import.index', ['type' => 'fee_balances']) }}"
+                       class="btn fw-semibold px-3"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-database-import me-1"></i> {{ __('data_import.menu.import_fee_balances') }}
+                    </a>
+                    @endif
                     @if(auth('tenant')->user()?->hasPermission('can_collect_fees'))
                     <form action="{{ route('tenant.fees.collections.generate-demands') }}" method="POST"
                           onsubmit="return confirm('Generate fee demands for this month?')">

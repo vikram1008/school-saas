@@ -119,12 +119,11 @@
 
                     {{-- Import Button --}}
                     @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
-                    <button type="button"
-                            class="btn btn-sm fw-semibold"
-                            style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
-                            data-bs-toggle="modal" data-bs-target="#importModal">
-                        <i class="ti tabler-upload me-1"></i> Import
-                    </button>
+                    <a href="{{ route('tenant.data-import.index', ['type' => 'students']) }}"
+                       class="btn btn-sm fw-semibold"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-database-import me-1"></i> {{ __('data_import.menu.import_students') }}
+                    </a>
                     @endif
 
                     {{-- Promote Students --}}
@@ -452,113 +451,6 @@
     </x-empty-state>
 </template>
 
-@if(auth('tenant')->user()?->hasPermission('can_manage_students'))
-{{-- ─── Import Modal ──────────────────────────────────────────────────── --}}
-<div class="modal fade" id="importModal" tabindex="-1"
-     aria-labelledby="importModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-
-            <div class="modal-header border-bottom">
-                <h5 class="modal-title" id="importModalLabel">
-                    <i class="icon-base ti tabler-table-import me-2 text-primary"></i>
-                    Import Students / छात्र आयात करें
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-
-            <form method="POST" action="{{ route('tenant.students.import') }}"
-                  enctype="multipart/form-data" id="importForm">
-                @csrf
-
-                <div class="modal-body">
-
-                    {{-- Info Banner --}}
-                    <div class="alert alert-info d-flex gap-2 mb-4">
-                        <i class="icon-base ti tabler-info-circle icon-18px mt-1 flex-shrink-0"></i>
-                        <div>
-                            <strong>Before importing:</strong>
-                            <ul class="mb-0 mt-1 small">
-                                <li>Download the sample template to see the correct column format.</li>
-                                <li>Supported formats: <strong>Excel (.xlsx, .xls)</strong> and <strong>CSV (.csv)</strong>.</li>
-                                <li>Students with an existing <strong>Admission Number</strong> will be skipped.</li>
-                                <li>Class and Section names must exactly match those in the system.</li>
-                                <li>Date format: <code>DD/MM/YYYY</code> (e.g. 15/08/2010).</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    {{-- Download Template --}}
-                    <div class="mb-4">
-                        <a href="{{ route('tenant.students.import.template') }}"
-                           class="btn btn-outline-success w-100" target="_blank">
-                            <i class="icon-base ti tabler-file-download me-2"></i>
-                            Download Sample Template (Excel)
-                        </a>
-                    </div>
-
-                    {{-- Drop Zone --}}
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Upload File / फ़ाइल अपलोड करें</label>
-                        <div id="dropZone"
-                             class="border border-2 rounded p-5 text-center"
-                             style="border-color: #7367f0 !important; border-style: dashed !important; cursor: pointer; transition: background .2s;"
-                             onclick="document.getElementById('importFile').click()"
-                             ondragover="event.preventDefault(); this.style.background='#f0eeff';"
-                             ondragleave="this.style.background='';"
-                             ondrop="handleDrop(event)">
-                            <i class="icon-base ti tabler-cloud-upload"
-                               style="font-size:2.5rem; color:#7367f0;"></i>
-                            <p class="mt-2 mb-1 fw-semibold text-primary">
-                                Drag &amp; drop file here, or click to browse
-                            </p>
-                            <p class="text-muted small mb-0">
-                                Accepted: .xlsx, .xls, .csv &mdash; Max 5 MB
-                            </p>
-                        </div>
-                        <input type="file" id="importFile" name="file"
-                               accept=".xlsx,.xls,.csv"
-                               class="d-none"
-                               onchange="showFileName(this)">
-                        @error('file')
-                            <div class="text-danger small mt-1">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    {{-- Selected File Display --}}
-                    <div id="filePreview" class="d-none mb-3">
-                        <div class="d-flex align-items-center gap-2 p-3 rounded bg-label-success">
-                            <i class="icon-base ti tabler-file-check icon-24px text-success"></i>
-                            <div class="flex-grow-1">
-                                <div class="fw-semibold" id="fileNameDisplay"></div>
-                                <div class="text-muted small" id="fileSizeDisplay"></div>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-icon btn-outline-danger"
-                                    onclick="clearFile()">
-                                <i class="icon-base ti tabler-x"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div class="modal-footer border-top">
-                    <button type="button" class="btn btn-outline-secondary"
-                            data-bs-dismiss="modal">
-                        Cancel
-                    </button>
-                    <button type="submit" class="btn btn-primary" id="importBtn" disabled>
-                        <i class="icon-base ti tabler-upload me-1"></i>
-                        Start Import
-                    </button>
-                </div>
-            </form>
-
-        </div>
-    </div>
-</div>
-@endif
-
 @section('vendor-script')
     @vite([
         'resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js',
@@ -605,52 +497,6 @@
         params.set('format', format);
         window.location.href = '{{ route('tenant.students.export') }}?' + params.toString();
     }
-
-    @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
-    // ─── Import drag-and-drop ──────────────────────────────────────────────
-    function handleDrop(e) {
-        e.preventDefault();
-        document.getElementById('dropZone').style.background = '';
-        const file = e.dataTransfer.files[0];
-        if (file) {
-            const input = document.getElementById('importFile');
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            input.files = dt.files;
-            showFileName(input);
-        }
-    }
-
-    function showFileName(input) {
-        const file = input.files[0];
-        if (!file) return;
-        const allowed = ['xlsx', 'xls', 'csv'];
-        const ext = file.name.split('.').pop().toLowerCase();
-        if (!allowed.includes(ext)) {
-            alert('Invalid file type. Please upload .xlsx, .xls, or .csv');
-            clearFile();
-            return;
-        }
-        document.getElementById('fileNameDisplay').textContent = file.name;
-        document.getElementById('fileSizeDisplay').textContent = (file.size / 1024).toFixed(1) + ' KB';
-        document.getElementById('filePreview').classList.remove('d-none');
-        document.getElementById('dropZone').classList.add('d-none');
-        document.getElementById('importBtn').removeAttribute('disabled');
-    }
-
-    function clearFile() {
-        document.getElementById('importFile').value = '';
-        document.getElementById('filePreview').classList.add('d-none');
-        document.getElementById('dropZone').classList.remove('d-none');
-        document.getElementById('importBtn').setAttribute('disabled', '');
-    }
-
-    document.getElementById('importForm')?.addEventListener('submit', function () {
-        const btn = document.getElementById('importBtn');
-        btn.setAttribute('disabled', '');
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Importing...';
-    });
-    @endif
 
     // ─── Students DataTable with small-screen expand button ───────────────
     document.addEventListener('DOMContentLoaded', function () {

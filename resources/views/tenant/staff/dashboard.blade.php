@@ -218,6 +218,8 @@
           }
           if($user->hasPermission('can_manage_fee_setup'))
             $actions[] = ['route'=>'tenant.fees.structures.index','label'=>'Fee Setup','sub'=>'Configure heads & structures','icon'=>'tabler-settings-dollar','color'=>'primary'];
+          if($user->hasPermission('can_manage_students') || ($user->hasPermission('can_manage_fee_setup') && Helper::hasModule('fees')))
+            $actions[] = ['route'=>'tenant.data-import.index','label'=>__('data_import.menu.title'),'sub'=>__('data_import.menu.subtitle'),'icon'=>'tabler-database-import','color'=>'info'];
           if($user->hasPermission('can_manage_library'))
             $actions[] = ['route'=>'tenant.library.dashboard','label'=>'Library','sub'=>'Manage books & circulation','icon'=>'tabler-books','color'=>'primary'];
           if($user->hasAnyPermission('can_manage_students', 'can_view_students'))

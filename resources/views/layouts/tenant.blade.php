@@ -446,6 +446,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </a>
             </li>
 
+            <li class="menu-item {{ request()->routeIs('tenant.data-import.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.data-import.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-database-import"></i>
+                <div>{{ __('data_import.menu.title') }}</div>
+              </a>
+            </li>
+
             @if(Helper::hasModule('public_website'))
             <li class="menu-item {{ request()->routeIs('tenant.enquiries.*') ? 'active' : '' }}">
               <a href="{{ route('tenant.enquiries.index') }}" class="menu-link">
@@ -497,6 +504,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowParents = $staffUser->hasAnyPermission('can_view_parents', 'can_manage_parents');
               $staffShowLibrary = $staffUser->hasPermission('can_manage_library');
               $staffShowIdCards = $staffUser->hasPermission('can_generate_id_cards');
+              $staffShowDataImport = $staffShowManageStudents || ($staffShowFeeSetup && Helper::hasModule('fees'));
             @endphp
 
             {{-- ── DASHBOARD ── --}}
@@ -850,6 +858,18 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                   </a>
                 </li>
               </ul>
+            </li>
+            @endif
+
+            @if($staffShowDataImport)
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">Data &amp; Tools</span>
+            </li>
+            <li class="menu-item {{ request()->routeIs('tenant.data-import.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.data-import.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-database-import"></i>
+                <div>{{ __('data_import.menu.title') }}</div>
+              </a>
             </li>
             @endif
 
