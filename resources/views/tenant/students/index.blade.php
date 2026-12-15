@@ -136,6 +136,15 @@
                     </a>
                     @endif
 
+                    {{-- ID Cards --}}
+                    @if(Helper::hasModule('id_cards') && auth('tenant')->user()?->hasPermission('can_generate_id_cards'))
+                    <a href="{{ route('tenant.id-cards.index', ['tab' => 'students']) }}"
+                       class="btn btn-sm fw-semibold"
+                       style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                        <i class="ti tabler-id me-1"></i> {{ __('id_cards.menu.title') }}
+                    </a>
+                    @endif
+
                     {{-- Add Student --}}
                     @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                     <a href="{{ route('tenant.students.create') }}"

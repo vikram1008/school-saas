@@ -317,9 +317,30 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & COMMUNICATION ── --}}
-            @if(Helper::hasModule('notices', 'library'))
+            @if(Helper::hasModule('notices', 'library', 'id_cards'))
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('id_cards'))
+            <li class="menu-item {{ request()->routeIs('tenant.id-cards.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-id"></i>
+                <div>{{ __('id_cards.menu.title') }}</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.id-cards.index', 'tenant.id-cards.students.*', 'tenant.id-cards.staff.*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.id-cards.index') }}" class="menu-link">
+                    <div>{{ __('id_cards.menu.generate_print') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.id-cards.settings*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.id-cards.settings') }}" class="menu-link">
+                    <div>{{ __('id_cards.menu.template_settings') }}</div>
+                  </a>
+                </li>
+              </ul>
             </li>
             @endif
 
@@ -475,6 +496,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowStaff = $staffUser->hasPermission('can_view_staff');
               $staffShowParents = $staffUser->hasAnyPermission('can_view_parents', 'can_manage_parents');
               $staffShowLibrary = $staffUser->hasPermission('can_manage_library');
+              $staffShowIdCards = $staffUser->hasPermission('can_generate_id_cards');
             @endphp
 
             {{-- ── DASHBOARD ── --}}
@@ -772,9 +794,18 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & LIBRARY ── --}}
-            @if($staffShowNotices || $staffShowLibrary)
+            @if($staffShowNotices || $staffShowLibrary || $staffShowIdCards)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
+            </li>
+            @endif
+
+            @if($staffShowIdCards)
+            <li class="menu-item {{ request()->routeIs('tenant.id-cards.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.id-cards.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-id"></i>
+                <div>{{ __('id_cards.menu.title') }}</div>
+              </a>
             </li>
             @endif
 

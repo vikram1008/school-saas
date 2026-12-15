@@ -51,6 +51,13 @@
                             <i class="ti tabler-report-analytics me-1"></i> Staff Attendance
                         </a>
                     @endif
+                    @if(Helper::hasModule('id_cards') && $currentUser?->hasPermission('can_generate_id_cards') && ($isSchoolAdmin || $currentUser?->hasPermission('can_view_staff')))
+                        <a href="{{ route('tenant.id-cards.index', ['tab' => 'staff']) }}"
+                           class="btn fw-semibold px-3"
+                           style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
+                            <i class="ti tabler-id me-1"></i> {{ __('id_cards.menu.title') }}
+                        </a>
+                    @endif
                     @if($isSchoolAdmin)
                         <a href="{{ route('tenant.staff.create') }}"
                            class="btn fw-bold px-4"
@@ -295,6 +302,14 @@
                                            title="View">
                                             <i class="icon-base ti tabler-eye"></i>
                                         </a>
+                                        @if(Helper::hasModule('id_cards') && $currentUser?->hasPermission('can_generate_id_cards') && ($isSchoolAdmin || $currentUser?->hasPermission('can_view_staff')))
+                                            <a href="{{ route('tenant.id-cards.staff.print', $member) }}"
+                                               target="_blank"
+                                               class="btn btn-sm btn-icon btn-outline-dark"
+                                               title="{{ __('id_cards.menu.print_id_card') }}">
+                                                <i class="icon-base ti tabler-id"></i>
+                                            </a>
+                                        @endif
                                         @if($isSchoolAdmin)
                                             <a href="{{ route('tenant.staff.edit', $member) }}"
                                                class="btn btn-sm btn-icon btn-outline-warning"

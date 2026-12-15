@@ -381,6 +381,12 @@
                 <i class="ti tabler-printer me-1"></i> Print
             </button>
 
+            @if(Helpers::hasModule('id_cards') && $viewer?->hasPermission('can_generate_id_cards') && ($isAdmin || $viewer?->hasPermission('can_view_staff')))
+                <a href="{{ route('tenant.id-cards.staff.print', $staff) }}" target="_blank" class="btn btn-sm btn-outline-dark">
+                    <i class="ti tabler-id me-1"></i> {{ __('id_cards.menu.print_id_card') }}
+                </a>
+            @endif
+
             <button type="button"
                     class="btn btn-sm btn-outline-primary"
                     data-bs-toggle="modal"

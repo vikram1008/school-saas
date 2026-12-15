@@ -111,6 +111,14 @@ return [
             'category' => 'Student Lifecycle',
             'default_enabled' => true,
         ],
+        'id_cards' => [
+            'label' => 'ID Card Generation',
+            'description' => 'Generate and print barcode-enabled student and staff ID cards with customizable templates.',
+            'icon' => 'tabler-id',
+            'color' => 'primary',
+            'category' => 'Operations',
+            'default_enabled' => true,
+        ],
         'activity_logs' => [
             'label' => 'Audit / Activity Logs',
             'description' => 'School-wide audit trail of user and administrative actions.',

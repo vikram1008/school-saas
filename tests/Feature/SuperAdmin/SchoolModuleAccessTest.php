@@ -62,7 +62,7 @@ test('super admin can view school module permissions page', function () {
         ->assertSee('School Module Permissions')
         ->assertSee('Library Management')
         ->assertSee('Always On · Core')
-        ->assertSee('13 / 14 Enabled');
+        ->assertSee('14 / 15 Enabled');
 });
 
 test('super admin can disable and re-enable specific modules for a school', function () {
@@ -146,7 +146,7 @@ test('super admin can configure modules while provisioning a new school', functi
     $this->actingAs($admin)
         ->get(route('superadmin.schools.show', $created))
         ->assertOk()
-        ->assertSee('12 of 14 configurable modules enabled');
+        ->assertSee('13 of 15 configurable modules enabled');
 
     $this->actingAs($admin)
         ->get(route('superadmin.schools.edit', $created))

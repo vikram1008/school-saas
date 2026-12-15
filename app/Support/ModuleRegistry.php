@@ -35,6 +35,7 @@ class ModuleRegistry
         'can_manage_students' => [],
         'can_promote_students' => ['student_promotion'],
         'can_manage_transfer_certificates' => ['transfer_certificates'],
+        'can_generate_id_cards' => ['id_cards'],
         'can_view_staff' => [],
         'can_view_staff_sensitive_info' => [],
         'can_view_parents' => [],

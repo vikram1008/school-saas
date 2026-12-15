@@ -138,6 +138,11 @@
                     <i class="ti tabler-certificate me-1"></i> Issue TC
                 </a>
             @endif
+            @if(\App\Helpers\Helpers::hasModule('id_cards') && auth('tenant')->user()?->hasPermission('can_generate_id_cards'))
+                <a href="{{ route('tenant.id-cards.students.print', $student) }}" target="_blank" class="btn btn-sm btn-outline-dark">
+                    <i class="ti tabler-id me-1"></i> {{ __('id_cards.menu.print_id_card') }}
+                </a>
+            @endif
         </div>
     </div>
 

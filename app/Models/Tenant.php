@@ -40,6 +40,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'principal_signature',
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
         'attendance_lock_days',
+        'id_card_settings',
     ];
 
     // ── Billing / Status / Module Access fields (super admin only) ──────────
@@ -70,6 +71,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         'principal_signature',
         'timezone', 'date_format', 'currency_symbol', 'currency_code',
         'attendance_lock_days',
+        'id_card_settings',
         // Billing / Status / Modules
         'per_student_rate', 'billing_cycle',
         'subscription_status', 'provisioned_at',
@@ -171,6 +173,92 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function getCurrencyCodeAttribute(?string $value): string
     {
         return $value ?: 'INR';
+    }
+
+    /**
+     * Default configurable ID card template preferences.
+     *
+     * @return array<string, mixed>
+     */
+    public function defaultIdCardSettings(): array
+    {
+        return [
+            'accent_color' => $this->primary_color ?: '#4f46e5',
+            'orientation' => 'portrait',
+            'show_back_side' => true,
+            'card_title_student' => 'STUDENT IDENTITY CARD',
+            'card_title_staff' => 'STAFF IDENTITY CARD',
+            'valid_thru' => '',
+            'back_instructions' => "1. This card is the property of the school and must be carried on campus.\n2. Loss of this card must be reported immediately to the school office.\n3. If found, please return to the school office.",
+            'show_logo' => true,
+            'show_school_address' => true,
+            'show_affiliation' => true,
+            'show_academic_year' => true,
+            'show_photo' => true,
+            'show_id_number' => true,
+            'show_sr_number' => true,
+            'show_class_or_designation' => true,
+            'show_blood_group' => true,
+            'show_dob' => true,
+            'show_parent_name' => true,
+            'show_emergency_contact' => true,
+            'show_address' => true,
+            'show_principal_signature' => true,
+            'show_barcode' => true,
+            'show_bilingual_name' => false,
+        ];
+    }
+
+    /**
+     * Resolve saved ID card template settings merged with defaults and optional runtime overrides.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public function resolvedIdCardSettings(array $overrides = []): array
+    {
+        $defaults = $this->defaultIdCardSettings();
+        $stored = is_array($this->id_card_settings) ? $this->id_card_settings : [];
+
+        $merged = array_merge($defaults, $stored);
+
+        foreach ($overrides as $key => $value) {
+            if ($value !== null && $value !== '') {
+                $merged[$key] = $value;
+            }
+        }
+
+        if (! preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($merged['accent_color'] ?? ''))) {
+            $merged['accent_color'] = $defaults['accent_color'];
+        }
+
+        if (! in_array($merged['orientation'] ?? '', ['portrait', 'landscape'], true)) {
+            $merged['orientation'] = 'portrait';
+        }
+
+        foreach ([
+            'show_back_side',
+            'show_logo',
+            'show_school_address',
+            'show_affiliation',
+            'show_academic_year',
+            'show_photo',
+            'show_id_number',
+            'show_sr_number',
+            'show_class_or_designation',
+            'show_blood_group',
+            'show_dob',
+            'show_parent_name',
+            'show_emergency_contact',
+            'show_address',
+            'show_principal_signature',
+            'show_barcode',
+            'show_bilingual_name',
+        ] as $boolKey) {
+            $merged[$boolKey] = filter_var($merged[$boolKey] ?? false, FILTER_VALIDATE_BOOL);
+        }
+
+        return $merged;
     }
 
     /**

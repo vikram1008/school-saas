@@ -133,6 +133,7 @@ test('every configurable module route returns 403 when disabled and 200 when ena
     'leave' => ['leave', '/leave'],
     'student_promotion' => ['student_promotion', '/students/promotion'],
     'transfer_certificates' => ['transfer_certificates', '/students/tc'],
+    'id_cards' => ['id_cards', '/id-cards'],
     'activity_logs' => ['activity_logs', '/activity-logs'],
 ]);
 

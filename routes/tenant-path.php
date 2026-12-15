@@ -25,6 +25,7 @@ use App\Http\Controllers\Tenant\FeeReportController;
 use App\Http\Controllers\Tenant\FeeStructureController;
 use App\Http\Controllers\Tenant\ForgotPasswordController;
 use App\Http\Controllers\Tenant\GradeScaleController;
+use App\Http\Controllers\Tenant\IdCardController;
 use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\LibraryController;
 use App\Http\Controllers\Tenant\MarksController;
@@ -431,6 +432,24 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('tenant.results.grade-scales.destroy');
                 Route::post('/results/grade-scales/apply-default', [GradeScaleController::class, 'applyDefault'])
                     ->name('tenant.results.grade-scales.apply-default');
+            });
+
+            // ── ID Cards (Student & Staff)
+            Route::prefix('id-cards')->name('tenant.id-cards.')->middleware('module:id_cards')->group(function () {
+                Route::get('/', [IdCardController::class, 'index'])->name('index');
+                Route::get('/students/bulk', [IdCardController::class, 'bulkStudents'])->name('students.bulk');
+                Route::get('/students/{student}/print', [IdCardController::class, 'printStudent'])->name('students.print');
+                Route::get('/staff/bulk', [IdCardController::class, 'bulkStaff'])->name('staff.bulk');
+                Route::get('/staff/{staff}/print', [IdCardController::class, 'printStaff'])->name('staff.print');
+                Route::get('/settings', [IdCardController::class, 'settings'])
+                    ->middleware(TenantAdminOnly::class)
+                    ->name('settings');
+                Route::put('/settings', [IdCardController::class, 'updateSettings'])
+                    ->middleware(TenantAdminOnly::class)
+                    ->name('settings.update');
+                Route::post('/settings/reset', [IdCardController::class, 'resetSettings'])
+                    ->middleware(TenantAdminOnly::class)
+                    ->name('settings.reset');
             });
         });
 
