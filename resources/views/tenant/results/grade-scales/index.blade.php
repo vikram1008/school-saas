@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Grade Scale')
+@section('title', __('grade_scales.page_title'))
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
@@ -14,25 +14,25 @@
                 <div>
                     <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
                         <i class="ti tabler-award" style="font-size:.85rem;"></i>
-                        Grading Rules
+                        {{ __('grade_scales.badge') }}
                     </span>
-                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Grade Scale / ग्रेड स्केल</h4>
-                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Configure percentage thresholds, remarks, and GPA for {{ $activeYear?->name ?? 'active year' }}.</p>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">{{ __('grade_scales.heading') }}</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">{{ __('grade_scales.subheading', ['year' => $activeYear?->name ?? __('grade_scales.active_year_fallback')]) }}</p>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <form action="{{ route('tenant.results.grade-scales.apply-default') }}"
                           method="POST"
-                          onsubmit="return confirm('Apply CBSE grade scale? This will replace existing grades.')">
+                          onsubmit="return confirm('{{ __('grade_scales.confirm_apply_default') }}')">
                         @csrf
                         <button type="submit" class="btn fw-semibold px-3"
                                 style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
-                            <i class="icon-base ti tabler-template me-1"></i> Apply CBSE Default
+                            <i class="icon-base ti tabler-template me-1"></i> {{ __('grade_scales.apply_default') }}
                         </button>
                     </form>
                     <button type="button" class="btn fw-semibold px-3"
                             style="background: #fff; color: #0284c7; border-radius: .75rem; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.1);"
                             data-bs-toggle="modal" data-bs-target="#addGradeModal">
-                        <i class="icon-base ti tabler-plus me-1"></i> Add Grade
+                        <i class="icon-base ti tabler-plus me-1"></i> {{ __('grade_scales.add_grade') }}
                     </button>
                 </div>
             </div>
@@ -52,12 +52,12 @@
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Grade</th>
-                        <th>Range (%)</th>
-                        <th>Grade Point</th>
-                        <th>Description</th>
-                        <th class="text-center">Color</th>
-                        <th class="text-center">Action</th>
+                        <th>{{ __('grade_scales.table.grade') }}</th>
+                        <th>{{ __('grade_scales.table.range') }}</th>
+                        <th>{{ __('grade_scales.table.grade_point') }}</th>
+                        <th>{{ __('grade_scales.table.description') }}</th>
+                        <th class="text-center">{{ __('grade_scales.table.color') }}</th>
+                        <th class="text-center">{{ __('grade_scales.table.action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,13 +73,10 @@
                             </td>
                             <td>{{ $scale->grade_point }}</td>
                             <td>
-                                <p class="mb-0">{{ $scale->description ?? '—' }}</p>
-                                @if($scale->description_hi)
-                                    <p class="text-muted small mb-0">
-                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                        {{ $scale->description_hi }}
-                                    </p>
-                                @endif
+                                @php
+                                    $localizedDesc = \App\Support\LocaleManager::localizedValue($scale, 'description', '—');
+                                @endphp
+                                <p class="mb-0">{{ $localizedDesc }}</p>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-{{ $scale->color ?? 'secondary' }}">
@@ -89,7 +86,7 @@
                             <td class="text-center">
                                 <form action="{{ route('tenant.results.grade-scales.destroy', $scale) }}"
                                       method="POST"
-                                      onsubmit="return confirm('Delete grade {{ $scale->grade }}?')">
+                                      onsubmit="return confirm('{{ __('grade_scales.confirm_delete', ['grade' => $scale->grade]) }}')">
                                     @csrf @method('DELETE')
                                     <button type="submit"
                                             class="btn btn-sm btn-icon btn-outline-danger">
@@ -104,13 +101,13 @@
                                 <x-empty-state
                                     icon="award"
                                     color="primary"
-                                    title="No grade scale defined."
+                                    title="{{ __('grade_scales.empty.title') }}"
                                 >
                                     <x-slot:action>
                                         <form action="{{ route('tenant.results.grade-scales.apply-default') }}" method="POST">
                                             @csrf
                                             <x-button type="submit" variant="primary" size="sm" icon="check" class="rounded-pill">
-                                                Apply CBSE Default Scale
+                                                {{ __('grade_scales.empty.action') }}
                                             </x-button>
                                         </form>
                                     </x-slot:action>
@@ -133,50 +130,50 @@
                 @csrf
                 <input type="hidden" name="academic_year_id" value="{{ $activeYear?->id }}">
                 <div class="modal-header">
-                    <h5 class="modal-title">Add Grade</h5>
+                    <h5 class="modal-title">{{ __('grade_scales.modal.title') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-sm-4">
                             <label class="form-label fw-semibold">
-                                Grade <span class="text-danger">*</span>
+                                {{ __('grade_scales.modal.grade') }} <span class="text-danger">*</span>
                             </label>
                             <input type="text" name="grade" class="form-control"
-                                   placeholder="e.g. A1" required maxlength="5">
+                                   placeholder="{{ __('grade_scales.modal.grade_placeholder') }}" required maxlength="5">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Min %</label>
+                            <label class="form-label fw-semibold">{{ __('grade_scales.modal.min_percentage') }}</label>
                             <input type="number" name="min_percentage" class="form-control"
-                                   placeholder="e.g. 91" min="0" max="100" required>
+                                   placeholder="{{ __('grade_scales.modal.min_placeholder') }}" min="0" max="100" required>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Max %</label>
+                            <label class="form-label fw-semibold">{{ __('grade_scales.modal.max_percentage') }}</label>
                             <input type="number" name="max_percentage" class="form-control"
-                                   placeholder="e.g. 100" min="0" max="100" required>
+                                   placeholder="{{ __('grade_scales.modal.max_placeholder') }}" min="0" max="100" required>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Grade Point</label>
+                            <label class="form-label fw-semibold">{{ __('grade_scales.modal.grade_point') }}</label>
                             <input type="number" name="grade_point" class="form-control"
-                                   placeholder="e.g. 10.0" step="0.1" min="0">
+                                   placeholder="{{ __('grade_scales.modal.grade_point_placeholder') }}" step="0.1" min="0">
                         </div>
                         <div class="col-sm-8">
-                            <label class="form-label fw-semibold">Description</label>
+                            <label class="form-label fw-semibold">{{ __('grade_scales.modal.description') }}</label>
                             <input type="text" name="description" class="form-control"
-                                   placeholder="e.g. Outstanding"
+                                   placeholder="{{ __('grade_scales.modal.description_placeholder') }}"
                                    data-hindi-target="[name='description_hi']">
                         </div>
                         <div class="col-12">
                             <label class="form-label fw-semibold">
-                                विवरण <span class="badge bg-label-warning">हिं</span>
+                                {{ __('grade_scales.modal.description_hi') }} <span class="badge bg-label-warning">हिं</span>
                             </label>
                             <input type="text" name="description_hi" class="form-control"
-                                   placeholder="जैसे: उत्कृष्ट">
+                                   placeholder="{{ __('grade_scales.modal.description_hi_placeholder') }}">
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Color</label>
+                            <label class="form-label fw-semibold">{{ __('grade_scales.modal.color') }}</label>
                             <select name="color" class="form-select">
-                                @foreach(['success'=>'Green (success)','primary'=>'Blue (primary)','info'=>'Cyan (info)','warning'=>'Yellow (warning)','danger'=>'Red (danger)','secondary'=>'Grey (secondary)'] as $val=>$lbl)
+                                @foreach(__('grade_scales.colors') as $val => $lbl)
                                     <option value="{{ $val }}">{{ $lbl }}</option>
                                 @endforeach
                             </select>
@@ -185,8 +182,8 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary"
-                            data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Add Grade</button>
+                            data-bs-dismiss="modal">{{ __('grade_scales.modal.cancel') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ __('grade_scales.modal.submit') }}</button>
                 </div>
             </form>
         </div>
