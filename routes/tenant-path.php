@@ -26,6 +26,7 @@ use App\Http\Controllers\Tenant\FeeReportController;
 use App\Http\Controllers\Tenant\FeeStructureController;
 use App\Http\Controllers\Tenant\ForgotPasswordController;
 use App\Http\Controllers\Tenant\GradeScaleController;
+use App\Http\Controllers\Tenant\HomeworkController;
 use App\Http\Controllers\Tenant\IdCardController;
 use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\LibraryController;
@@ -188,6 +189,39 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('year');
                 Route::get('/print-year', [SchoolCalendarController::class, 'printYear'])
                     ->name('print-year');
+            });
+
+            // ── Homework & Classwork
+            Route::prefix('homework')->name('tenant.homework.')->middleware('module:homework')->group(function () {
+                Route::get('/', [HomeworkController::class, 'index'])
+                    ->name('index');
+                Route::get('/metadata', [HomeworkController::class, 'metadata'])
+                    ->name('metadata');
+                Route::get('/create', [HomeworkController::class, 'create'])
+                    ->name('create');
+                Route::post('/', [HomeworkController::class, 'store'])
+                    ->name('store');
+                Route::get('/{homework}', [HomeworkController::class, 'show'])
+                    ->whereNumber('homework')
+                    ->name('show');
+                Route::get('/{homework}/edit', [HomeworkController::class, 'edit'])
+                    ->whereNumber('homework')
+                    ->name('edit');
+                Route::put('/{homework}', [HomeworkController::class, 'update'])
+                    ->whereNumber('homework')
+                    ->name('update');
+                Route::delete('/{homework}', [HomeworkController::class, 'destroy'])
+                    ->whereNumber('homework')
+                    ->name('destroy');
+                Route::post('/{homework}/submissions', [HomeworkController::class, 'updateSubmissions'])
+                    ->whereNumber('homework')
+                    ->name('submissions.update');
+                Route::get('/{homework}/attachments/{attachment}/download', [HomeworkController::class, 'downloadAttachment'])
+                    ->whereNumber(['homework', 'attachment'])
+                    ->name('attachments.download');
+                Route::delete('/{homework}/attachments/{attachment}', [HomeworkController::class, 'destroyAttachment'])
+                    ->whereNumber(['homework', 'attachment'])
+                    ->name('attachments.destroy');
             });
 
             // ── Student Attendance
@@ -676,6 +710,14 @@ Route::prefix('/school/{tenant}')->middleware([
                 Route::get('/timetable/{studentId}/print', [ParentPortalController::class, 'printChildTimetable'])
                     ->name('print-timetable');
             });
+            Route::middleware('module:homework')->group(function () {
+                Route::get('/homework/{studentId}', [ParentPortalController::class, 'childHomework'])
+                    ->whereNumber('studentId')
+                    ->name('homework');
+                Route::get('/homework/{studentId}/{homework}/attachments/{attachment}/download', [ParentPortalController::class, 'downloadChildHomeworkAttachment'])
+                    ->whereNumber(['studentId', 'homework', 'attachment'])
+                    ->name('homework.download');
+            });
             Route::get('/library/{studentId}', [ParentPortalController::class, 'childLibrary'])
                 ->middleware('module:library')
                 ->name('library');
@@ -701,6 +743,13 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('timetable');
                 Route::get('/timetable/print', [StudentDashboardController::class, 'printTimetable'])
                     ->name('print-timetable');
+            });
+            Route::middleware('module:homework')->group(function () {
+                Route::get('/homework', [StudentDashboardController::class, 'homework'])
+                    ->name('homework');
+                Route::get('/homework/{homework}/attachments/{attachment}/download', [StudentDashboardController::class, 'downloadHomeworkAttachment'])
+                    ->whereNumber(['homework', 'attachment'])
+                    ->name('homework.download');
             });
             Route::middleware('module:exams_results')->group(function () {
                 Route::get('/results', [StudentDashboardController::class, 'results'])

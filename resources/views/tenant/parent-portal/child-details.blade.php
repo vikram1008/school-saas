@@ -127,6 +127,12 @@
                         <i class="icon-base ti tabler-clock-hour-4 me-1"></i> Timetable
                     </a>
                 @endif
+                @if(Helper::hasModule('homework'))
+                    <a href="{{ route('tenant.parent-portal.homework', $student->id) }}"
+                       class="btn btn-sm btn-label-primary rounded-pill">
+                        <i class="icon-base ti tabler-notebook me-1"></i> {{ __('homework.menu.title') }}
+                    </a>
+                @endif
                 @if(Helper::hasModule('library'))
                     <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
                        class="btn btn-sm btn-label-secondary rounded-pill">

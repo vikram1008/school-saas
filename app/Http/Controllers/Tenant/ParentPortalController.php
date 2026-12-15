@@ -9,12 +9,15 @@ use App\Models\Exam;
 use App\Models\FeeCollection;
 use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\Homework;
+use App\Models\HomeworkAttachment;
 use App\Models\LibraryMember;
 use App\Models\Notice;
 use App\Models\ParentProfile;
 use App\Models\SchoolEvent;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
+use App\Services\HomeworkService;
 use App\Services\ResultService;
 use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
@@ -24,6 +27,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ParentPortalController extends Controller
 {
@@ -35,6 +40,11 @@ class ParentPortalController extends Controller
     private function timetableService(): TimetableService
     {
         return $this->timetableService ??= app(TimetableService::class);
+    }
+
+    private function homeworkService(): HomeworkService
+    {
+        return app(HomeworkService::class);
     }
 
     private function getParentProfile(): ?ParentProfile
@@ -222,6 +232,25 @@ class ParentPortalController extends Controller
 
         $overdueBooksCount = $activeBooks->filter(fn (BookIssue $issue): bool => $issue->isOverdue())->count();
 
+        $recentHomework = collect();
+        $homeworkCount = 0;
+        if ((! $school || $school->hasModule('homework')) && $student->class_id) {
+            $recentHomework = Homework::published()
+                ->forStudent($student)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->with(['attachments', 'submissions' => fn ($q) => $q->where('student_profile_id', $student->id)])
+                ->orderByDesc('work_date')
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get();
+
+            $homeworkCount = Homework::published()
+                ->forStudent($student)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->whereDate('work_date', '>=', now()->subDays(7)->toDateString())
+                ->count();
+        }
+
         return [
             'student' => $student,
             'attended' => $attended,
@@ -236,6 +265,8 @@ class ParentPortalController extends Controller
             'has_timetable' => $hasTimetable,
             'active_books' => $activeBooks,
             'overdue_books_count' => $overdueBooksCount,
+            'recent_homework' => $recentHomework,
+            'homework_count' => $homeworkCount,
         ];
     }
 
@@ -641,5 +672,55 @@ class ParentPortalController extends Controller
             'printMonthRouteName' => 'tenant.parent-portal.calendar.print',
             'portalLabel' => __('calendar.print.parent_title'),
         ]);
+    }
+
+    /**
+     * Daily/weekly Homework & Classwork view for a linked child.
+     */
+    public function childHomework(Request $request, int $studentId): View
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+        $activeYear = AcademicYear::active();
+
+        $viewMode = $request->input('view', 'weekly');
+        if (! in_array($viewMode, ['daily', 'weekly', 'all'], true)) {
+            $viewMode = 'weekly';
+        }
+
+        $filters = [
+            'view' => $viewMode,
+            'date' => $request->input('date'),
+            'type' => $request->input('type'),
+            'subject' => $request->input('subject'),
+            'status' => $request->input('status'),
+        ];
+
+        $referenceDate = $this->homeworkService()->parseDateOrToday($filters['date']);
+        $homeworks = $this->homeworkService()
+            ->buildPortalQueryForStudent($student, $filters, $activeYear)
+            ->paginate(15)
+            ->withQueryString();
+
+        $subjects = $this->homeworkService()->resolveSubjectsForStudent($student);
+        $summary = $this->homeworkService()->portalSummaryForStudent($student, $activeYear);
+
+        return view('tenant.parent-portal.homework', [
+            'parent' => $parent,
+            'student' => $student,
+            'activeYear' => $activeYear,
+            'homeworks' => $homeworks,
+            'subjects' => $subjects,
+            'viewMode' => $viewMode,
+            'referenceDate' => $referenceDate,
+            'filters' => $filters,
+            'summary' => $summary,
+        ]);
+    }
+
+    public function downloadChildHomeworkAttachment(int $studentId, Homework $homework, HomeworkAttachment $attachment): BinaryFileResponse|StreamedResponse
+    {
+        [$parent, $student] = $this->resolveAuthorizedChild($studentId);
+
+        return $this->homeworkService()->downloadAttachmentForStudent($student, $homework, $attachment);
     }
 }

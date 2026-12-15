@@ -374,9 +374,11 @@ test('school admin cannot tamper with plan_id and sees plan details and upgrade 
     });
     $dashboardHtml = (new DashboardController)->index()->render();
 
+    $totalModules = count(ModuleRegistry::keys());
+
     expect($dashboardHtml)->toContain('Essential')
         ->toContain('Upgrade to Starter')
-        ->toContain('4 of 16 modules enabled');
+        ->toContain("4 of {$totalModules} modules enabled");
 
     // Verify Tenant School Settings renders Plan & Modules tab cleanly
     $settingsHtml = (new SchoolSettingsController)->edit()->render();

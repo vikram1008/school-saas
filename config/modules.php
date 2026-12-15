@@ -71,6 +71,14 @@ return [
             'category' => 'Academics',
             'default_enabled' => true,
         ],
+        'homework' => [
+            'label' => 'Homework & Classwork',
+            'description' => 'Daily homework and classwork assignments, file attachments, completion tracking, and student/parent portal views.',
+            'icon' => 'tabler-notebook',
+            'color' => 'info',
+            'category' => 'Academics',
+            'default_enabled' => true,
+        ],
         'library' => [
             'label' => 'Library Management',
             'description' => 'Book catalogue, library memberships, book issue/return circulation, fines, and student/parent issued book views.',

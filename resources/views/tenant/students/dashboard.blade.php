@@ -752,6 +752,54 @@
             @endif
 
             {{-- Recent Results --}}
+            @if(Helper::hasModule('homework'))
+            @php $recentHomework = $recentHomework ?? collect(); @endphp
+            <div class="card stu-card overflow-hidden">
+                <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="avatar avatar-sm bg-label-primary rounded-3 d-flex align-items-center justify-content-center">
+                            <i class="icon-base ti tabler-notebook fs-5"></i>
+                        </span>
+                        <h6 class="card-title mb-0 fw-bold text-heading">{{ __('homework.portal.recent_title') }}</h6>
+                    </div>
+                    <a href="{{ route('tenant.student.homework') }}" class="btn btn-xs btn-outline-primary rounded-pill">
+                        All <i class="icon-base ti tabler-chevron-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-3">
+                    @if($recentHomework->isEmpty())
+                        <x-empty-state
+                            icon="notebook-off"
+                            color="secondary"
+                            compact
+                            :title="__('homework.portal.no_recent')"
+                        />
+                    @else
+                        <ul class="list-unstyled mb-0">
+                            @foreach($recentHomework as $hw)
+                                @php $hwStatus = $hw->submissions->first()?->status ?? 'pending'; @endphp
+                                <li class="d-flex justify-content-between align-items-start gap-2 {{ !$loop->last ? 'mb-3 pb-2 border-bottom' : '' }}">
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold text-heading small text-truncate">{{ $hw->title }}</div>
+                                        <small class="text-muted">
+                                            {{ $hw->subject_name }} · {{ $hw->work_date?->format('d M') }}
+                                            @if($hw->due_date)
+                                                · Due {{ $hw->due_date->format('d M') }}
+                                            @endif
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-label-{{ $hwStatus === 'checked' ? 'success' : ($hwStatus === 'submitted' ? 'info' : 'warning') }} rounded-pill small flex-shrink-0">
+                                        {{ __('homework.statuses.' . $hwStatus) }}
+                                    </span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+            @endif
+
+            {{-- Recent Results --}}
             @if(Helper::hasModule('exams_results'))
             <div class="card stu-card overflow-hidden">
                 <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3 px-4">

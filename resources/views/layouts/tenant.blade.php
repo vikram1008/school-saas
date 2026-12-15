@@ -271,7 +271,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 4. ACADEMICS & EXAMS ── --}}
-            @if(Helper::hasModule('timetable', 'exams_results'))
+            @if(Helper::hasModule('timetable', 'homework', 'exams_results'))
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Academics &amp; Exams / परीक्षा</span>
             </li>
@@ -282,6 +282,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.timetable.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-calendar-time"></i>
                 <div>Timetable / समय-सारणी</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('homework'))
+            <li class="menu-item {{ request()->routeIs('tenant.homework.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.homework.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-notebook"></i>
+                <div>{{ __('homework.menu.title') }}</div>
               </a>
             </li>
             @endif
@@ -499,6 +508,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowLeave = Helper::hasModule('leave');
               $staffShowManageTimetable = $staffUser->hasPermission('can_manage_timetable');
               $staffShowViewTimetable = $staffUser->hasPermission('can_view_timetable');
+              $staffShowHomework = $staffUser->hasAnyPermission('can_view_homework', 'can_manage_homework');
               $staffShowExams = $staffUser->hasAnyPermission('can_view_exams', 'can_manage_exams');
               $staffShowManageExams = $staffUser->hasPermission('can_manage_exams');
               $staffShowReportCards = $staffUser->hasPermission('can_view_report_cards');
@@ -751,7 +761,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 4. ACADEMICS & EXAMS ── --}}
-            @if($staffShowManageTimetable || $staffShowViewTimetable || $staffShowMarks || $staffShowExams || $staffShowReportCards || $staffShowManageExams)
+            @if($staffShowManageTimetable || $staffShowViewTimetable || $staffShowHomework || $staffShowMarks || $staffShowExams || $staffShowReportCards || $staffShowManageExams)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Academics &amp; Exams</span>
             </li>
@@ -771,6 +781,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.timetable.teacher') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-calendar"></i>
                 <div>My Timetable</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowHomework)
+            <li class="menu-item {{ request()->routeIs('tenant.homework.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.homework.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-notebook"></i>
+                <div>{{ __('homework.menu.title') }}</div>
               </a>
             </li>
             @endif
@@ -902,7 +921,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @php
               $__parentProfile = auth('tenant')->user()?->parentProfile;
               $__children = $__parentProfile?->students ?? collect();
-              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'library');
+              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'homework', 'library');
             @endphp
 
             <li class="menu-header small text-uppercase mt-2">
@@ -996,6 +1015,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               </li>
               @endif
 
+              @if(Helper::hasModule('homework'))
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.homework*') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.homework', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-notebook"></i>
+                  <div>{{ __('homework.menu.title') }}</div>
+                </a>
+              </li>
+              @endif
+
               @if(Helper::hasModule('library'))
               <li class="menu-item {{ request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
                 <a href="{{ route('tenant.parent-portal.library', $__singleChild->id) }}" class="menu-link">
@@ -1016,6 +1044,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     || (request()->routeIs('tenant.parent-portal.fees') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.homework*') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id);
                 @endphp
                 <li class="menu-item {{ $isChildActive ? 'active open' : '' }}">
@@ -1054,6 +1083,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     <li class="menu-item {{ request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
                       <a href="{{ route('tenant.parent-portal.timetable', $__child->id) }}" class="menu-link">
                         <div>Timetable / समय-सारणी</div>
+                      </a>
+                    </li>
+                    @endif
+                    @if(Helper::hasModule('homework'))
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.homework*') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.homework', $__child->id) }}" class="menu-link">
+                        <div>{{ __('homework.menu.title') }}</div>
                       </a>
                     </li>
                     @endif
@@ -1118,6 +1154,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.student.timetable') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-clock-hour-4"></i>
                 <div>Timetable</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('homework'))
+            <li class="menu-item {{ request()->routeIs('tenant.student.homework*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.homework') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-notebook"></i>
+                <div>{{ __('homework.menu.title') }}</div>
               </a>
             </li>
             @endif

@@ -19,6 +19,7 @@
     ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'],                                    'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
     ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],                                         'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
     ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable', 'tenant.student.print-timetable'],   'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
+    ['route' => 'tenant.student.homework',   'patterns' => ['tenant.student.homework*'],                                      'label' => __('homework.menu.short'), 'icon' => 'tabler-notebook', 'module' => 'homework'],
     ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results', 'tenant.student.print-report-card'],   'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
     ['route' => 'tenant.student.library',    'patterns' => ['tenant.student.library'],                                       'label' => 'Library',      'icon' => 'tabler-books',             'module' => 'library'],
     ['route' => 'tenant.student.notices',    'patterns' => ['tenant.student.notices'],                                       'label' => 'Notices',      'icon' => 'tabler-speakerphone',      'module' => 'notices'],

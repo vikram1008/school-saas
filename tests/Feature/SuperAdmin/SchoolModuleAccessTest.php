@@ -56,13 +56,16 @@ test('super admin can view school module permissions page', function () {
         'enabled_modules' => array_merge(ModuleRegistry::defaults(), ['library' => false]),
     ]);
 
+    $totalModules = count(ModuleRegistry::keys());
+    $enabledModules = $totalModules - 1;
+
     $this->actingAs($admin)
         ->get(route('superadmin.schools.modules.edit', $school))
         ->assertOk()
         ->assertSee('School Module Permissions')
         ->assertSee('Library Management')
         ->assertSee('Always On · Core')
-        ->assertSee('15 / 16 Enabled');
+        ->assertSee("{$enabledModules} / {$totalModules} Enabled");
 });
 
 test('super admin can disable and re-enable specific modules for a school', function () {
@@ -143,10 +146,13 @@ test('super admin can configure modules while provisioning a new school', functi
         ->and($created->hasModule('timetable'))->toBeFalse()
         ->and($created->hasModule('fees'))->toBeTrue();
 
+    $totalModules = count(ModuleRegistry::keys());
+    $enabledModules = $totalModules - 2;
+
     $this->actingAs($admin)
         ->get(route('superadmin.schools.show', $created))
         ->assertOk()
-        ->assertSee('14 of 16 configurable modules enabled');
+        ->assertSee("{$enabledModules} of {$totalModules} configurable modules enabled");
 
     $this->actingAs($admin)
         ->get(route('superadmin.schools.edit', $created))

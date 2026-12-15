@@ -10,6 +10,8 @@ use App\Models\Exam;
 use App\Models\FeeCollection;
 use App\Models\FeeCollectionItem;
 use App\Models\FeeDemand;
+use App\Models\Homework;
+use App\Models\HomeworkAttachment;
 use App\Models\LibraryMember;
 use App\Models\Notice;
 use App\Models\SchoolEvent;
@@ -17,6 +19,7 @@ use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
+use App\Services\HomeworkService;
 use App\Services\ResultService;
 use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
@@ -24,6 +27,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentDashboardController extends Controller
 {
@@ -37,6 +42,11 @@ class StudentDashboardController extends Controller
     private function timetableService(): TimetableService
     {
         return $this->timetableService ??= app(TimetableService::class);
+    }
+
+    private function homeworkService(): HomeworkService
+    {
+        return app(HomeworkService::class);
     }
 
     private function getStudentProfile(array $relations = []): ?StudentProfile
@@ -192,6 +202,18 @@ class StudentDashboardController extends Controller
                 ->values();
         }
 
+        // ── Homework & Classwork ─────────────────────────────────────
+        $recentHomework = ($student->class_id && (! $school || $school->hasModule('homework')))
+            ? Homework::published()
+                ->forStudent($student)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->with(['attachments', 'submissions' => fn ($q) => $q->where('student_profile_id', $student->id)])
+                ->orderByDesc('work_date')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get()
+            : collect();
+
         return view('tenant.students.dashboard', compact(
             'student',
             'activeYear',
@@ -213,7 +235,8 @@ class StudentDashboardController extends Controller
             'todaySchedule',
             'todayRows',
             'hasTimetable',
-            'todayName'
+            'todayName',
+            'recentHomework'
         ));
     }
 
@@ -617,5 +640,61 @@ class StudentDashboardController extends Controller
             'printMonthRouteName' => 'tenant.student.calendar.print',
             'portalLabel' => __('calendar.print.student_title'),
         ]);
+    }
+
+    /**
+     * Daily/weekly Homework & Classwork view for the authenticated student.
+     */
+    public function homework(Request $request): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+        $viewMode = $request->input('view', 'weekly');
+        if (! in_array($viewMode, ['daily', 'weekly', 'all'], true)) {
+            $viewMode = 'weekly';
+        }
+
+        $filters = [
+            'view' => $viewMode,
+            'date' => $request->input('date'),
+            'type' => $request->input('type'),
+            'subject' => $request->input('subject'),
+            'status' => $request->input('status'),
+        ];
+
+        $referenceDate = $this->homeworkService()->parseDateOrToday($filters['date']);
+        $homeworks = $this->homeworkService()
+            ->buildPortalQueryForStudent($student, $filters, $activeYear)
+            ->paginate(15)
+            ->withQueryString();
+
+        $subjects = $this->homeworkService()->resolveSubjectsForStudent($student);
+        $summary = $this->homeworkService()->portalSummaryForStudent($student, $activeYear);
+
+        return view('tenant.students.homework', [
+            'student' => $student,
+            'activeYear' => $activeYear,
+            'homeworks' => $homeworks,
+            'subjects' => $subjects,
+            'viewMode' => $viewMode,
+            'referenceDate' => $referenceDate,
+            'filters' => $filters,
+            'summary' => $summary,
+        ]);
+    }
+
+    public function downloadHomeworkAttachment(Homework $homework, HomeworkAttachment $attachment): BinaryFileResponse|StreamedResponse
+    {
+        $student = $this->getStudentProfile();
+
+        if (! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        return $this->homeworkService()->downloadAttachmentForStudent($student, $homework, $attachment);
     }
 }

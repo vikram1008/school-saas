@@ -23,6 +23,8 @@ class ModuleRegistry
         'can_view_report_cards' => ['exams_results'],
         'can_manage_timetable' => ['timetable'],
         'can_view_timetable' => ['timetable'],
+        'can_view_homework' => ['homework'],
+        'can_manage_homework' => ['homework'],
         'can_post_notices' => ['notices'],
         'can_view_notices' => ['notices'],
         'can_view_calendar' => ['school_calendar'],
