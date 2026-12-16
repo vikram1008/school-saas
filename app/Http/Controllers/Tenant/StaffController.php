@@ -7,6 +7,8 @@ use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
 use App\Models\LeaveApplication;
 use App\Models\LibraryMember;
+use App\Models\PayrollItem;
+use App\Models\PayrollRun;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffAddress;
@@ -260,6 +262,19 @@ class StaffController extends Controller
         $hasAttendanceModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'staff_attendance');
         $hasLeaveModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'leave');
         $hasLibraryModule = ModuleRegistry::isEnabledFor($currentTenant, 'library');
+        $hasPayrollModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'payroll');
+
+        $activeSalaryStructure = $hasPayrollModule
+            ? $staff->activeSalaryStructure()->with('items.component')->first()
+            : null;
+        $recentPayslips = $hasPayrollModule
+            ? PayrollItem::with('run')
+                ->where('staff_profile_id', $staff->id)
+                ->whereHas('run', fn ($q) => $q->where('status', PayrollRun::STATUS_LOCKED))
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get()
+            : collect();
 
         $academicContext = $this->buildAcademicContext($staff, $activeYear, $hasTimetableModule);
         $attendanceContext = $this->buildAttendanceContext($staff, $hasAttendanceModule);
@@ -284,6 +299,9 @@ class StaffController extends Controller
                 'hasAttendanceModule' => $hasAttendanceModule,
                 'hasLeaveModule' => $hasLeaveModule,
                 'hasLibraryModule' => $hasLibraryModule,
+                'hasPayrollModule' => $hasPayrollModule,
+                'activeSalaryStructure' => $activeSalaryStructure,
+                'recentPayslips' => $recentPayslips,
                 'libraryMember' => $libraryMember,
                 'timetableDays' => TimetableSlot::dayLabels(),
             ],

@@ -270,6 +270,37 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
 
+            @if(Helper::hasModule('payroll'))
+            @if(!Helper::hasModule('fees'))
+            <li class="menu-header small text-uppercase">
+              <span class="menu-header-text">{{ __('payroll.menu.section_finance') }}</span>
+            </li>
+            @endif
+            <li class="menu-item {{ request()->routeIs('tenant.payroll.index', 'tenant.payroll.components*', 'tenant.payroll.structures*', 'tenant.payroll.runs*', 'tenant.payroll.payslips*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-wallet"></i>
+                <div>{{ __('payroll.menu.title') }}</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.index', 'tenant.payroll.runs*', 'tenant.payroll.payslips*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.index') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.runs') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.structures*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.structures.index') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.structures') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.components*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.components') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.components') }}</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            @endif
+
             {{-- ── 4. ACADEMICS & EXAMS ── --}}
             @if(Helper::hasModule('timetable', 'homework', 'exams_results'))
             <li class="menu-header small text-uppercase">
@@ -516,6 +547,8 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowStaffAttReports = $staffUser->hasPermission('can_view_staff_attendance_reports');
               $staffShowFeeReports = $staffUser->hasPermission('can_view_fee_reports');
               $staffShowFeeSetup = $staffUser->hasPermission('can_manage_fee_setup');
+              $staffShowMyPayslips = Helper::hasModule('payroll');
+              $staffShowPayroll = $staffUser->hasAnyPermission('can_view_payroll', 'can_manage_payroll');
               $staffShowStudents = $staffUser->hasAnyPermission('can_view_students', 'can_manage_students');
               $staffShowManageStudents = $staffUser->hasPermission('can_manage_students');
               $staffShowPromoteStudents = $staffUser->hasPermission('can_promote_students');
@@ -704,10 +737,43 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 3. FEES & FINANCE ── --}}
-            @if($staffShowCollectFees || $staffShowFeeReports || $staffShowFeeSetup)
+            @if($staffShowCollectFees || $staffShowFeeReports || $staffShowFeeSetup || $staffShowMyPayslips || $staffShowPayroll)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Fees &amp; Finance</span>
             </li>
+            @if($staffShowMyPayslips)
+            <li class="menu-item {{ request()->routeIs('tenant.payroll.my-payslips*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.payroll.my-payslips') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-receipt-rupee"></i>
+                <div>{{ __('payroll.menu.my_payslips') }}</div>
+              </a>
+            </li>
+            @endif
+            @if($staffShowPayroll)
+            <li class="menu-item {{ request()->routeIs('tenant.payroll.index', 'tenant.payroll.components*', 'tenant.payroll.structures*', 'tenant.payroll.runs*', 'tenant.payroll.payslips*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-wallet"></i>
+                <div>{{ __('payroll.menu.title') }}</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.index', 'tenant.payroll.runs*', 'tenant.payroll.payslips*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.index') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.runs') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.structures*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.structures.index') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.structures') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.payroll.components*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.payroll.components') }}" class="menu-link">
+                    <div>{{ __('payroll.menu.components') }}</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            @endif
             @if($staffShowCollectFees)
             <li class="menu-item {{ request()->routeIs('tenant.fees.collections.create') ? 'active' : '' }}">
               <a href="{{ route('tenant.fees.collections.create') }}" class="menu-link">
@@ -1534,7 +1600,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
        */
       document.addEventListener('submit', function (e) {
         var form = e.target;
-        if (form.dataset.noLoading === 'true') { return; }
+        if (e.defaultPrevented || form.dataset.noLoading === 'true') { return; }
 
         var btn = form.querySelector('[type="submit"]:not([data-no-loading="true"])');
         if (!btn || btn.disabled) { return; }

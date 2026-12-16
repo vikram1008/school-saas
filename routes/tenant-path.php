@@ -36,6 +36,7 @@ use App\Http\Controllers\Tenant\NotificationController;
 use App\Http\Controllers\Tenant\ParentController;
 use App\Http\Controllers\Tenant\ParentPortalController;
 use App\Http\Controllers\Tenant\PasswordController;
+use App\Http\Controllers\Tenant\PayrollController;
 use App\Http\Controllers\Tenant\PortalSwitchController;
 use App\Http\Controllers\Tenant\ReportCardController;
 use App\Http\Controllers\Tenant\SchoolCalendarController;
@@ -481,6 +482,60 @@ Route::prefix('/school/{tenant}')->middleware([
                 Route::post('/overrides', [FeeOverrideController::class, 'store'])->name('overrides.store');
                 Route::delete('/overrides/{override}', [FeeOverrideController::class, 'destroy'])->name('overrides.destroy');
                 Route::get('/overrides/search-students', [FeeOverrideController::class, 'searchStudents'])->name('overrides.search-students');
+            });
+
+            // ── Staff Payroll (management + self-service My Payslips)
+            Route::middleware('module:payroll')->group(function () {
+                Route::get('/my-payslips', [PayrollController::class, 'myPayslips'])
+                    ->name('tenant.payroll.my-payslips');
+                Route::get('/my-payslips/{payrollItem}/print', [PayrollController::class, 'myPayslipPrint'])
+                    ->whereNumber('payrollItem')
+                    ->name('tenant.payroll.my-payslips.print');
+
+                Route::prefix('payroll')->name('tenant.payroll.')->group(function () {
+                    Route::get('/', [PayrollController::class, 'index'])->name('index');
+                    Route::get('/components', [PayrollController::class, 'components'])->name('components');
+                    Route::post('/components', [PayrollController::class, 'storeComponent'])->name('components.store');
+                    Route::put('/components/{component}', [PayrollController::class, 'updateComponent'])
+                        ->whereNumber('component')
+                        ->name('components.update');
+                    Route::delete('/components/{component}', [PayrollController::class, 'destroyComponent'])
+                        ->whereNumber('component')
+                        ->name('components.destroy');
+                    Route::patch('/leave-types/{leaveType}/paid-status', [PayrollController::class, 'toggleLeaveTypePaid'])
+                        ->whereNumber('leaveType')
+                        ->name('leave-types.toggle-paid');
+
+                    Route::get('/structures', [PayrollController::class, 'structures'])->name('structures.index');
+                    Route::get('/structures/{staff}', [PayrollController::class, 'staffStructure'])
+                        ->whereNumber('staff')
+                        ->name('structures.staff');
+                    Route::post('/structures', [PayrollController::class, 'storeStructure'])->name('structures.store');
+
+                    Route::post('/runs/generate', [PayrollController::class, 'generateRun'])->name('runs.generate');
+                    Route::get('/runs/{payrollRun}', [PayrollController::class, 'showRun'])
+                        ->whereNumber('payrollRun')
+                        ->name('runs.show');
+                    Route::patch('/runs/{payrollRun}/items/{payrollItem}', [PayrollController::class, 'updateItem'])
+                        ->whereNumber(['payrollRun', 'payrollItem'])
+                        ->name('runs.items.update');
+                    Route::post('/runs/{payrollRun}/lock', [PayrollController::class, 'lockRun'])
+                        ->whereNumber('payrollRun')
+                        ->name('runs.lock');
+                    Route::delete('/runs/{payrollRun}', [PayrollController::class, 'destroyRun'])
+                        ->whereNumber('payrollRun')
+                        ->name('runs.destroy');
+                    Route::post('/runs/{payrollRun}/items/{payrollItem}/pay', [PayrollController::class, 'markPaid'])
+                        ->whereNumber(['payrollRun', 'payrollItem'])
+                        ->name('runs.items.pay');
+                    Route::post('/runs/{payrollRun}/bulk-pay', [PayrollController::class, 'bulkMarkPaid'])
+                        ->whereNumber('payrollRun')
+                        ->name('runs.bulk-pay');
+
+                    Route::get('/payslips/{payrollItem}/print', [PayrollController::class, 'printPayslip'])
+                        ->whereNumber('payrollItem')
+                        ->name('payslips.print');
+                });
             });
 
             // ── Grade Scales

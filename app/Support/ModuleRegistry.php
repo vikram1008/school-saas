@@ -33,6 +33,8 @@ class ModuleRegistry
         'can_waive_fees' => ['fees'],
         'can_view_fee_reports' => ['fees'],
         'can_manage_fee_setup' => ['fees'],
+        'can_view_payroll' => ['payroll'],
+        'can_manage_payroll' => ['payroll'],
         'can_view_students' => [],
         'can_view_student_contact_info' => [],
         'can_view_all_classes' => [],

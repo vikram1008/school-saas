@@ -1000,8 +1000,20 @@
                                 @if($canViewSensitiveHr)
                                 <div class="col-sm-4">
                                     <div class="staff-info-label">Monthly Salary</div>
-                                    <div class="staff-info-value {{ $staff->salary ? 'text-success fw-bold' : '' }}">
-                                        {{ $staff->salary ? Helpers::formatCurrency($staff->salary).'/mo' : '—' }}
+                                    <div class="staff-info-value {{ ($activeSalaryStructure?->net_salary ?? $staff->salary) ? 'text-success fw-bold' : '' }}">
+                                        @if($hasPayrollModule && $activeSalaryStructure)
+                                            {{ Helpers::formatCurrency($activeSalaryStructure->net_salary) }}/mo
+                                            <small class="text-muted fw-normal d-block">
+                                                Gross: {{ Helpers::formatCurrency($activeSalaryStructure->gross_salary) }}
+                                            </small>
+                                        @else
+                                            {{ $staff->salary ? Helpers::formatCurrency($staff->salary).'/mo' : '—' }}
+                                        @endif
+                                        @if($hasPayrollModule && $viewer?->hasAnyPermission('can_view_payroll', 'can_manage_payroll'))
+                                            <a href="{{ route('tenant.payroll.structures.staff', $staff) }}" class="small fw-semibold text-primary text-decoration-none d-inline-block mt-1 staff-no-print">
+                                                <i class="ti tabler-wallet me-1"></i>{{ __('payroll.actions.manage_structure') }}
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                                 @endif

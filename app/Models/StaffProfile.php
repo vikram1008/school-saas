@@ -41,6 +41,10 @@ class StaffProfile extends Model
         'employment_type',
         'status',
         'salary',
+        'bank_name',
+        'bank_account_number',
+        'ifsc_code',
+        'uan_number',
         'emergency_contact_name',
         'emergency_contact_phone',
     ];
@@ -90,6 +94,27 @@ class StaffProfile extends Model
     {
         return $this->hasMany(LeaveApplication::class, 'applicant_id')
             ->where('applicant_type', 'staff');
+    }
+
+    public function salaryStructures(): HasMany
+    {
+        return $this->hasMany(StaffSalaryStructure::class, 'staff_profile_id')
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
+    public function activeSalaryStructure(): HasOne
+    {
+        return $this->hasOne(StaffSalaryStructure::class, 'staff_profile_id')
+            ->where('is_active', true)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
+    public function payrollItems(): HasMany
+    {
+        return $this->hasMany(PayrollItem::class, 'staff_profile_id')
+            ->orderByDesc('id');
     }
 
     public function libraryMember(): HasOne

@@ -190,6 +190,10 @@
           $actions = [];
           if(Helper::hasModule('staff_attendance'))
             $actions[] = ['route'=>'tenant.attendance.my','label'=>'My Attendance','sub'=>'Personal monthly attendance log','icon'=>'tabler-calendar-user','color'=>'success'];
+          if(Helper::hasModule('payroll'))
+            $actions[] = ['route'=>'tenant.payroll.my-payslips','label'=>__('payroll.menu.my_payslips'),'sub'=>__('payroll.menu.my_payslips_sub'),'icon'=>'tabler-receipt-rupee','color'=>'primary'];
+          if($user->hasAnyPermission('can_view_payroll', 'can_manage_payroll'))
+            $actions[] = ['route'=>'tenant.payroll.index','label'=>__('payroll.menu.title'),'sub'=>__('payroll.menu.title_sub'),'icon'=>'tabler-wallet','color'=>'success'];
           if($user->hasPermission('can_mark_student_attendance'))
             $actions[] = ['route'=>'tenant.attendance.students.index','label'=>'Mark Attendance','sub'=>'Student attendance','icon'=>'tabler-user-check','color'=>'primary'];
           if($user->hasPermission('can_mark_staff_attendance'))

@@ -124,6 +124,7 @@ test('every configurable module route returns 403 when disabled and 200 when ena
         ->assertOk();
 })->with([
     'fees' => ['fees', '/fees/collections'],
+    'payroll' => ['payroll', '/payroll'],
     'student_attendance' => ['student_attendance', '/attendance/students'],
     'staff_attendance' => ['staff_attendance', '/attendance/staff'],
     'exams_results' => ['exams_results', '/results/exams'],

@@ -15,6 +15,7 @@ class LeaveType extends Model
         'name',
         'name_hi',
         'max_days_per_year',
+        'is_paid',
         'requires_document',
         'applicable_to_students',
         'applicable_to_staff',
@@ -23,6 +24,7 @@ class LeaveType extends Model
     ];
 
     protected $casts = [
+        'is_paid' => 'boolean',
         'requires_document' => 'boolean',
         'applicable_to_students' => 'boolean',
         'applicable_to_staff' => 'boolean',
@@ -47,5 +49,10 @@ class LeaveType extends Model
     public function scopeForStaff($query)
     {
         return $query->where('applicable_to_staff', true);
+    }
+
+    public function scopePaid($query)
+    {
+        return $query->where('is_paid', true);
     }
 }

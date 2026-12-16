@@ -39,6 +39,14 @@ return [
             'category' => 'Finance',
             'default_enabled' => true,
         ],
+        'payroll' => [
+            'label' => 'Staff Payroll',
+            'description' => 'Salary components, staff salary structures, attendance & leave LOP payroll runs, salary payments, and printable payslips.',
+            'icon' => 'tabler-wallet',
+            'color' => 'success',
+            'category' => 'Finance',
+            'default_enabled' => true,
+        ],
         'student_attendance' => [
             'label' => 'Student Attendance',
             'description' => 'Daily student attendance marking, monthly student reports, and student/parent attendance tracking.',

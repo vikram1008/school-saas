@@ -21,7 +21,8 @@ class SchoolCalendarService
         CarbonInterface|string $date,
         bool $includeWeeklyOff = false,
         ?int $classId = null,
-        array $weeklyOffDays = [CarbonInterface::SUNDAY]
+        array $weeklyOffDays = [CarbonInterface::SUNDAY],
+        bool $forStaff = false
     ): bool {
         $carbonDate = $this->parseDate($date);
 
@@ -29,17 +30,17 @@ class SchoolCalendarService
             return true;
         }
 
-        return $this->getHolidayForDate($carbonDate, $classId) !== null;
+        return $this->getHolidayForDate($carbonDate, $classId, $forStaff) !== null;
     }
 
     /**
      * Return the matching published holiday/vacation SchoolEvent for a date, if any.
      */
-    public function getHolidayForDate(CarbonInterface|string $date, ?int $classId = null): ?SchoolEvent
+    public function getHolidayForDate(CarbonInterface|string $date, ?int $classId = null, bool $forStaff = false): ?SchoolEvent
     {
         $dateStr = $this->parseDate($date)->toDateString();
 
-        return $this->holidayQuery($classId)
+        return $this->holidayQuery($classId, $forStaff)
             ->whereDate('start_date', '<=', $dateStr)
             ->whereDate('end_date', '>=', $dateStr)
             ->orderBy('start_date')
@@ -54,7 +55,8 @@ class SchoolCalendarService
     public function isWorkingDay(
         CarbonInterface|string $date,
         array $weeklyOffDays = [CarbonInterface::SUNDAY],
-        ?int $classId = null
+        ?int $classId = null,
+        bool $forStaff = false
     ): bool {
         $carbonDate = $this->parseDate($date);
 
@@ -62,7 +64,7 @@ class SchoolCalendarService
             return false;
         }
 
-        return ! $this->isHoliday($carbonDate, false, $classId, $weeklyOffDays);
+        return ! $this->isHoliday($carbonDate, false, $classId, $weeklyOffDays, $forStaff);
     }
 
     /**
@@ -75,31 +77,49 @@ class SchoolCalendarService
         CarbonInterface|string $from,
         CarbonInterface|string $to,
         array $weeklyOffDays = [CarbonInterface::SUNDAY],
-        ?int $classId = null
+        ?int $classId = null,
+        bool $forStaff = false
     ): int {
+        return count($this->getWorkingDayDates($from, $to, $weeklyOffDays, $classId, $forStaff));
+    }
+
+    /**
+     * Return unique YYYY-MM-DD working-day dates in [$from, $to].
+     *
+     * @param  list<int>  $weeklyOffDays
+     * @return list<string>
+     */
+    public function getWorkingDayDates(
+        CarbonInterface|string $from,
+        CarbonInterface|string $to,
+        array $weeklyOffDays = [CarbonInterface::SUNDAY],
+        ?int $classId = null,
+        bool $forStaff = false
+    ): array {
         $start = $this->parseDate($from)->startOfDay();
         $end = $this->parseDate($to)->startOfDay();
 
         if ($start->greaterThan($end)) {
-            return 0;
+            return [];
         }
 
-        $holidayDates = array_flip($this->getHolidayDatesInRange($start, $end, $classId));
-        $workingDays = 0;
+        $holidayDates = array_flip($this->getHolidayDatesInRange($start, $end, $classId, $forStaff));
+        $dates = [];
 
         foreach (CarbonPeriod::create($start, $end) as $day) {
             if (in_array($day->dayOfWeek, $weeklyOffDays, true)) {
                 continue;
             }
 
-            if (isset($holidayDates[$day->toDateString()])) {
+            $dateStr = $day->toDateString();
+            if (isset($holidayDates[$dateStr])) {
                 continue;
             }
 
-            $workingDays++;
+            $dates[] = $dateStr;
         }
 
-        return $workingDays;
+        return $dates;
     }
 
     /**
@@ -110,7 +130,8 @@ class SchoolCalendarService
     public function getHolidayDatesInRange(
         CarbonInterface|string $from,
         CarbonInterface|string $to,
-        ?int $classId = null
+        ?int $classId = null,
+        bool $forStaff = false
     ): array {
         $start = $this->parseDate($from)->startOfDay();
         $end = $this->parseDate($to)->startOfDay();
@@ -119,7 +140,7 @@ class SchoolCalendarService
             return [];
         }
 
-        $events = $this->holidayQuery($classId)
+        $events = $this->holidayQuery($classId, $forStaff)
             ->overlappingRange($start, $end)
             ->get(['id', 'start_date', 'end_date']);
 
@@ -151,7 +172,8 @@ class SchoolCalendarService
         int $year,
         int $month,
         ?int $classId = null,
-        array $weeklyOffDays = [CarbonInterface::SUNDAY]
+        array $weeklyOffDays = [CarbonInterface::SUNDAY],
+        bool $forStaff = false
     ): array {
         $start = Carbon::createFromDate($year, $month, 1)->startOfMonth();
         $end = $start->copy()->endOfMonth();
@@ -164,8 +186,8 @@ class SchoolCalendarService
             }
         }
 
-        $holidayDates = $this->getHolidayDatesInRange($start, $end, $classId);
-        $workingDays = $this->getWorkingDays($start, $end, $weeklyOffDays, $classId);
+        $holidayDates = $this->getHolidayDatesInRange($start, $end, $classId, $forStaff);
+        $workingDays = $this->getWorkingDays($start, $end, $weeklyOffDays, $classId, $forStaff);
 
         return [
             'total_days' => $totalDays,
@@ -582,19 +604,23 @@ class SchoolCalendarService
         ];
     }
 
-    protected function holidayQuery(?int $classId = null): Builder
+    protected function holidayQuery(?int $classId = null, bool $forStaff = false): Builder
     {
         return SchoolEvent::query()
             ->published()
             ->holidays()
-            ->where(function (Builder $q) use ($classId): void {
-                $q->where('audience_type', '!=', SchoolEvent::AUDIENCE_CLASSES);
+            ->when($forStaff, function (Builder $q): void {
+                $q->whereIn('audience_type', [SchoolEvent::AUDIENCE_ALL, SchoolEvent::AUDIENCE_STAFF]);
+            }, function (Builder $q) use ($classId): void {
+                $q->where(function (Builder $sub) use ($classId): void {
+                    $sub->where('audience_type', '!=', SchoolEvent::AUDIENCE_CLASSES);
 
-                if ($classId !== null) {
-                    $q->orWhereHas('targetClasses', function (Builder $targetQuery) use ($classId): void {
-                        $targetQuery->where('classes.id', $classId);
-                    });
-                }
+                    if ($classId !== null) {
+                        $sub->orWhereHas('targetClasses', function (Builder $targetQuery) use ($classId): void {
+                            $targetQuery->where('classes.id', $classId);
+                        });
+                    }
+                });
             });
     }
 
