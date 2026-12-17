@@ -243,6 +243,7 @@ class Plan extends Model
                     'homework',
                     'exams_results',
                     'library',
+                    'inventory',
                     'notices',
                     'school_calendar',
                     'portal_banners',

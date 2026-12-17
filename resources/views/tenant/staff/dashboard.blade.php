@@ -229,6 +229,8 @@
             $actions[] = ['route'=>'tenant.data-import.index','label'=>__('data_import.menu.title'),'sub'=>__('data_import.menu.subtitle'),'icon'=>'tabler-database-import','color'=>'info'];
           if($user->hasPermission('can_manage_library'))
             $actions[] = ['route'=>'tenant.library.dashboard','label'=>'Library','sub'=>'Manage books & circulation','icon'=>'tabler-books','color'=>'primary'];
+          if($user->hasAnyPermission('can_view_inventory', 'can_manage_inventory'))
+            $actions[] = ['route'=>'tenant.inventory.dashboard','label'=>__('inventory.menu.title'),'sub'=>__('inventory.menu.title_sub'),'icon'=>'tabler-packages','color'=>'primary'];
           if($user->hasAnyPermission('can_manage_students', 'can_view_students'))
             $actions[] = ['route'=>'tenant.students.index','label'=>'Students','sub'=>$user->hasPermission('can_manage_students') ? 'View & manage students' : 'View student directory','icon'=>'tabler-users','color'=>'primary'];
           if($user->hasAnyPermission('can_manage_parents', 'can_view_parents'))

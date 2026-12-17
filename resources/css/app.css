@@ -330,6 +330,28 @@
   padding-right: 2.6rem !important;
 }
 
+/* Flatpickr modal & full-width wrapper compatibility */
+.app-input-icon-wrap .flatpickr-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.flatpickr-calendar.open,
+.flatpickr-calendar.inline {
+  z-index: 1105 !important;
+}
+
+.flatpickr-calendar.static {
+  top: calc(100% + 2px);
+  left: 0;
+  right: auto;
+}
+
+.flatpickr-calendar.static.rightMost {
+  left: auto;
+  right: 0;
+}
+
 /* ==============================================================================
  * Badges & Indicators
  * ============================================================================== */

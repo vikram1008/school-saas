@@ -49,6 +49,8 @@ class StaffPermission extends Model
         'can_view_parents',
         'can_manage_parents',
         'can_manage_library',
+        'can_view_inventory',
+        'can_manage_inventory',
         'can_approve_student_leave',
     ];
 
@@ -89,6 +91,8 @@ class StaffPermission extends Model
         'can_view_parents' => 'boolean',
         'can_manage_parents' => 'boolean',
         'can_manage_library' => 'boolean',
+        'can_view_inventory' => 'boolean',
+        'can_manage_inventory' => 'boolean',
         'can_approve_student_leave' => 'boolean',
     ];
 
@@ -140,6 +144,8 @@ class StaffPermission extends Model
             'can_view_parents' => false,
             'can_manage_parents' => false,
             'can_manage_library' => false,
+            'can_view_inventory' => false,
+            'can_manage_inventory' => false,
             'can_approve_student_leave' => false,
         ];
 
@@ -226,6 +232,8 @@ class StaffPermission extends Model
             'can_view_parents' => ['label' => 'View Parents', 'description' => 'Access parent directory', 'icon' => 'tabler-users-group', 'group' => 'People', 'modules' => []],
             'can_manage_parents' => ['label' => 'Manage Parents', 'description' => 'Edit parents, link students & reset passwords', 'icon' => 'tabler-user-cog', 'group' => 'People', 'modules' => []],
             'can_manage_library' => ['label' => 'Manage Library', 'description' => 'Issue, return, and manage library books', 'icon' => 'tabler-books', 'group' => 'Library', 'modules' => ['library']],
+            'can_view_inventory' => ['label' => 'View Inventory & Reports', 'description' => 'View inventory analytics, stock levels, purchase orders, issues, and stock reports', 'icon' => 'tabler-packages', 'group' => 'Inventory', 'modules' => ['inventory']],
+            'can_manage_inventory' => ['label' => 'Manage Inventory & Assets', 'description' => 'Manage items, stores, vendors, POs, GRNs, issues, transfers, stock adjustments, and fixed assets', 'icon' => 'tabler-building-warehouse', 'group' => 'Inventory', 'modules' => ['inventory']],
             'can_approve_student_leave' => ['label' => 'Approve Student Leave', 'description' => 'Review and approve/reject student leave applications', 'icon' => 'tabler-calendar-check', 'group' => 'Leave', 'modules' => ['leave']],
         ];
     }

@@ -357,7 +357,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & COMMUNICATION ── --}}
-            @if(Helper::hasModule('notices', 'school_calendar', 'portal_banners', 'library', 'id_cards'))
+            @if(Helper::hasModule('notices', 'school_calendar', 'portal_banners', 'library', 'inventory', 'id_cards'))
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -444,6 +444,10 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 </li>
               </ul>
             </li>
+            @endif
+
+            @if(Helper::hasModule('inventory'))
+              @include('tenant.inventory.partials._sidebar-menu')
             @endif
 
             {{-- ── 6. ACADEMIC SETUP ── --}}
@@ -566,6 +570,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowStaff = $staffUser->hasPermission('can_view_staff');
               $staffShowParents = $staffUser->hasAnyPermission('can_view_parents', 'can_manage_parents');
               $staffShowLibrary = $staffUser->hasPermission('can_manage_library');
+              $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_manage_inventory');
               $staffShowIdCards = $staffUser->hasPermission('can_generate_id_cards');
               $staffShowDataImport = $staffShowManageStudents || ($staffShowFeeSetup && Helper::hasModule('fees'));
             @endphp
@@ -907,7 +912,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & LIBRARY ── --}}
-            @if($staffShowNotices || $staffShowCalendar || $staffShowBanners || $staffShowLibrary || $staffShowIdCards)
+            @if($staffShowNotices || $staffShowCalendar || $staffShowBanners || $staffShowLibrary || $staffShowInventory || $staffShowIdCards)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -982,6 +987,10 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 </li>
               </ul>
             </li>
+            @endif
+
+            @if($staffShowInventory)
+              @include('tenant.inventory.partials._sidebar-menu')
             @endif
 
             @if($staffShowDataImport)
