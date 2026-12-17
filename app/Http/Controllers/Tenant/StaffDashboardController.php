@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\StaffProfile;
 use App\Models\StudentProfile;
+use App\Services\PortalBannerService;
 use App\Services\StaffAccessScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -246,6 +248,9 @@ class StaffDashboardController extends Controller
             ")
             ->first();
 
+        $staffProfileModel = StaffProfile::where('user_id', $user->id)->first();
+        $portalBanners = app(PortalBannerService::class)->getActiveBannersForStaff($user, $staffProfileModel);
+
         return view('tenant.staff.dashboard', compact(
             'user',
             'school',
@@ -256,6 +261,7 @@ class StaffDashboardController extends Controller
             'recentNotices',
             'totalStudents',
             'myAttendanceThisMonth',
+            'portalBanners',
         ));
     }
 }

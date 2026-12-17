@@ -37,6 +37,7 @@ use App\Http\Controllers\Tenant\ParentController;
 use App\Http\Controllers\Tenant\ParentPortalController;
 use App\Http\Controllers\Tenant\PasswordController;
 use App\Http\Controllers\Tenant\PayrollController;
+use App\Http\Controllers\Tenant\PortalBannerController;
 use App\Http\Controllers\Tenant\PortalSwitchController;
 use App\Http\Controllers\Tenant\ReportCardController;
 use App\Http\Controllers\Tenant\SchoolCalendarController;
@@ -190,6 +191,30 @@ Route::prefix('/school/{tenant}')->middleware([
                     ->name('year');
                 Route::get('/print-year', [SchoolCalendarController::class, 'printYear'])
                     ->name('print-year');
+            });
+
+            // ── Portal Banners & Greetings
+            Route::prefix('banners')->name('tenant.banners.')->middleware('module:portal_banners')->group(function () {
+                Route::get('/', [PortalBannerController::class, 'index'])
+                    ->name('index');
+                Route::get('/create', [PortalBannerController::class, 'create'])
+                    ->name('create');
+                Route::post('/', [PortalBannerController::class, 'store'])
+                    ->name('store');
+                Route::get('/{portalBanner}/edit', [PortalBannerController::class, 'edit'])
+                    ->whereNumber('portalBanner')
+                    ->name('edit');
+                Route::put('/{portalBanner}', [PortalBannerController::class, 'update'])
+                    ->whereNumber('portalBanner')
+                    ->name('update');
+                Route::patch('/{portalBanner}/toggle-publish', [PortalBannerController::class, 'togglePublish'])
+                    ->whereNumber('portalBanner')
+                    ->name('toggle-publish');
+                Route::delete('/{portalBanner}', [PortalBannerController::class, 'destroy'])
+                    ->whereNumber('portalBanner')
+                    ->name('destroy');
+                Route::put('/birthday-settings', [PortalBannerController::class, 'updateBirthdaySettings'])
+                    ->name('birthday-settings');
             });
 
             // ── Homework & Classwork

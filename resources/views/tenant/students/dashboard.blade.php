@@ -28,6 +28,9 @@
     {{-- Common Portal Header --}}
     @include('tenant.students.partials.portal-header', ['student' => $student, 'activeYear' => $activeYear])
 
+    {{-- Occasion, Greeting & Announcement Banners --}}
+    @include('tenant.partials.portal-banners', ['portalBanners' => $portalBanners ?? collect(), 'portalKey' => 'student'])
+
     {{-- Quick KPI Stat Cards --}}
     <div class="row g-3 mb-4">
         {{-- Attendance --}}

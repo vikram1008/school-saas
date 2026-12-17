@@ -111,6 +111,14 @@ return [
             'category' => 'Communication',
             'default_enabled' => true,
         ],
+        'portal_banners' => [
+            'label' => 'Portal Banners & Greetings',
+            'description' => 'Scheduled occasion, announcement, emergency, and permanent banners plus automated student & staff birthday greetings across portals.',
+            'icon' => 'tabler-sparkles',
+            'color' => 'primary',
+            'category' => 'Communication',
+            'default_enabled' => true,
+        ],
         'leave' => [
             'label' => 'Leave Management',
             'description' => 'Leave applications and approval workflows for staff, students, and parents.',

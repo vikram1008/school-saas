@@ -18,6 +18,7 @@ use App\Models\SchoolEvent;
 use App\Models\StudentAttendance;
 use App\Models\StudentProfile;
 use App\Services\HomeworkService;
+use App\Services\PortalBannerService;
 use App\Services\ResultService;
 use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
@@ -123,8 +124,10 @@ class ParentPortalController extends Controller
                 ->get()
             : collect();
 
+        $portalBanners = app(PortalBannerService::class)->getActiveBannersForParent($parent);
+
         return view('tenant.parent-portal.dashboard', compact(
-            'parent', 'studentData', 'notices', 'activeYear'
+            'parent', 'studentData', 'notices', 'activeYear', 'portalBanners'
         ));
     }
 

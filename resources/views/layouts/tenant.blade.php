@@ -357,7 +357,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & COMMUNICATION ── --}}
-            @if(Helper::hasModule('notices', 'school_calendar', 'library', 'id_cards'))
+            @if(Helper::hasModule('notices', 'school_calendar', 'portal_banners', 'library', 'id_cards'))
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -398,6 +398,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.calendar.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-calendar-event"></i>
                 <div>{{ __('calendar.menu.title') }}</div>
+              </a>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('portal_banners'))
+            <li class="menu-item {{ request()->routeIs('tenant.banners.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.banners.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-sparkles"></i>
+                <div>{{ __('banners.menu.short') }}</div>
               </a>
             </li>
             @endif
@@ -536,6 +545,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowCollectFees = $staffUser->hasPermission('can_collect_fees');
               $staffShowNotices = $staffUser->hasAnyPermission('can_view_notices', 'can_post_notices');
               $staffShowCalendar = $staffUser->hasAnyPermission('can_view_calendar', 'can_manage_calendar');
+              $staffShowBanners = $staffUser->hasPermission('can_manage_banners');
               $staffShowLeave = Helper::hasModule('leave');
               $staffShowManageTimetable = $staffUser->hasPermission('can_manage_timetable');
               $staffShowViewTimetable = $staffUser->hasPermission('can_view_timetable');
@@ -897,7 +907,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & LIBRARY ── --}}
-            @if($staffShowNotices || $staffShowCalendar || $staffShowLibrary || $staffShowIdCards)
+            @if($staffShowNotices || $staffShowCalendar || $staffShowBanners || $staffShowLibrary || $staffShowIdCards)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -926,6 +936,15 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.calendar.index') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-calendar-event"></i>
                 <div>{{ __('calendar.menu.title') }}</div>
+              </a>
+            </li>
+            @endif
+
+            @if($staffShowBanners)
+            <li class="menu-item {{ request()->routeIs('tenant.banners.*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.banners.index') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-sparkles"></i>
+                <div>{{ __('banners.menu.short') }}</div>
               </a>
             </li>
             @endif

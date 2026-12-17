@@ -20,6 +20,7 @@ use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
 use App\Services\HomeworkService;
+use App\Services\PortalBannerService;
 use App\Services\ResultService;
 use App\Services\SchoolCalendarService;
 use App\Services\TimetableService;
@@ -214,6 +215,8 @@ class StudentDashboardController extends Controller
                 ->get()
             : collect();
 
+        $portalBanners = app(PortalBannerService::class)->getActiveBannersForStudent($student);
+
         return view('tenant.students.dashboard', compact(
             'student',
             'activeYear',
@@ -236,7 +239,8 @@ class StudentDashboardController extends Controller
             'todayRows',
             'hasTimetable',
             'todayName',
-            'recentHomework'
+            'recentHomework',
+            'portalBanners'
         ));
     }
 

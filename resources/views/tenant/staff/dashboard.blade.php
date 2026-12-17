@@ -55,6 +55,9 @@
   </div>
 </div>
 
+{{-- Occasion, Birthday & Staff Reminder Banners --}}
+@include('tenant.partials.portal-banners', ['portalBanners' => $portalBanners ?? collect(), 'portalKey' => 'staff'])
+
 {{-- My Attendance This Month --}}
 @php
   $mp = $myAttendanceThisMonth->present ?? 0;

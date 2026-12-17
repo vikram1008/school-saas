@@ -88,6 +88,9 @@
         </div>
     </div>
 
+    {{-- Occasion, Greeting & Announcement Banners --}}
+    @include('tenant.partials.portal-banners', ['portalBanners' => $portalBanners ?? collect(), 'portalKey' => 'parent'])
+
     {{-- ── 2. CHILDREN SECTION HEADER ── --}}
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
         <div class="d-flex align-items-center gap-2 flex-wrap">
