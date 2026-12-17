@@ -5,6 +5,7 @@ use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffPermission;
+use App\Models\StudentAddress;
 use App\Models\StudentFamilyDetail;
 use App\Models\StudentProfile;
 use App\Models\TenantUser;
@@ -370,4 +371,62 @@ test('students DataTable endpoint supports pagination, filtering, quick search, 
         ]);
     expect($teacherResponse->json('data.0.edit_url'))->toBeNull()
         ->and($teacherResponse->json('data.0.destroy_url'))->toBeNull();
+});
+
+test('student edit page renders safely when legacy address column is a string', function () {
+    config(['tenancy.bootstrappers' => []]);
+
+    $admin = TenantUser::create([
+        'name' => 'School Admin',
+        'email' => 'admin-edit@wishcraft.test',
+        'password' => Hash::make('password'),
+        'role' => 'school_admin',
+        'is_active' => true,
+    ]);
+
+    $studentUser = TenantUser::create([
+        'name' => 'Rohan Meena',
+        'email' => 'rohan@wishcraft.student',
+        'password' => Hash::make('password'),
+        'role' => 'student',
+        'is_active' => true,
+    ]);
+
+    $tenant = App\Models\Tenant::withoutEvents(fn () => App\Models\Tenant::create([
+        'id' => 'wishcraft-edit-'.uniqid(),
+        'school_name' => 'Wishcraft Academy',
+        'email' => 'edit@wishcraft.test',
+        'per_student_rate' => 150.00,
+        'is_active' => true,
+    ]));
+
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-2026-099',
+        'first_name' => 'Rohan',
+        'last_name' => 'Meena',
+        'gender' => 'male',
+        'status' => 'active',
+        'address' => '12 Station Road',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("/school/{$tenant->id}/students/{$student->id}/edit")
+        ->assertSuccessful()
+        ->assertSee('Rohan Meena');
+
+    StudentAddress::create([
+        'student_profile_id' => $student->id,
+        'perm_house_no' => 'B-42',
+        'perm_street' => 'Station Road',
+        'perm_village_city' => 'Jaipur',
+        'perm_pincode' => '302001',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->get("/school/{$tenant->id}/students/{$student->id}/edit")
+        ->assertSuccessful()
+        ->assertSee('B-42')
+        ->assertSee('Station Road')
+        ->assertSee('302001');
 });

@@ -556,7 +556,11 @@
                         <h6 class="mb-0">Address / पता</h6>
                         <small class="text-muted">Permanent and correspondence address.</small>
                     </div>
-                    @php $addr = $student->address; @endphp
+                    @php
+                        $addr = $student->relationLoaded('address')
+                            ? $student->getRelation('address')
+                            : $student->address()->first();
+                    @endphp
                     <div class="row g-4">
                         <div class="col-12">
                             <p class="fw-semibold text-primary mb-2 border-bottom pb-1">
