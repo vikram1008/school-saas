@@ -754,6 +754,66 @@
             </div>
             @endif
 
+            {{-- School Transport --}}
+            @if(Helper::hasModule('transport'))
+            @php $transportAllocation = $transportAllocation ?? null; @endphp
+            <div class="card stu-card overflow-hidden">
+                <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="avatar avatar-sm bg-label-warning rounded-3 d-flex align-items-center justify-content-center">
+                            <i class="icon-base ti tabler-bus fs-5"></i>
+                        </span>
+                        <h6 class="card-title mb-0 fw-bold text-heading">{{ __('transport.menu.my_transport') }}</h6>
+                    </div>
+                    <a href="{{ route('tenant.student.transport') }}" class="btn btn-xs btn-outline-warning rounded-pill">
+                        Details <i class="icon-base ti tabler-chevron-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-3">
+                    @if(! $transportAllocation)
+                        <x-empty-state
+                            icon="bus-off"
+                            color="secondary"
+                            compact
+                            title="No active bus or transport allocation."
+                        />
+                    @else
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2 pb-2 border-bottom">
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-heading small text-truncate">
+                                    {{ $transportAllocation->route?->route_code }} — {{ $transportAllocation->route?->displayName() }}
+                                </div>
+                                <small class="text-muted">
+                                    Vehicle: {{ $transportAllocation->route?->vehicle?->registration_number ?? '—' }}
+                                </small>
+                            </div>
+                            <span class="badge bg-label-primary rounded-pill small font-monospace flex-shrink-0">
+                                {{ $transportAllocation->pass_number }}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small text-muted">
+                            <span>
+                                <i class="icon-base ti tabler-map-pin me-1 text-warning"></i>
+                                {{ $transportAllocation->pickupStop?->displayName() ?? 'Route Start' }}
+                            </span>
+                            <span class="fw-semibold text-heading">
+                                {{ $transportAllocation->pickupStop?->pickup_time ?? '—' }}
+                            </span>
+                        </div>
+                        @if($transportAllocation->route?->driver)
+                            <div class="small text-muted mt-2">
+                                <i class="icon-base ti tabler-steering-wheel me-1"></i>
+                                {{ $transportAllocation->route->driver->displayName() }}
+                                @if($transportAllocation->route->driver->phone)
+                                    · <span class="text-primary">{{ $transportAllocation->route->driver->phone }}</span>
+                                @endif
+                            </div>
+                        @endif
+                    @endif
+                </div>
+            </div>
+            @endif
+
             {{-- Recent Results --}}
             @if(Helper::hasModule('homework'))
             @php $recentHomework = $recentHomework ?? collect(); @endphp

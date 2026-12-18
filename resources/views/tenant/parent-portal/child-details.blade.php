@@ -18,6 +18,7 @@
     $hasTimetable = $summary['has_timetable'] ?? false;
     $activeBooks = $summary['active_books'] ?? collect();
     $overdueBooksCount = $summary['overdue_books_count'] ?? 0;
+    $transportAllocation = $summary['transport_allocation'] ?? null;
     $initials = strtoupper(mb_substr($student->first_name, 0, 1) . mb_substr($student->last_name ?? '', 0, 1));
 @endphp
 
@@ -137,6 +138,12 @@
                     <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
                        class="btn btn-sm btn-label-secondary rounded-pill">
                         <i class="icon-base ti tabler-books me-1"></i> Library Books
+                    </a>
+                @endif
+                @if(Helper::hasModule('transport'))
+                    <a href="{{ route('tenant.parent-portal.transport', $student->id) }}"
+                       class="btn btn-sm btn-label-warning rounded-pill">
+                        <i class="icon-base ti tabler-bus me-1"></i> {{ __('transport.menu.my_transport') }}
                     </a>
                 @endif
             </div>
@@ -467,6 +474,48 @@
             </div>
         </div>
     </div>
+
+    @if(Helper::hasModule('transport') && $transportAllocation)
+        <div class="card border-0 shadow-sm rounded-4 mt-4">
+            <div class="card-header bg-transparent border-bottom px-4 py-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <h6 class="card-title mb-0 fw-bold text-heading d-flex align-items-center gap-2">
+                    <i class="icon-base ti tabler-bus text-warning"></i>
+                    <span>{{ __('transport.menu.my_transport') }}</span>
+                </h6>
+                <a href="{{ route('tenant.parent-portal.transport', $student->id) }}"
+                   class="btn btn-xs btn-label-warning rounded-pill">
+                    Full Schedule <i class="icon-base ti tabler-chevron-right ms-1"></i>
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3" style="font-size: 13px;">
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted d-block small">Bus Pass &amp; Route</span>
+                        <span class="fw-semibold text-heading">{{ $transportAllocation->route?->route_code }} — {{ $transportAllocation->route?->displayName() }}</span>
+                        <div class="small text-primary font-monospace">{{ $transportAllocation->pass_number }}</div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted d-block small">Vehicle</span>
+                        <span class="fw-semibold text-heading">{{ $transportAllocation->route?->vehicle?->registration_number ?? '—' }}</span>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted d-block small">Pickup Stop</span>
+                        <span class="fw-semibold text-heading">{{ $transportAllocation->pickupStop?->displayName() ?? 'Route Start' }}</span>
+                        @if($transportAllocation->pickupStop?->pickup_time)
+                            <div class="small text-muted">Morning: {{ $transportAllocation->pickupStop->pickup_time }}</div>
+                        @endif
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <span class="text-muted d-block small">Driver Contact</span>
+                        <span class="fw-semibold text-heading">{{ $transportAllocation->route?->driver?->displayName() ?? '—' }}</span>
+                        @if($transportAllocation->route?->driver?->phone)
+                            <div class="small text-primary">{{ $transportAllocation->route->driver->phone }}</div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 
 </div>
 @endsection

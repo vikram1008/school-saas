@@ -95,6 +95,14 @@ return [
             'category' => 'Operations',
             'default_enabled' => true,
         ],
+        'transport' => [
+            'label' => 'Transport Management',
+            'description' => 'Fleet & compliance registry, drivers/attendants, routes & stops, student/staff allocations, bus passes, fuel/maintenance logs, fee linkage, and analytics.',
+            'icon' => 'tabler-bus',
+            'color' => 'warning',
+            'category' => 'Operations',
+            'default_enabled' => true,
+        ],
         'notices' => [
             'label' => 'Notices & Circulars',
             'description' => 'School announcements, audience-targeted circulars, and dashboard notice boards.',

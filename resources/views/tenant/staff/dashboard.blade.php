@@ -229,6 +229,8 @@
             $actions[] = ['route'=>'tenant.data-import.index','label'=>__('data_import.menu.title'),'sub'=>__('data_import.menu.subtitle'),'icon'=>'tabler-database-import','color'=>'info'];
           if($user->hasPermission('can_manage_library'))
             $actions[] = ['route'=>'tenant.library.dashboard','label'=>'Library','sub'=>'Manage books & circulation','icon'=>'tabler-books','color'=>'primary'];
+          if(Helper::hasModule('transport') && $user->hasAnyPermission('can_view_transport', 'can_manage_transport'))
+            $actions[] = ['route'=>'tenant.transport.dashboard','label'=>__('transport.menu.title'),'sub'=>'Fleet, routes & commuters','icon'=>'tabler-bus','color'=>'warning'];
           if($user->hasAnyPermission('can_manage_students', 'can_view_students'))
             $actions[] = ['route'=>'tenant.students.index','label'=>'Students','sub'=>$user->hasPermission('can_manage_students') ? 'View & manage students' : 'View student directory','icon'=>'tabler-users','color'=>'primary'];
           if($user->hasAnyPermission('can_manage_parents', 'can_view_parents'))
