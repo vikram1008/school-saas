@@ -5,6 +5,21 @@
 
 @section('title', $activeSection['title'] . ' - UI Component Docs | School SaaS')
 
+@section('vendor-style')
+  @if ($currentSection === 'tables')
+    @vite([
+      'resources/assets/vendor/libs/datatables-bs5/datatables.bootstrap5.scss',
+      'resources/assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.scss',
+    ])
+  @endif
+@endsection
+
+@section('vendor-script')
+  @if ($currentSection === 'tables')
+    @vite(['resources/assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js'])
+  @endif
+@endsection
+
 @section('layoutContent')
 <div class="doc-shell d-flex flex-column min-vh-100">
 

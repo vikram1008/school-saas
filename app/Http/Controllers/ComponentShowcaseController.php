@@ -275,6 +275,7 @@ class ComponentShowcaseController extends Controller
                 'view' => 'storybook.sections.tables',
                 'toc' => [
                     ['id' => 'table-standard', 'label' => 'Standard Data Table'],
+                    ['id' => 'table-responsive-modal', 'label' => 'Responsive with Expandable Modal'],
                     ['id' => 'table-variants', 'label' => 'Striped, Bordered & Compact'],
                     ['id' => 'table-empty', 'label' => 'With Empty State'],
                     ['id' => 'table-props', 'label' => 'Props & Slots'],
