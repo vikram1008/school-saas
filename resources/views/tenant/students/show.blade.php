@@ -642,6 +642,18 @@
                             </button>
                         </li>
                     @endif
+                    @if($canViewTransport ?? false)
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-transport" data-bs-toggle="pill" data-bs-target="#pane-transport" type="button" role="tab">
+                                <i class="ti tabler-bus me-1"></i> {{ __('transport.menu.short') }}
+                                @if($transportAllocation ?? null)
+                                    <span class="badge bg-label-success rounded-pill ms-1">
+                                        {{ $transportAllocation->route?->route_code ?? 'Active' }}
+                                    </span>
+                                @endif
+                            </button>
+                        </li>
+                    @endif
                 </ul>
             </div>
 
@@ -1655,6 +1667,33 @@
                                 @endif
                             </div>
                         </div>
+                    </div>
+                @endif
+
+                @if($canViewTransport ?? false)
+                    <div class="tab-pane fade" id="pane-transport" role="tabpanel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <h6 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
+                                <i class="ti tabler-bus text-warning"></i> School Transport &amp; Bus Pass
+                            </h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                @if($transportAllocation ?? null)
+                                    <a href="{{ route('tenant.transport.allocations.pass', $transportAllocation) }}"
+                                       target="_blank"
+                                       class="btn btn-sm btn-outline-primary rounded-pill">
+                                        <i class="ti tabler-printer me-1"></i> {{ __('transport.actions.print_pass') }}
+                                    </a>
+                                @endif
+                                @if($canManageTransport ?? false)
+                                    <a href="{{ route('tenant.transport.allocations', ['passenger_type' => 'student']) }}"
+                                       class="btn btn-sm btn-outline-warning rounded-pill">
+                                        <i class="ti tabler-settings me-1"></i> Manage Allocations
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+
+                        @include('tenant.transport._portal_transport_details', ['allocation' => $transportAllocation ?? null])
                     </div>
                 @endif
 

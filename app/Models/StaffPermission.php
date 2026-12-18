@@ -51,6 +51,8 @@ class StaffPermission extends Model
         'can_manage_library',
         'can_view_inventory',
         'can_manage_inventory',
+        'can_view_transport',
+        'can_manage_transport',
         'can_approve_student_leave',
     ];
 
@@ -93,6 +95,8 @@ class StaffPermission extends Model
         'can_manage_library' => 'boolean',
         'can_view_inventory' => 'boolean',
         'can_manage_inventory' => 'boolean',
+        'can_view_transport' => 'boolean',
+        'can_manage_transport' => 'boolean',
         'can_approve_student_leave' => 'boolean',
     ];
 
@@ -146,6 +150,8 @@ class StaffPermission extends Model
             'can_manage_library' => false,
             'can_view_inventory' => false,
             'can_manage_inventory' => false,
+            'can_view_transport' => false,
+            'can_manage_transport' => false,
             'can_approve_student_leave' => false,
         ];
 
@@ -234,6 +240,8 @@ class StaffPermission extends Model
             'can_manage_library' => ['label' => 'Manage Library', 'description' => 'Issue, return, and manage library books', 'icon' => 'tabler-books', 'group' => 'Library', 'modules' => ['library']],
             'can_view_inventory' => ['label' => 'View Inventory & Reports', 'description' => 'View inventory analytics, stock levels, purchase orders, issues, and stock reports', 'icon' => 'tabler-packages', 'group' => 'Inventory', 'modules' => ['inventory']],
             'can_manage_inventory' => ['label' => 'Manage Inventory & Assets', 'description' => 'Manage items, stores, vendors, POs, GRNs, issues, transfers, stock adjustments, and fixed assets', 'icon' => 'tabler-building-warehouse', 'group' => 'Inventory', 'modules' => ['inventory']],
+            'can_view_transport' => ['label' => 'View Transport & Analytics', 'description' => 'View fleet, routes, stops, commuter allocations, manifests, and transport reports', 'icon' => 'tabler-bus', 'group' => 'Transport', 'modules' => ['transport']],
+            'can_manage_transport' => ['label' => 'Manage Transport & Fleet', 'description' => 'Manage vehicles, crew, routes, stops, student/staff allocations, fuel, maintenance, and transport fees', 'icon' => 'tabler-steering-wheel', 'group' => 'Transport', 'modules' => ['transport']],
             'can_approve_student_leave' => ['label' => 'Approve Student Leave', 'description' => 'Review and approve/reject student leave applications', 'icon' => 'tabler-calendar-check', 'group' => 'Leave', 'modules' => ['leave']],
         ];
     }

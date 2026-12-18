@@ -50,6 +50,8 @@ class ModuleRegistry
         'can_manage_library' => ['library'],
         'can_view_inventory' => ['inventory'],
         'can_manage_inventory' => ['inventory'],
+        'can_view_transport' => ['transport'],
+        'can_manage_transport' => ['transport'],
         'can_approve_student_leave' => ['leave'],
     ];
 

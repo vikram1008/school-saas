@@ -137,6 +137,7 @@
             $hasTimetable = $data['has_timetable'] ?? false;
             $activeBooks = $data['active_books'] ?? collect();
             $overdueBooksCount = $data['overdue_books_count'] ?? 0;
+            $transportAllocation = $data['transport_allocation'] ?? null;
             $initials = strtoupper(mb_substr($student->first_name, 0, 1) . mb_substr($student->last_name ?? '', 0, 1));
             $avatarGradient = $avatarGradients[$index % count($avatarGradients)];
             $collapseId = 'childDetails' . $student->id;
@@ -243,6 +244,18 @@
                                     </div>
                                 </div>
                             @endif
+
+                            @if(Helper::hasModule('transport') && $transportAllocation)
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary d-none d-md-block">
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Bus Route</span>
+                                    <div class="fw-semibold small text-heading mt-1">
+                                        {{ $transportAllocation->route?->route_code ?? 'Active' }}
+                                        @if($transportAllocation->pickupStop?->pickup_time)
+                                            <span class="text-muted fw-normal">· {{ $transportAllocation->pickupStop->pickup_time }}</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -314,6 +327,12 @@
                                 <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
                                    class="btn btn-xs btn-label-secondary rounded-pill">
                                     <i class="icon-base ti tabler-books me-1"></i> Library
+                                </a>
+                            @endif
+                            @if(Helper::hasModule('transport'))
+                                <a href="{{ route('tenant.parent-portal.transport', $student->id) }}"
+                                   class="btn btn-xs btn-label-warning rounded-pill">
+                                    <i class="icon-base ti tabler-bus me-1"></i> Transport
                                 </a>
                             @endif
                         </div>

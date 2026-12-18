@@ -27,6 +27,7 @@ use App\Models\StudentProfile;
 use App\Models\StudentSubject;
 use App\Models\TenantUser;
 use App\Models\TransferCertificate;
+use App\Models\TransportAllocation;
 use App\Services\ActivityLogger;
 use App\Services\FeeService;
 use App\Services\LoginCredentialService;
@@ -713,6 +714,20 @@ class StudentController extends Controller
                 ->get()
             : collect();
 
+        $hasTransportModule = Helpers::hasModule('transport');
+        $canViewTransport = $hasTransportModule && $user->hasAnyPermission('can_view_transport', 'can_manage_transport');
+        $canManageTransport = $hasTransportModule && $user->hasPermission('can_manage_transport');
+        $transportAllocation = $hasTransportModule
+            ? TransportAllocation::with(['route.vehicle', 'route.driver', 'route.attendant', 'pickupStop', 'dropStop', 'academicYear'])
+                ->where('passenger_type', TransportAllocation::PASSENGER_STUDENT)
+                ->where('student_profile_id', $student->id)
+                ->where('status', TransportAllocation::STATUS_ACTIVE)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->orderByDesc('effective_from')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
         $defaultStudentPassword = app(LoginCredentialService::class)->defaultStudentPassword($student);
 
         return view('tenant.students.show', compact(
@@ -742,7 +757,11 @@ class StudentController extends Controller
             'examResults',
             'studentTcs',
             'libraryIssues',
-            'studentLeaves'
+            'studentLeaves',
+            'hasTransportModule',
+            'canViewTransport',
+            'canManageTransport',
+            'transportAllocation'
         ));
     }
 

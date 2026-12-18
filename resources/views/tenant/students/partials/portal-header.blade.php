@@ -22,6 +22,7 @@
     ['route' => 'tenant.student.homework',   'patterns' => ['tenant.student.homework*'],                                      'label' => __('homework.menu.short'), 'icon' => 'tabler-notebook', 'module' => 'homework'],
     ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results', 'tenant.student.print-report-card'],   'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
     ['route' => 'tenant.student.library',    'patterns' => ['tenant.student.library'],                                       'label' => 'Library',      'icon' => 'tabler-books',             'module' => 'library'],
+    ['route' => 'tenant.student.transport',  'patterns' => ['tenant.student.transport'],                                     'label' => __('transport.menu.short'), 'icon' => 'tabler-bus',   'module' => 'transport'],
     ['route' => 'tenant.student.notices',    'patterns' => ['tenant.student.notices'],                                       'label' => 'Notices',      'icon' => 'tabler-speakerphone',      'module' => 'notices'],
     ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],                                               'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
   ], fn (array $item): bool => $item['module'] === null || Helper::hasModule($item['module'])));
