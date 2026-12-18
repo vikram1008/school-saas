@@ -130,6 +130,7 @@ test('every configurable module route returns 403 when disabled and 200 when ena
     'exams_results' => ['exams_results', '/results/exams'],
     'timetable' => ['timetable', '/timetable'],
     'library' => ['library', '/library'],
+    'transport' => ['transport', '/transport'],
     'notices' => ['notices', '/notices'],
     'leave' => ['leave', '/leave'],
     'student_promotion' => ['student_promotion', '/students/promotion'],

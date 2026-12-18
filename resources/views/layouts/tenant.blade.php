@@ -357,7 +357,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & COMMUNICATION ── --}}
-            @if(Helper::hasModule('notices', 'school_calendar', 'portal_banners', 'library', 'id_cards'))
+            @if(Helper::hasModule('notices', 'school_calendar', 'portal_banners', 'library', 'id_cards', 'transport'))
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -440,6 +440,59 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                   <a href="{{ route('tenant.library.issues') }}" class="menu-link">
                     <i class="menu-icon icon-base ti tabler-book-upload"></i>
                     <div>Issue & Return</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            @endif
+
+            @if(Helper::hasModule('transport'))
+            <li class="menu-item {{ request()->routeIs('tenant.transport.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-bus"></i>
+                <div>{{ __('transport.menu.title') }}</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.transport.dashboard') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.dashboard') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
+                    <div>{{ __('transport.menu.dashboard') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.vehicles') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.vehicles') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-bus"></i>
+                    <div>{{ __('transport.menu.vehicles') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.staff') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.staff') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-steering-wheel"></i>
+                    <div>{{ __('transport.menu.staff') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.routes*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.routes') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-route"></i>
+                    <div>{{ __('transport.menu.routes') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.allocations*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.allocations') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-users-group"></i>
+                    <div>{{ __('transport.menu.allocations') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.logs') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.logs') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-gas-station"></i>
+                    <div>{{ __('transport.menu.logs') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.reports.*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.reports.index') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                    <div>{{ __('transport.menu.reports') }}</div>
                   </a>
                 </li>
               </ul>
@@ -566,6 +619,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               $staffShowStaff = $staffUser->hasPermission('can_view_staff');
               $staffShowParents = $staffUser->hasAnyPermission('can_view_parents', 'can_manage_parents');
               $staffShowLibrary = $staffUser->hasPermission('can_manage_library');
+              $staffShowTransport = Helper::hasModule('transport') && $staffUser->hasAnyPermission('can_view_transport', 'can_manage_transport');
               $staffShowIdCards = $staffUser->hasPermission('can_generate_id_cards');
               $staffShowDataImport = $staffShowManageStudents || ($staffShowFeeSetup && Helper::hasModule('fees'));
             @endphp
@@ -907,7 +961,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @endif
 
             {{-- ── 5. CAMPUS & LIBRARY ── --}}
-            @if($staffShowNotices || $staffShowCalendar || $staffShowBanners || $staffShowLibrary || $staffShowIdCards)
+            @if($staffShowNotices || $staffShowCalendar || $staffShowBanners || $staffShowLibrary || $staffShowIdCards || $staffShowTransport)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Campus &amp; Library</span>
             </li>
@@ -984,6 +1038,59 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             </li>
             @endif
 
+            @if($staffShowTransport)
+            <li class="menu-item {{ request()->routeIs('tenant.transport.*') ? 'active open' : '' }}">
+              <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon icon-base ti tabler-bus"></i>
+                <div>{{ __('transport.menu.title') }}</div>
+              </a>
+              <ul class="menu-sub">
+                <li class="menu-item {{ request()->routeIs('tenant.transport.dashboard') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.dashboard') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-layout-dashboard"></i>
+                    <div>{{ __('transport.menu.dashboard') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.vehicles') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.vehicles') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-bus"></i>
+                    <div>{{ __('transport.menu.vehicles') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.staff') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.staff') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-steering-wheel"></i>
+                    <div>{{ __('transport.menu.staff') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.routes*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.routes') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-route"></i>
+                    <div>{{ __('transport.menu.routes') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.allocations*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.allocations') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-users-group"></i>
+                    <div>{{ __('transport.menu.allocations') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.logs') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.logs') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-gas-station"></i>
+                    <div>{{ __('transport.menu.logs') }}</div>
+                  </a>
+                </li>
+                <li class="menu-item {{ request()->routeIs('tenant.transport.reports.*') ? 'active' : '' }}">
+                  <a href="{{ route('tenant.transport.reports.index') }}" class="menu-link">
+                    <i class="menu-icon icon-base ti tabler-chart-bar"></i>
+                    <div>{{ __('transport.menu.reports') }}</div>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            @endif
+
             @if($staffShowDataImport)
             <li class="menu-header small text-uppercase">
               <span class="menu-header-text">Data &amp; Tools</span>
@@ -1006,7 +1113,7 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
             @php
               $__parentProfile = auth('tenant')->user()?->parentProfile;
               $__children = $__parentProfile?->students ?? collect();
-              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'homework', 'library');
+              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'homework', 'library', 'transport');
             @endphp
 
             <li class="menu-header small text-uppercase mt-2">
@@ -1117,6 +1224,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                 </a>
               </li>
               @endif
+              @if(Helper::hasModule('transport'))
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.transport') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.transport', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-bus"></i>
+                  <div>{{ __('transport.menu.my_transport') }}</div>
+                </a>
+              </li>
+              @endif
             @elseif($__parentChildModules && $__children->count() > 1)
               <li class="menu-header small text-uppercase mt-3">
                 <span class="menu-header-text">Children / बच्चे</span>
@@ -1130,7 +1245,8 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     || (request()->routeIs('tenant.parent-portal.results') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.homework*') && request()->route('studentId') == $__child->id)
-                    || (request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id);
+                    || (request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.transport') && request()->route('studentId') == $__child->id);
                 @endphp
                 <li class="menu-item {{ $isChildActive ? 'active open' : '' }}">
                   <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -1182,6 +1298,13 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
                     <li class="menu-item {{ request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
                       <a href="{{ route('tenant.parent-portal.library', $__child->id) }}" class="menu-link">
                         <div>Library Books / पुस्तकालय</div>
+                      </a>
+                    </li>
+                    @endif
+                    @if(Helper::hasModule('transport'))
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.transport') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.transport', $__child->id) }}" class="menu-link">
+                        <div>{{ __('transport.menu.my_transport') }}</div>
                       </a>
                     </li>
                     @endif
@@ -1266,6 +1389,14 @@ $container = isset($configData['contentLayout']) && $configData['contentLayout']
               <a href="{{ route('tenant.student.library') }}" class="menu-link">
                 <i class="menu-icon icon-base ti tabler-books"></i>
                 <div>Library Books</div>
+              </a>
+            </li>
+            @endif
+            @if(Helper::hasModule('transport'))
+            <li class="menu-item {{ request()->routeIs('tenant.student.transport') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.transport') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-bus"></i>
+                <div>{{ __('transport.menu.my_transport') }}</div>
               </a>
             </li>
             @endif

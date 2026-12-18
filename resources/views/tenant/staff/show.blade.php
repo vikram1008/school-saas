@@ -2192,6 +2192,107 @@
                             </div>
                         </div>
                     @endif
+
+                    {{-- Transport Assignment (Commuter Pass & Driver/Attendant Duty) --}}
+                    @if(($hasTransportModule ?? false) && (($transportAllocation ?? null) || ($transportCrewProfile ?? null)))
+                        @php $canAccessTransportModule = auth('tenant')->user()?->hasAnyPermission('can_view_transport', 'can_manage_transport') ?? false; @endphp
+                        @if($transportAllocation ?? null)
+                            <div class="card staff-section-card mb-4">
+                                <div class="card-header staff-section-header d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="avatar avatar-xs bg-label-warning rounded-circle p-1">
+                                            <i class="ti tabler-bus"></i>
+                                        </span>
+                                        <h6 class="card-title mb-0 fw-semibold">Staff Transport Pass</h6>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-label-primary rounded-pill font-monospace">
+                                            {{ $transportAllocation->pass_number }}
+                                        </span>
+                                        @if($canAccessTransportModule)
+                                            <a href="{{ route('tenant.transport.allocations.pass', $transportAllocation) }}"
+                                               target="_blank"
+                                               class="btn btn-xs btn-outline-primary rounded-pill">
+                                                <i class="ti tabler-printer me-1"></i> Pass
+                                            </a>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="card-body p-4">
+                                    <div class="row g-3">
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">Route</div>
+                                            <div class="staff-info-value">
+                                                {{ $transportAllocation->route?->route_code }} — {{ $transportAllocation->route?->displayName() }}
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">Pickup Stop</div>
+                                            <div class="staff-info-value">
+                                                {{ $transportAllocation->pickupStop?->displayName() ?? 'Route Start' }}
+                                                @if($transportAllocation->pickupStop?->pickup_time)
+                                                    <small class="text-muted">({{ $transportAllocation->pickupStop->pickup_time }})</small>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">Vehicle</div>
+                                            <div class="staff-info-value">
+                                                {{ $transportAllocation->route?->vehicle?->registration_number ?? '—' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($transportCrewProfile ?? null)
+                            @php
+                                $crewRoles = \App\Models\TransportStaff::roleLabels();
+                                $assignedCrewRoutes = $transportCrewProfile->driverRoutes->merge($transportCrewProfile->attendantRoutes)->unique('id');
+                            @endphp
+                            <div class="card staff-section-card mb-4">
+                                <div class="card-header staff-section-header d-flex justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="avatar avatar-xs bg-label-success rounded-circle p-1">
+                                            <i class="ti tabler-steering-wheel"></i>
+                                        </span>
+                                        <h6 class="card-title mb-0 fw-semibold">Transport Crew Duty ({{ $crewRoles[$transportCrewProfile->role] ?? ucfirst($transportCrewProfile->role) }})</h6>
+                                    </div>
+                                    <span class="badge bg-label-{{ $transportCrewProfile->isLicenseExpired() ? 'danger' : 'success' }} rounded-pill">
+                                        {{ ucfirst(str_replace('_', ' ', $transportCrewProfile->status)) }}
+                                    </span>
+                                </div>
+                                <div class="card-body p-4">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">Badge / Code</div>
+                                            <div class="staff-info-value">{{ $transportCrewProfile->badge_number ?: ($transportCrewProfile->employee_code ?: '—') }}</div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">Driving License</div>
+                                            <div class="staff-info-value font-monospace">{{ $transportCrewProfile->license_number ?: '—' }}</div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="staff-info-label">License Expiry</div>
+                                            <div class="staff-info-value {{ $transportCrewProfile->isLicenseExpired() ? 'text-danger' : '' }}">
+                                                {{ $transportCrewProfile->license_expiry_date?->format('d M Y') ?? '—' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @if($assignedCrewRoutes->isNotEmpty())
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @foreach($assignedCrewRoutes as $crewRoute)
+                                                <span class="badge bg-label-primary rounded-pill px-3 py-2">
+                                                    <i class="ti tabler-route me-1"></i> {{ $crewRoute->route_code }} — {{ $crewRoute->displayName() }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+                    @endif
                 </div>
 
             </div>

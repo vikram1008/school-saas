@@ -19,6 +19,7 @@ use App\Models\StudentAttendance;
 use App\Models\StudentMark;
 use App\Models\StudentProfile;
 use App\Models\TimetableEntry;
+use App\Models\TransportAllocation;
 use App\Services\HomeworkService;
 use App\Services\PortalBannerService;
 use App\Services\ResultService;
@@ -217,6 +218,17 @@ class StudentDashboardController extends Controller
 
         $portalBanners = app(PortalBannerService::class)->getActiveBannersForStudent($student);
 
+        $transportAllocation = (! $school || $school->hasModule('transport'))
+            ? TransportAllocation::with(['route.vehicle', 'route.driver', 'route.attendant', 'pickupStop', 'dropStop'])
+                ->where('passenger_type', TransportAllocation::PASSENGER_STUDENT)
+                ->where('student_profile_id', $student->id)
+                ->where('status', TransportAllocation::STATUS_ACTIVE)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->orderByDesc('effective_from')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
         return view('tenant.students.dashboard', compact(
             'student',
             'activeYear',
@@ -240,7 +252,8 @@ class StudentDashboardController extends Controller
             'hasTimetable',
             'todayName',
             'recentHomework',
-            'portalBanners'
+            'portalBanners',
+            'transportAllocation'
         ));
     }
 
@@ -700,5 +713,41 @@ class StudentDashboardController extends Controller
         }
 
         return $this->homeworkService()->downloadAttachmentForStudent($student, $homework, $attachment);
+    }
+
+    /**
+     * Read-only school transport route, vehicle, crew, stop schedule, and bus pass view for the student.
+     */
+    public function transport(): View
+    {
+        $student = $this->getStudentProfile();
+        if (! $student) {
+            return view('tenant.students.no-profile');
+        }
+
+        $activeYear = AcademicYear::active();
+
+        $allocation = TransportAllocation::with([
+            'route.vehicle',
+            'route.driver',
+            'route.attendant',
+            'route.activeStops',
+            'pickupStop',
+            'dropStop',
+            'academicYear',
+        ])
+            ->where('passenger_type', TransportAllocation::PASSENGER_STUDENT)
+            ->where('student_profile_id', $student->id)
+            ->where('status', TransportAllocation::STATUS_ACTIVE)
+            ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id')
+            ->first();
+
+        return view('tenant.students.transport', compact(
+            'student',
+            'activeYear',
+            'allocation'
+        ));
     }
 }

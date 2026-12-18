@@ -123,6 +123,23 @@ class StaffProfile extends Model
             ->where('member_type', 'staff');
     }
 
+    public function transportAllocations(): HasMany
+    {
+        return $this->hasMany(TransportAllocation::class, 'staff_profile_id')
+            ->where('passenger_type', TransportAllocation::PASSENGER_STAFF)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
+    public function activeTransportAllocation(): HasOne
+    {
+        return $this->hasOne(TransportAllocation::class, 'staff_profile_id')
+            ->where('passenger_type', TransportAllocation::PASSENGER_STAFF)
+            ->where('status', TransportAllocation::STATUS_ACTIVE)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
     public function getFullNameAttribute(): string
     {
         return trim($this->first_name.' '.$this->last_name);

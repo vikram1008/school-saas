@@ -120,6 +120,23 @@ class StudentProfile extends Model
         )->withPivot('relationship', 'is_primary')->withTimestamps();
     }
 
+    public function transportAllocations()
+    {
+        return $this->hasMany(TransportAllocation::class, 'student_profile_id')
+            ->where('passenger_type', TransportAllocation::PASSENGER_STUDENT)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
+    public function activeTransportAllocation()
+    {
+        return $this->hasOne(TransportAllocation::class, 'student_profile_id')
+            ->where('passenger_type', TransportAllocation::PASSENGER_STUDENT)
+            ->where('status', TransportAllocation::STATUS_ACTIVE)
+            ->orderByDesc('effective_from')
+            ->orderByDesc('id');
+    }
+
     // Helpers
     public function getFullNameAttribute(): string
     {

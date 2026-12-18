@@ -20,6 +20,8 @@ use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\TimetableEntry;
 use App\Models\TimetableSlot;
+use App\Models\TransportAllocation;
+use App\Models\TransportStaff;
 use App\Services\ParentService;
 use App\Services\SubjectAllocationService;
 use App\Services\TimetableService;
@@ -263,6 +265,23 @@ class StaffController extends Controller
         $hasLeaveModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'leave');
         $hasLibraryModule = ModuleRegistry::isEnabledFor($currentTenant, 'library');
         $hasPayrollModule = $canViewSensitiveHr && ModuleRegistry::isEnabledFor($currentTenant, 'payroll');
+        $hasTransportModule = ModuleRegistry::isEnabledFor($currentTenant, 'transport');
+
+        $transportAllocation = $hasTransportModule
+            ? TransportAllocation::with(['route.vehicle', 'pickupStop', 'dropStop'])
+                ->where('passenger_type', TransportAllocation::PASSENGER_STAFF)
+                ->where('staff_profile_id', $staff->id)
+                ->where('status', TransportAllocation::STATUS_ACTIVE)
+                ->when($activeYear, fn ($q) => $q->where(fn ($sub) => $sub->where('academic_year_id', $activeYear->id)->orWhereNull('academic_year_id')))
+                ->orderByDesc('effective_from')
+                ->orderByDesc('id')
+                ->first()
+            : null;
+        $transportCrewProfile = $hasTransportModule
+            ? TransportStaff::with(['driverRoutes.vehicle', 'attendantRoutes.vehicle'])
+                ->where('staff_profile_id', $staff->id)
+                ->first()
+            : null;
 
         $activeSalaryStructure = $hasPayrollModule
             ? $staff->activeSalaryStructure()->with('items.component')->first()
@@ -300,6 +319,9 @@ class StaffController extends Controller
                 'hasLeaveModule' => $hasLeaveModule,
                 'hasLibraryModule' => $hasLibraryModule,
                 'hasPayrollModule' => $hasPayrollModule,
+                'hasTransportModule' => $hasTransportModule,
+                'transportAllocation' => $transportAllocation,
+                'transportCrewProfile' => $transportCrewProfile,
                 'activeSalaryStructure' => $activeSalaryStructure,
                 'recentPayslips' => $recentPayslips,
                 'libraryMember' => $libraryMember,

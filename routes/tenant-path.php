@@ -55,6 +55,8 @@ use App\Http\Controllers\Tenant\SubjectController;
 use App\Http\Controllers\Tenant\TimetableController;
 use App\Http\Controllers\Tenant\TransferCertificateController;
 use App\Http\Controllers\Tenant\TranslateController;
+use App\Http\Controllers\Tenant\TransportController;
+use App\Http\Controllers\Tenant\TransportReportController;
 use App\Http\Middleware\CheckSubscriptionStatus;
 use App\Http\Middleware\PathTenantRouteResolver;
 use App\Http\Middleware\TenantAdminOnly;
@@ -646,6 +648,55 @@ Route::prefix('/school/{tenant}')->middleware([
 
         /*
         |-----------------------------------------------------------
+        | TRANSPORT
+        |-----------------------------------------------------------
+        */
+        Route::prefix('transport')->name('tenant.transport.')->middleware(['not.parent', 'module:transport'])->group(function () {
+            Route::get('/', [TransportController::class, 'dashboard'])->name('dashboard');
+
+            Route::get('/vehicles', [TransportController::class, 'vehicles'])->name('vehicles');
+            Route::post('/vehicles', [TransportController::class, 'storeVehicle'])->name('vehicles.store');
+            Route::put('/vehicles/{vehicle}', [TransportController::class, 'updateVehicle'])->whereNumber('vehicle')->name('vehicles.update');
+            Route::delete('/vehicles/{vehicle}', [TransportController::class, 'destroyVehicle'])->whereNumber('vehicle')->name('vehicles.destroy');
+
+            Route::get('/staff', [TransportController::class, 'staff'])->name('staff');
+            Route::post('/staff', [TransportController::class, 'storeStaff'])->name('staff.store');
+            Route::put('/staff/{staffMember}', [TransportController::class, 'updateStaff'])->whereNumber('staffMember')->name('staff.update');
+            Route::delete('/staff/{staffMember}', [TransportController::class, 'destroyStaff'])->whereNumber('staffMember')->name('staff.destroy');
+
+            Route::get('/routes', [TransportController::class, 'routes'])->name('routes');
+            Route::post('/routes', [TransportController::class, 'storeRoute'])->name('routes.store');
+            Route::get('/routes/{route}', [TransportController::class, 'showRoute'])->whereNumber('route')->name('routes.show');
+            Route::put('/routes/{route}', [TransportController::class, 'updateRoute'])->whereNumber('route')->name('routes.update');
+            Route::delete('/routes/{route}', [TransportController::class, 'destroyRoute'])->whereNumber('route')->name('routes.destroy');
+            Route::get('/routes/{route}/stops', [TransportController::class, 'routeStops'])->whereNumber('route')->name('routes.stops');
+            Route::post('/routes/{route}/stops', [TransportController::class, 'storeStop'])->whereNumber('route')->name('routes.stops.store');
+            Route::get('/routes/{route}/manifest', [TransportController::class, 'printManifest'])->whereNumber('route')->name('routes.manifest');
+            Route::put('/stops/{stop}', [TransportController::class, 'updateStop'])->whereNumber('stop')->name('stops.update');
+            Route::delete('/stops/{stop}', [TransportController::class, 'destroyStop'])->whereNumber('stop')->name('stops.destroy');
+
+            Route::get('/allocations', [TransportController::class, 'allocations'])->name('allocations');
+            Route::get('/allocations/search-passengers', [TransportController::class, 'searchPassengers'])->name('allocations.search-passengers');
+            Route::post('/allocations', [TransportController::class, 'storeAllocation'])->name('allocations.store');
+            Route::put('/allocations/{allocation}', [TransportController::class, 'updateAllocation'])->whereNumber('allocation')->name('allocations.update');
+            Route::delete('/allocations/{allocation}', [TransportController::class, 'destroyAllocation'])->whereNumber('allocation')->name('allocations.destroy');
+            Route::get('/allocations/{allocation}/pass', [TransportController::class, 'printBusPass'])->whereNumber('allocation')->name('allocations.pass');
+            Route::post('/fees/generate-demands', [TransportController::class, 'generateFeeDemands'])->name('fees.generate-demands');
+
+            Route::get('/logs', [TransportController::class, 'logs'])->name('logs');
+            Route::post('/logs/fuel', [TransportController::class, 'storeFuelLog'])->name('logs.fuel.store');
+            Route::delete('/logs/fuel/{fuelLog}', [TransportController::class, 'destroyFuelLog'])->whereNumber('fuelLog')->name('logs.fuel.destroy');
+            Route::post('/logs/maintenance', [TransportController::class, 'storeMaintenanceLog'])->name('logs.maintenance.store');
+            Route::delete('/logs/maintenance/{maintenanceLog}', [TransportController::class, 'destroyMaintenanceLog'])->whereNumber('maintenanceLog')->name('logs.maintenance.destroy');
+
+            Route::get('/reports', [TransportReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/data', [TransportReportController::class, 'data'])->name('reports.data');
+            Route::get('/reports/print', [TransportReportController::class, 'print'])->name('reports.print');
+            Route::get('/reports/export', [TransportReportController::class, 'export'])->name('reports.export');
+        });
+
+        /*
+        |-----------------------------------------------------------
         | ADMIN ONLY
         |-----------------------------------------------------------
         */
@@ -801,6 +852,10 @@ Route::prefix('/school/{tenant}')->middleware([
             Route::get('/library/{studentId}', [ParentPortalController::class, 'childLibrary'])
                 ->middleware('module:library')
                 ->name('library');
+            Route::get('/transport/{studentId}', [ParentPortalController::class, 'childTransport'])
+                ->middleware('module:transport')
+                ->whereNumber('studentId')
+                ->name('transport');
         });
 
         // Student Portal
@@ -840,6 +895,9 @@ Route::prefix('/school/{tenant}')->middleware([
             Route::get('/library', [StudentDashboardController::class, 'library'])
                 ->middleware('module:library')
                 ->name('library');
+            Route::get('/transport', [StudentDashboardController::class, 'transport'])
+                ->middleware('module:transport')
+                ->name('transport');
             Route::get('/notices', [StudentDashboardController::class, 'notices'])
                 ->middleware('module:notices')
                 ->name('notices');
