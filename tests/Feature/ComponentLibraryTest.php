@@ -194,6 +194,7 @@ test('all storybook documentation sections render cleanly without errors', funct
     $response->assertSee('On this page');
 })->with([
     'tokens' => ['tokens', 'Design Tokens & Theme Surfaces'],
+    'background-colors' => ['background-colors', 'Semantic Backgrounds'],
     'buttons' => ['buttons', 'Basic Buttons'],
     'cards' => ['cards', 'Student Enrollment Statistics'],
     'stat-cards' => ['stat-cards', 'KPI Color Grid'],
@@ -210,6 +211,16 @@ test('all storybook documentation sections render cleanly without errors', funct
     'empty-states' => ['empty-states', 'Compact Dashboard Widget Mode'],
     'dropdowns' => ['dropdowns', 'Custom Trigger Slot'],
 ]);
+
+test('background colors section includes body utilities and working Tabler icons', function () {
+    $response = $this->get('/components?section=background-colors');
+
+    $response->assertStatus(200);
+    $response->assertSee('bg-body-tertiary');
+    $response->assertSee('bg-body-secondary');
+    $response->assertSee('tabler-alert-circle');
+    $response->assertDontSee('ti ti-alert-circle');
+});
 
 test('storybook falls back safely to buttons when unknown section is requested', function () {
     $response = $this->get('/components?section=non-existent-widget');

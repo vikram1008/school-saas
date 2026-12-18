@@ -74,6 +74,23 @@ class ComponentShowcaseController extends Controller
                     ['id' => 'token-radii', 'label' => 'Border Radii'],
                 ],
             ],
+            'background-colors' => [
+                'category' => 'Foundations',
+                'label' => 'Background Colors',
+                'icon' => 'background',
+                'color' => 'primary',
+                'tag' => 'bg-* / --app-*',
+                'title' => 'Background Colors',
+                'description' => 'Semantic background utilities, adaptive app surfaces, and label tints with practical examples for Light and Dark mode.',
+                'view' => 'storybook.sections.background-colors',
+                'toc' => [
+                    ['id' => 'bg-semantic', 'label' => 'Semantic Backgrounds'],
+                    ['id' => 'bg-surfaces', 'label' => 'Adaptive App Surfaces'],
+                    ['id' => 'bg-tints', 'label' => 'Tint & Label Backgrounds'],
+                    ['id' => 'bg-examples', 'label' => 'Usage Examples'],
+                    ['id' => 'bg-utilities', 'label' => 'Utilities & Notes'],
+                ],
+            ],
             'buttons' => [
                 'category' => 'UI Elements',
                 'label' => 'Buttons',
