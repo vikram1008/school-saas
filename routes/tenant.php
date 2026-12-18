@@ -18,6 +18,11 @@ use App\Http\Controllers\Tenant\ForgotPasswordController;
 use App\Http\Controllers\Tenant\GradeScaleController;
 use App\Http\Controllers\Tenant\HomeworkController;
 use App\Http\Controllers\Tenant\IdCardController;
+use App\Http\Controllers\Tenant\InventoryCatalogController;
+use App\Http\Controllers\Tenant\InventoryDashboardController;
+use App\Http\Controllers\Tenant\InventoryOperationsController;
+use App\Http\Controllers\Tenant\InventoryProcurementController;
+use App\Http\Controllers\Tenant\InventoryReportController;
 use App\Http\Controllers\Tenant\LeaveController;
 use App\Http\Controllers\Tenant\LibraryController;
 use App\Http\Controllers\Tenant\MarksController;
@@ -633,6 +638,74 @@ Route::middleware([
 
         /*
         |-----------------------------------------------------------
+        | INVENTORY & ASSET MANAGEMENT
+        |-----------------------------------------------------------
+        */
+        Route::prefix('inventory')->name('tenant.inventory.')->middleware(['not.parent', 'module:inventory'])->group(function () {
+            Route::get('/', [InventoryDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/metrics-data', [InventoryDashboardController::class, 'metricsData'])->name('metrics.data');
+            Route::post('/seed-starter', [InventoryDashboardController::class, 'seedStarter'])->name('seed-starter');
+
+            // Catalog: Items, Categories, Stores, Vendors
+            Route::get('/items', [InventoryCatalogController::class, 'items'])->name('items.index');
+            Route::post('/items', [InventoryCatalogController::class, 'storeItem'])->name('items.store');
+            Route::put('/items/{item}', [InventoryCatalogController::class, 'updateItem'])->whereNumber('item')->name('items.update');
+            Route::delete('/items/{item}', [InventoryCatalogController::class, 'destroyItem'])->whereNumber('item')->name('items.destroy');
+            Route::get('/items/barcodes', [InventoryCatalogController::class, 'printBarcodes'])->name('items.barcodes');
+            Route::get('/store-stock-lookup', [InventoryCatalogController::class, 'storeStockLookup'])->name('store-stock-lookup');
+
+            Route::get('/categories', [InventoryCatalogController::class, 'categories'])->name('categories.index');
+            Route::post('/categories', [InventoryCatalogController::class, 'storeCategory'])->name('categories.store');
+            Route::put('/categories/{category}', [InventoryCatalogController::class, 'updateCategory'])->whereNumber('category')->name('categories.update');
+            Route::delete('/categories/{category}', [InventoryCatalogController::class, 'destroyCategory'])->whereNumber('category')->name('categories.destroy');
+
+            Route::get('/stores', [InventoryCatalogController::class, 'stores'])->name('stores.index');
+            Route::post('/stores', [InventoryCatalogController::class, 'storeStore'])->name('stores.store');
+            Route::put('/stores/{store}', [InventoryCatalogController::class, 'updateStore'])->whereNumber('store')->name('stores.update');
+            Route::delete('/stores/{store}', [InventoryCatalogController::class, 'destroyStore'])->whereNumber('store')->name('stores.destroy');
+
+            Route::get('/vendors', [InventoryCatalogController::class, 'vendors'])->name('vendors.index');
+            Route::post('/vendors', [InventoryCatalogController::class, 'storeVendor'])->name('vendors.store');
+            Route::put('/vendors/{vendor}', [InventoryCatalogController::class, 'updateVendor'])->whereNumber('vendor')->name('vendors.update');
+            Route::delete('/vendors/{vendor}', [InventoryCatalogController::class, 'destroyVendor'])->whereNumber('vendor')->name('vendors.destroy');
+
+            // Procurement: Purchase Orders & Goods Receipts (GRNs)
+            Route::get('/purchase-orders', [InventoryProcurementController::class, 'purchaseOrders'])->name('purchase-orders.index');
+            Route::post('/purchase-orders', [InventoryProcurementController::class, 'storePurchaseOrder'])->name('purchase-orders.store');
+            Route::get('/purchase-orders/{purchaseOrder}', [InventoryProcurementController::class, 'showPurchaseOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.show');
+            Route::post('/purchase-orders/{purchaseOrder}/approve', [InventoryProcurementController::class, 'approvePurchaseOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.approve');
+            Route::post('/purchase-orders/{purchaseOrder}/cancel', [InventoryProcurementController::class, 'cancelPurchaseOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.cancel');
+            Route::get('/purchase-orders/{purchaseOrder}/print', [InventoryProcurementController::class, 'printPurchaseOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.print');
+
+            Route::get('/grns', [InventoryProcurementController::class, 'goodsReceipts'])->name('grns.index');
+            Route::post('/grns', [InventoryProcurementController::class, 'storeGoodsReceipt'])->name('grns.store');
+            Route::get('/grns/{goodsReceipt}/print', [InventoryProcurementController::class, 'printGoodsReceipt'])->whereNumber('goodsReceipt')->name('grns.print');
+
+            // Operations: Issues/Returns, Transfers, Adjustments, Fixed Assets
+            Route::get('/issues', [InventoryOperationsController::class, 'issues'])->name('issues.index');
+            Route::post('/issues', [InventoryOperationsController::class, 'storeIssue'])->name('issues.store');
+            Route::post('/issues/{issue}/return', [InventoryOperationsController::class, 'returnIssue'])->whereNumber('issue')->name('issues.return');
+            Route::get('/issues/{issue}/print', [InventoryOperationsController::class, 'printIssue'])->whereNumber('issue')->name('issues.print');
+
+            Route::get('/transfers', [InventoryOperationsController::class, 'transfers'])->name('transfers.index');
+            Route::post('/transfers', [InventoryOperationsController::class, 'storeTransfer'])->name('transfers.store');
+
+            Route::get('/adjustments', [InventoryOperationsController::class, 'adjustments'])->name('adjustments.index');
+            Route::post('/adjustments', [InventoryOperationsController::class, 'storeAdjustment'])->name('adjustments.store');
+
+            Route::get('/assets', [InventoryOperationsController::class, 'assets'])->name('assets.index');
+            Route::post('/assets', [InventoryOperationsController::class, 'storeAsset'])->name('assets.store');
+            Route::put('/assets/{asset}', [InventoryOperationsController::class, 'updateAsset'])->whereNumber('asset')->name('assets.update');
+            Route::delete('/assets/{asset}', [InventoryOperationsController::class, 'destroyAsset'])->whereNumber('asset')->name('assets.destroy');
+            Route::get('/assets/tags', [InventoryOperationsController::class, 'printAssetTags'])->name('assets.tags');
+
+            // Advanced Reporting
+            Route::get('/reports', [InventoryReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/print', [InventoryReportController::class, 'print'])->name('reports.print');
+            Route::get('/reports/export', [InventoryReportController::class, 'export'])->name('reports.export');
+        });
+
+        /*
         | TRANSPORT — Admin + Staff with can_view_transport / can_manage_transport
         |-----------------------------------------------------------
         */

@@ -250,6 +250,9 @@
             if (Helper::hasModule('notices')) {
               $actions[] = ['route'=>'tenant.notices.index','label'=>'Post Notice','sub'=>'Publish a school notice','icon'=>'tabler-speakerphone','color'=>'info'];
             }
+if (Helper::hasModule('inventory')) {
+              $actions[] = ['route'=>'tenant.inventory.dashboard','label'=>__('inventory.menu.title'),'sub'=>__('inventory.menu.title_sub'),'icon'=>'tabler-packages','color'=>'primary'];
+            }
             if (Helper::hasModule('transport')) {
               $actions[] = ['route'=>'tenant.transport.dashboard','label'=>__('transport.menu.title'),'sub'=>'Fleet, routes & commuters','icon'=>'tabler-bus','color'=>'warning'];
             }

@@ -86,64 +86,78 @@
 
 @pushOnce('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    if (typeof flatpickr !== 'function') {
-        return;
-    }
-
-    document.querySelectorAll('.js-date-picker').forEach(function (el) {
-        if (el._flatpickr) {
+(function () {
+    const initDatePickers = function () {
+        if (typeof flatpickr !== 'function') {
             return;
         }
 
-        const clearBtn = document.querySelector('.js-date-clear[data-target="' + el.id + '"]');
-        const syncClearVisibility = function (val) {
-            if (!clearBtn) {
+        document.querySelectorAll('.js-date-picker').forEach(function (el) {
+            if (el._flatpickr) {
                 return;
             }
-            if (val && String(val).trim() !== '') {
-                clearBtn.classList.remove('d-none');
-            } else {
-                clearBtn.classList.add('d-none');
-            }
-        };
 
-        const altClasses = el.className
-            .split(/\s+/)
-            .filter(function (c) {
-                return c && c !== 'js-date-picker';
-            })
-            .join(' ');
+            const clearBtn = document.querySelector('.js-date-clear[data-target="' + el.id + '"]');
+            const syncClearVisibility = function (val) {
+                if (!clearBtn) {
+                    return;
+                }
+                if (val && String(val).trim() !== '') {
+                    clearBtn.classList.remove('d-none');
+                } else {
+                    clearBtn.classList.add('d-none');
+                }
+            };
 
-        const fp = flatpickr(el, {
-            dateFormat: el.dataset.dateFormat || 'Y-m-d',
-            altInput: true,
-            altFormat: el.dataset.altFormat || 'd M Y',
-            altInputClass: altClasses,
-            defaultDate: el.value || null,
-            maxDate: el.dataset.maxDate || null,
-            minDate: el.dataset.minDate || null,
-            allowInput: true,
-            onChange: function (_selectedDates, dateStr) {
-                syncClearVisibility(dateStr);
-            },
-            onValueUpdate: function (_selectedDates, dateStr) {
-                syncClearVisibility(dateStr);
-            },
-        });
+            const altClasses = el.className
+                .split(/\s+/)
+                .filter(function (c) {
+                    return c && c !== 'js-date-picker';
+                })
+                .join(' ');
 
-        if (fp.altInput) {
-            fp.altInput.placeholder = el.placeholder || 'Select date';
-            fp.altInput.autocomplete = 'off';
-        }
+            const inModal = Boolean(el.closest('.modal'));
 
-        if (clearBtn) {
-            clearBtn.addEventListener('click', function () {
-                fp.clear();
-                syncClearVisibility('');
+            const fp = flatpickr(el, {
+                dateFormat: el.dataset.dateFormat || 'Y-m-d',
+                altInput: true,
+                altFormat: el.dataset.altFormat || 'd M Y',
+                altInputClass: altClasses,
+                defaultDate: el.value || null,
+                maxDate: el.dataset.maxDate || null,
+                minDate: el.dataset.minDate || null,
+                allowInput: true,
+                static: inModal,
+                onChange: function (_selectedDates, dateStr) {
+                    syncClearVisibility(dateStr);
+                },
+                onValueUpdate: function (_selectedDates, dateStr) {
+                    syncClearVisibility(dateStr);
+                },
             });
-        }
-    });
-});
+
+            if (fp.altInput) {
+                fp.altInput.placeholder = el.placeholder || 'Select date';
+                fp.altInput.autocomplete = 'off';
+            }
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function () {
+                    fp.clear();
+                    syncClearVisibility('');
+                });
+            }
+        });
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDatePickers);
+    } else {
+        initDatePickers();
+    }
+
+    window.addEventListener('load', initDatePickers);
+    document.addEventListener('shown.bs.modal', initDatePickers);
+})();
 </script>
 @endPushOnce

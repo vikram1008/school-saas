@@ -95,6 +95,14 @@ return [
             'category' => 'Operations',
             'default_enabled' => true,
         ],
+        'inventory' => [
+            'label' => 'Inventory & Asset Management',
+            'description' => 'Multi-store stock tracking, vendors, purchase orders, goods receipts, consumable/returnable issues, fixed asset register, and visual stock analytics.',
+            'icon' => 'tabler-packages',
+            'color' => 'primary',
+            'category' => 'Operations',
+            'default_enabled' => true,
+        ],
         'transport' => [
             'label' => 'Transport Management',
             'description' => 'Fleet & compliance registry, drivers/attendants, routes & stops, student/staff allocations, bus passes, fuel/maintenance logs, fee linkage, and analytics.',
