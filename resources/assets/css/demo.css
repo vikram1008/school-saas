@@ -122,3 +122,13 @@ nav[role="navigation"] svg {
   display: inline-block !important;
   vertical-align: middle !important;
 }
+
+/* Disable mobile edge-swipe gesture to open the Vuexy sidebar menu */
+.drag-target {
+  display: none !important;
+  /* Hides the invisible edge-swipe strip */
+  pointer-events: none !important;
+  /* Prevents capturing touch or click events */
+  touch-action: none !important;
+  /* Stops browser touch-drag gesture handling */
+}
