@@ -190,7 +190,7 @@
                     <div class="col-12 col-lg-5">
                         <div class="d-flex flex-wrap gap-2 pp-essential-metrics">
                             @if(Helper::hasModule('student_attendance'))
-                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary">
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
                                     <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Attendance</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         <span class="fw-bold fs-6 {{ $attPct >= 75 ? 'text-success' : 'text-danger' }}">{{ $attPct }}%</span>
@@ -200,7 +200,7 @@
                             @endif
 
                             @if(Helper::hasModule('fees'))
-                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary">
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
                                     <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Fees</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         @if($feeBal > 0)
@@ -214,7 +214,7 @@
                             @endif
 
                             @if(Helper::hasModule('exams_results'))
-                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary">
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
                                     <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Latest Result</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         @if($latestExam && $latestRes)
@@ -237,7 +237,7 @@
                                     </div>
                                 </div>
                             @elseif(Helper::hasModule('timetable') && $todayPeriods->isNotEmpty())
-                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary d-none d-sm-block">
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body d-none d-sm-block">
                                     <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Today</span>
                                     <div class="fw-semibold small text-heading mt-1">
                                         {{ $todayPeriods->count() }} {{ Str::plural('Class', $todayPeriods->count()) }}
@@ -246,7 +246,7 @@
                             @endif
 
                             @if(Helper::hasModule('transport') && $transportAllocation)
-                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body-tertiary d-none d-md-block">
+                                <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body d-none d-md-block">
                                     <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Bus Route</span>
                                     <div class="fw-semibold small text-heading mt-1">
                                         {{ $transportAllocation->route?->route_code ?? 'Active' }}
@@ -285,7 +285,7 @@
 
             {{-- Collapsible Detailed Breakdown --}}
             <div id="{{ $collapseId }}" class="collapse {{ $isExpandedByDefault ? 'show' : '' }} pp-child-collapse">
-                <div class="card-body p-4 border-top bg-body-tertiary bg-opacity-25">
+                <div class="card-body p-4 border-top bg-body bg-opacity-25">
 
                     {{-- Quick Module Shortcuts --}}
                     <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3 pb-3 border-bottom">
@@ -750,7 +750,7 @@
                             </div>
 
                             {{-- English Content --}}
-                            <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
+                            <div class="p-3 bg-body rounded-3 border mb-3">
                                 <div class="text-heading" style="line-height: 1.7; font-size: 0.95rem;">
                                     {!! nl2br(e(trim($notice->content))) !!}
                                 </div>
@@ -758,7 +758,7 @@
 
                             {{-- Hindi Content --}}
                             @if($notice->content_hi)
-                                <div class="p-3 bg-body-tertiary rounded-3 border-start border-3 border-warning">
+                                <div class="p-3 bg-body rounded-3 border-start border-3 border-warning">
                                     <div class="d-flex align-items-center gap-2 mb-2">
                                         <span class="badge bg-label-warning">हिन्दी संस्करण</span>
                                     </div>
