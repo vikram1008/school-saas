@@ -23,37 +23,55 @@ class LeaveStatusChanged extends Notification
     public function toDatabase(object $notifiable): array
     {
         $applicantName = $this->resolveApplicantName();
-        $leaveType = $this->leave->leaveType?->name ?? 'Leave';
+        $leaveType = $this->leave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave');
+        $fromDate = $this->leave->from_date->format('d M');
+        $toDate = $this->leave->to_date->format('d M Y');
 
         return match ($this->event) {
             'new_application' => [
                 'type' => 'leave_new',
-                'title' => 'New Leave Application',
-                'message' => "{$applicantName} has applied for {$leaveType} from {$this->leave->from_date->format('d M')} to {$this->leave->to_date->format('d M Y')} ({$this->leave->total_days} day(s)).",
+                'title' => __('leave.notification.new_title'),
+                'message' => __('leave.notification.new_message', [
+                    'applicant' => $applicantName,
+                    'type' => $leaveType,
+                    'from' => $fromDate,
+                    'to' => $toDate,
+                    'duration' => trans_choice('leave.days', $this->leave->total_days, ['count' => $this->leave->total_days]),
+                ]),
                 'url' => route('tenant.leave.show', $this->leave->id),
                 'icon' => 'tabler-calendar-plus',
                 'color' => 'warning',
             ],
             'approved' => [
                 'type' => 'leave_approved',
-                'title' => 'Leave Approved',
-                'message' => "Your {$leaveType} application ({$this->leave->from_date->format('d M')} – {$this->leave->to_date->format('d M Y')}) has been approved.",
+                'title' => __('leave.notification.approved_title'),
+                'message' => __('leave.notification.approved_message', [
+                    'type' => $leaveType,
+                    'from' => $fromDate,
+                    'to' => $toDate,
+                ]),
                 'url' => route('tenant.leave.show', $this->leave->id),
                 'icon' => 'tabler-calendar-check',
                 'color' => 'success',
             ],
             'rejected' => [
                 'type' => 'leave_rejected',
-                'title' => 'Leave Rejected',
-                'message' => "Your {$leaveType} application ({$this->leave->from_date->format('d M')} – {$this->leave->to_date->format('d M Y')}) was rejected.".($this->leave->rejection_reason ? " Reason: {$this->leave->rejection_reason}" : ''),
+                'title' => __('leave.notification.rejected_title'),
+                'message' => __('leave.notification.rejected_message', [
+                    'type' => $leaveType,
+                    'from' => $fromDate,
+                    'to' => $toDate,
+                ]).($this->leave->rejection_reason
+                    ? __('leave.notification.rejection_reason', ['reason' => $this->leave->rejection_reason])
+                    : ''),
                 'url' => route('tenant.leave.show', $this->leave->id),
                 'icon' => 'tabler-calendar-x',
                 'color' => 'danger',
             ],
             default => [
                 'type' => 'leave_update',
-                'title' => 'Leave Update',
-                'message' => 'Your leave application status has been updated.',
+                'title' => __('leave.notification.updated_title'),
+                'message' => __('leave.notification.updated_message'),
                 'url' => route('tenant.leave.show', $this->leave->id),
                 'icon' => 'tabler-bell',
                 'color' => 'info',
@@ -66,11 +84,11 @@ class LeaveStatusChanged extends Notification
         if ($this->leave->applicant_type === 'student') {
             $profile = $this->leave->studentProfile;
 
-            return $profile ? "{$profile->first_name} {$profile->last_name}" : 'A student';
+            return $profile ? "{$profile->first_name} {$profile->last_name}" : __('leave.notification.student');
         }
 
         $profile = $this->leave->staffProfile;
 
-        return $profile ? "{$profile->first_name} {$profile->last_name}" : 'A staff member';
+        return $profile ? "{$profile->first_name} {$profile->last_name}" : __('leave.notification.staff');
     }
 }

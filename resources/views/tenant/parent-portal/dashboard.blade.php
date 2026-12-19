@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Parent Portal / अभिभावक पोर्टल')
+@section('title', __('student.parent_portal.dashboard_title'))
 
 @section('content')
 @php
@@ -33,7 +33,7 @@
                 <div>
                     <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                         <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); font-weight: 500;">
-                            <i class="icon-base ti tabler-user-heart me-1"></i> Parent Portal / अभिभावक पोर्टल
+                            <i class="icon-base ti tabler-user-heart me-1"></i> {{ __('student.parent_portal.dashboard_title') }}
                         </span>
                         @if($activeYear)
                             <span class="badge rounded-pill" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); font-weight: 500;">
@@ -43,16 +43,10 @@
                     </div>
 
                     <h3 class="text-white fw-bold mb-1">
-                        नमस्ते, {{ $parent->full_name }}! 🙏
+                        {{ __('student.parent_portal.greeting', ['name' => $parent->localized_full_name]) }} 🙏
                     </h3>
-                    @if($parent->first_name_hi)
-                        <p class="mb-1 text-white-50 fs-6">{{ $parent->full_name_hi }}</p>
-                    @endif
                     <p class="mb-0 text-white opacity-75 small">
-                        {{ tenant('school_name') }}
-                        @if(tenant('school_name_hi'))
-                            <span class="opacity-75">({{ tenant('school_name_hi') }})</span>
-                        @endif
+                        {{ tenant()?->localized('school_name', config('app.name')) }}
                     </p>
                 </div>
 
@@ -60,7 +54,7 @@
                 <div class="d-flex gap-2 flex-wrap">
                     <div class="px-3 py-2 rounded-3 text-center" style="background: rgba(255,255,255,0.16); backdrop-filter: blur(10px); min-width: 100px;">
                         <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">{{ $childCount }}</span>
-                        <span class="text-white-50" style="font-size: 11px;">Enrolled {{ Str::plural('Child', $childCount) }}</span>
+                        <span class="text-white-50" style="font-size: 11px;">{{ trans_choice('student.parent_portal.children_enrolled', $childCount, ['count' => $childCount]) }}</span>
                     </div>
 
                     @if(Helper::hasModule('fees'))
@@ -72,7 +66,7 @@
                                 {{ Helper::formatCurrency($totalBalance) }}
                             </span>
                             <span class="text-white-50" style="font-size: 11px;">
-                                {{ $totalBalance > 0 ? 'Total Due' : 'Fees Cleared ✓' }}
+                                {{ $totalBalance > 0 ? __('student.parent_portal.total_due') : __('student.parent_portal.fees_cleared') }} ✓
                             </span>
                         </div>
                     @endif
@@ -80,7 +74,7 @@
                     @if(Helper::hasModule('notices') && $notices->count() > 0)
                         <a href="#recent-notices" class="px-3 py-2 rounded-3 text-center text-decoration-none pp-hero-counter-link" style="background: rgba(255,255,255,0.16); backdrop-filter: blur(10px); min-width: 100px;">
                             <span class="fs-4 fw-bold text-white d-block lh-1 mb-1">{{ $notices->count() }}</span>
-                            <span class="text-white-50" style="font-size: 11px;">Active Notices</span>
+                            <span class="text-white-50" style="font-size: 11px;">{{ __('student.parent_portal.active_notices') }}</span>
                         </a>
                     @endif
                 </div>
@@ -96,10 +90,10 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <h5 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
                 <i class="icon-base ti tabler-users text-primary"></i>
-                <span>Your Children / आपके बच्चे</span>
+                <span>{{ __('student.parent_portal.children') }}</span>
             </h5>
             @if($isMultiChild)
-                <span class="badge bg-label-primary rounded-pill">{{ $childCount }} Children</span>
+                <span class="badge bg-label-primary rounded-pill">{{ trans_choice('student.parent_portal.children_enrolled', $childCount, ['count' => $childCount]) }}</span>
             @endif
         </div>
 
@@ -110,13 +104,13 @@
                         class="btn btn-sm btn-label-secondary rounded-pill"
                         data-expanded="false">
                     <i class="icon-base ti tabler-chevrons-down me-1 pp-toggle-all-icon"></i>
-                    <span class="pp-toggle-all-label">Expand All</span>
+                    <span class="pp-toggle-all-label">{{ __('student.parent_portal.expand_all') }}</span>
                 </button>
             @endif
 
             @if($childCount > 0 && Helper::hasModule('leave'))
                 <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-outline-primary rounded-pill">
-                    <i class="icon-base ti tabler-calendar-plus me-1"></i> Apply for Leave / अवकाश आवेदन
+                    <i class="icon-base ti tabler-calendar-plus me-1"></i> {{ __('student.portal.dashboard.apply_leave') }}
                 </a>
             @endif
         </div>
@@ -138,7 +132,7 @@
             $activeBooks = $data['active_books'] ?? collect();
             $overdueBooksCount = $data['overdue_books_count'] ?? 0;
             $transportAllocation = $data['transport_allocation'] ?? null;
-            $initials = strtoupper(mb_substr($student->first_name, 0, 1) . mb_substr($student->last_name ?? '', 0, 1));
+            $initials = strtoupper(mb_substr($student->localized('first_name'), 0, 1).mb_substr($student->localized('last_name'), 0, 1));
             $avatarGradient = $avatarGradients[$index % count($avatarGradients)];
             $collapseId = 'childDetails' . $student->id;
         @endphp
@@ -155,7 +149,7 @@
                                  style="background: {{ $avatarGradient }}; width: 48px; height: 48px; font-size: 1.05rem;">
                                 @if($student->photo)
                                     <img src="{{ Storage::url($student->photo) }}"
-                                         alt="{{ $student->full_name }}"
+                                         alt="{{ $student->localized_full_name }}"
                                          class="w-100 h-100"
                                          style="object-fit: cover;"
                                          onerror="this.classList.add('d-none'); this.nextElementSibling?.classList.remove('d-none');">
@@ -167,12 +161,9 @@
 
                             <div class="min-w-0">
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <h5 class="mb-0 fw-bold text-heading text-truncate">{{ $student->full_name }}</h5>
-                                    @if($student->first_name_hi)
-                                        <span class="text-muted small d-none d-xl-inline">({{ $student->full_name_hi }})</span>
-                                    @endif
+                                    <h5 class="mb-0 fw-bold text-heading text-truncate">{{ $student->localized_full_name }}</h5>
                                     <span class="badge bg-label-success rounded-pill px-2 py-1" style="font-size: 11px;">
-                                        {{ ucfirst($student->status ?? 'active') }}
+                                        {{ __('student.statuses.' . ($student->status ?? 'active')) }}
                                     </span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 mt-1 flex-wrap text-muted" style="font-size: 12px;">
@@ -180,7 +171,7 @@
                                         <i class="icon-base ti tabler-school me-1"></i> {{ $student->class_section }}
                                     </span>
                                     <span>·</span>
-                                    <span>Adm: <strong class="text-heading">{{ $student->admission_number }}</strong></span>
+                                    <span>{{ __('student.common.admission_number') }}: <strong class="text-heading">{{ $student->admission_number }}</strong></span>
                                 </div>
                             </div>
                         </div>
@@ -191,7 +182,7 @@
                         <div class="d-flex flex-wrap gap-2 pp-essential-metrics">
                             @if(Helper::hasModule('student_attendance'))
                                 <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
-                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Attendance</span>
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.attendance') }}</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         <span class="fw-bold fs-6 {{ $attPct >= 75 ? 'text-success' : 'text-danger' }}">{{ $attPct }}%</span>
                                         <span class="text-muted" style="font-size: 11px;">({{ $data['attended'] }}/{{ $data['total_days'] }}d)</span>
@@ -201,13 +192,13 @@
 
                             @if(Helper::hasModule('fees'))
                                 <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
-                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Fees</span>
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.fees') }}</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         @if($feeBal > 0)
                                             <span class="fw-bold fs-6 text-danger">{{ Helper::formatCurrency($feeBal) }}</span>
-                                            <span class="badge bg-label-danger rounded-pill" style="font-size: 10px;">Due</span>
+                                            <span class="badge bg-label-danger rounded-pill" style="font-size: 10px;">{{ __('student.parent_portal.due') }}</span>
                                         @else
-                                            <span class="fw-bold fs-6 text-success">Paid ✓</span>
+                                            <span class="fw-bold fs-6 text-success">{{ __('student.statuses.paid') }} ✓</span>
                                         @endif
                                     </div>
                                 </div>
@@ -215,7 +206,7 @@
 
                             @if(Helper::hasModule('exams_results'))
                                 <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body">
-                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Latest Result</span>
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.latest_result') }}</span>
                                     <div class="d-flex align-items-baseline gap-1 mt-1">
                                         @if($latestExam && $latestRes)
                                             <span class="fw-bold fs-6 text-primary">{{ $latestRes['overall_pct'] }}%</span>
@@ -223,7 +214,7 @@
                                                 <span class="badge bg-label-primary rounded-pill" style="font-size: 10px;">{{ $latestRes['overall_grade']->grade }}</span>
                                             @endif
                                         @else
-                                            <span class="fw-semibold small text-muted">Pending</span>
+                                            <span class="fw-semibold small text-muted">{{ __('student.statuses.pending') }}</span>
                                         @endif
                                     </div>
                                 </div>
@@ -231,25 +222,25 @@
 
                             @if(Helper::hasModule('library') && $overdueBooksCount > 0)
                                 <div class="pp-metric-chip border border-danger-subtle rounded-3 px-3 py-2 bg-label-danger">
-                                    <span class="d-block text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Library Alert</span>
+                                    <span class="d-block text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.library_alert') }}</span>
                                     <div class="fw-bold small mt-1">
-                                        {{ $overdueBooksCount }} Overdue
+                                        {{ $overdueBooksCount }} {{ __('student.statuses.overdue') }}
                                     </div>
                                 </div>
                             @elseif(Helper::hasModule('timetable') && $todayPeriods->isNotEmpty())
                                 <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body d-none d-sm-block">
-                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Today</span>
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.today') }}</span>
                                     <div class="fw-semibold small text-heading mt-1">
-                                        {{ $todayPeriods->count() }} {{ Str::plural('Class', $todayPeriods->count()) }}
+                                        {{ trans_choice('student.parent_portal.classes_scheduled_today', $todayPeriods->count(), ['count' => $todayPeriods->count()]) }}
                                     </div>
                                 </div>
                             @endif
 
                             @if(Helper::hasModule('transport') && $transportAllocation)
                                 <div class="pp-metric-chip border rounded-3 px-3 py-2 bg-body d-none d-md-block">
-                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">Bus Route</span>
+                                    <span class="d-block text-muted text-uppercase fw-semibold" style="font-size: 10px; letter-spacing: 0.03em;">{{ __('student.parent_portal.bus_route') }}</span>
                                     <div class="fw-semibold small text-heading mt-1">
-                                        {{ $transportAllocation->route?->route_code ?? 'Active' }}
+                                        {{ $transportAllocation->route?->route_code ?? __('student.statuses.active') }}
                                         @if($transportAllocation->pickupStop?->pickup_time)
                                             <span class="text-muted fw-normal">· {{ $transportAllocation->pickupStop->pickup_time }}</span>
                                         @endif
@@ -268,13 +259,13 @@
                                     data-bs-target="#{{ $collapseId }}"
                                     aria-expanded="{{ $isExpandedByDefault ? 'true' : 'false' }}"
                                     aria-controls="{{ $collapseId }}">
-                                <span class="pp-expand-label">{{ $isExpandedByDefault ? 'Collapse' : 'Quick View' }}</span>
+                                <span class="pp-expand-label">{{ $isExpandedByDefault ? __('student.parent_portal.collapse') : __('student.parent_portal.quick_view') }}</span>
                                 <i class="icon-base ti tabler-chevron-down ms-1 pp-chevron"></i>
                             </button>
 
                             <a href="{{ route('tenant.parent-portal.child', $student->id) }}"
                                class="btn btn-sm btn-primary rounded-pill px-3">
-                                <span>View Details</span>
+                                <span>{{ __('student.parent_portal.view_details') }}</span>
                                 <i class="icon-base ti tabler-arrow-right ms-1"></i>
                             </a>
                         </div>
@@ -290,31 +281,31 @@
                     {{-- Quick Module Shortcuts --}}
                     <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3 pb-3 border-bottom">
                         <span class="text-muted small fw-semibold text-uppercase" style="font-size: 11px;">
-                            Quick Modules for {{ $student->first_name }}
+                            {{ __('student.parent_portal.quick_modules_for', ['name' => $student->localized('first_name')]) }}
                         </span>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             @if(Helper::hasModule('student_attendance'))
                                 <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
                                    class="btn btn-xs btn-label-primary rounded-pill">
-                                    <i class="icon-base ti tabler-calendar-check me-1"></i> Attendance
+                                    <i class="icon-base ti tabler-calendar-check me-1"></i> {{ __('student.parent_portal.attendance') }}
                                 </a>
                             @endif
                             @if(Helper::hasModule('fees'))
                                 <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
                                    class="btn btn-xs btn-label-success rounded-pill">
-                                    <i class="icon-base ti tabler-receipt-2 me-1"></i> Fees
+                                    <i class="icon-base ti tabler-receipt-2 me-1"></i> {{ __('student.parent_portal.fees') }}
                                 </a>
                             @endif
                             @if(Helper::hasModule('exams_results'))
                                 <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
                                    class="btn btn-xs btn-label-info rounded-pill">
-                                    <i class="icon-base ti tabler-certificate me-1"></i> Results
+                                    <i class="icon-base ti tabler-certificate me-1"></i> {{ __('student.nav.results') }}
                                 </a>
                             @endif
                             @if(Helper::hasModule('timetable'))
                                 <a href="{{ route('tenant.parent-portal.timetable', $student->id) }}"
                                    class="btn btn-xs btn-label-warning rounded-pill">
-                                    <i class="icon-base ti tabler-clock-hour-4 me-1"></i> Timetable
+                                    <i class="icon-base ti tabler-clock-hour-4 me-1"></i> {{ __('student.nav.timetable') }}
                                 </a>
                             @endif
                             @if(Helper::hasModule('homework'))
@@ -326,13 +317,13 @@
                             @if(Helper::hasModule('library'))
                                 <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
                                    class="btn btn-xs btn-label-secondary rounded-pill">
-                                    <i class="icon-base ti tabler-books me-1"></i> Library
+                                    <i class="icon-base ti tabler-books me-1"></i> {{ __('student.nav.library') }}
                                 </a>
                             @endif
                             @if(Helper::hasModule('transport'))
                                 <a href="{{ route('tenant.parent-portal.transport', $student->id) }}"
                                    class="btn btn-xs btn-label-warning rounded-pill">
-                                    <i class="icon-base ti tabler-bus me-1"></i> Transport
+                                    <i class="icon-base ti tabler-bus me-1"></i> {{ __('student.parent_portal.bus_route') }}
                                 </a>
                             @endif
                         </div>
@@ -347,7 +338,7 @@
                                     <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                                         <div>
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="text-muted fw-semibold small text-uppercase">Monthly Attendance</span>
+                                                <span class="text-muted fw-semibold small text-uppercase">{{ __('student.portal.dashboard.monthly_attendance') }}</span>
                                                 <div class="avatar avatar-sm flex-shrink-0">
                                                     <span class="avatar-initial rounded-circle {{ $attPct >= 75 ? 'bg-label-success' : 'bg-label-danger' }}">
                                                         <i class="icon-base ti tabler-calendar-check fs-5"></i>
@@ -360,7 +351,7 @@
                                                     {{ $attPct }}%
                                                 </h3>
                                                 <span class="badge {{ $attPct >= 85 ? 'bg-label-success' : ($attPct >= 75 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill small">
-                                                    {{ $attPct >= 85 ? 'Excellent' : ($attPct >= 75 ? 'Regular' : 'Low') }}
+                                                            {{ $attPct >= 85 ? __('student.parent_portal.excellent') : ($attPct >= 75 ? __('student.parent_portal.regular') : __('student.portal.dashboard.attendance_low')) }}
                                                 </span>
                                             </div>
 
@@ -372,14 +363,14 @@
                                             </div>
 
                                             <p class="text-muted small mb-0">
-                                                Attended <strong>{{ $data['attended'] }}</strong> of <strong>{{ $data['total_days'] }}</strong> working days this month
+                                                {{ __('student.parent_portal.attended_work_days', ['attended' => $data['attended'], 'total' => $data['total_days']]) }}
                                             </p>
                                         </div>
 
                                         <div class="mt-3 pt-2 border-top">
                                             <a href="{{ route('tenant.parent-portal.attendance', $student->id) }}"
                                                class="btn btn-sm btn-outline-primary w-100 rounded-pill">
-                                                <i class="icon-base ti tabler-calendar me-1"></i> View Calendar & History
+                                                <i class="icon-base ti tabler-calendar me-1"></i> {{ __('student.parent_portal.view_calendar_history') }}
                                             </a>
                                         </div>
                                     </div>
@@ -392,7 +383,7 @@
                                     <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                                         <div>
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="text-muted fw-semibold small text-uppercase">Fee Status</span>
+                                                <span class="text-muted fw-semibold small text-uppercase">{{ __('student.parent_portal.fee_status') }}</span>
                                                 <div class="avatar avatar-sm flex-shrink-0">
                                                     <span class="avatar-initial rounded-circle {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }}">
                                                         <i class="icon-base ti tabler-currency-rupee fs-5"></i>
@@ -405,7 +396,7 @@
                                                     {{ Helper::formatCurrency($feeBal) }}
                                                 </h3>
                                                 <span class="badge {{ $feeBal > 0 ? 'bg-label-danger' : 'bg-label-success' }} rounded-pill small">
-                                                    {{ $feeBal > 0 ? 'Due Pending' : 'All Paid ✓' }}
+                                                    {{ $feeBal > 0 ? __('student.parent_portal.due_pending') : __('student.parent_portal.all_paid') }}
                                                 </span>
                                             </div>
 
@@ -417,11 +408,11 @@
                                             </div>
 
                                             <p class="text-muted small mb-0">
-                                                Paid <strong>{{ Helper::formatCurrency($feePaid) }}</strong>
+                                                {{ __('student.parent_portal.paid') }} <strong>{{ Helper::formatCurrency($feePaid) }}</strong>
                                                 @if($feeTot > 0)
-                                                    of {{ Helper::formatCurrency($feeTot) }} total fees
+                                                    {{ __('student.parent_portal.of_total_fees', ['total' => Helper::formatCurrency($feeTot)]) }}
                                                 @else
-                                                    (No fee demands pending)
+                                                    ({{ __('student.portal.dashboard.no_fee_demands') }})
                                                 @endif
                                             </p>
                                         </div>
@@ -430,7 +421,7 @@
                                             <a href="{{ route('tenant.parent-portal.fees', $student->id) }}"
                                                class="btn btn-sm {{ $feeBal > 0 ? 'btn-danger' : 'btn-outline-success' }} w-100 rounded-pill">
                                                 <i class="icon-base ti tabler-receipt me-1"></i>
-                                                {{ $feeBal > 0 ? 'View Due Demands & Receipts' : 'View Payment Receipts' }}
+                                                {{ $feeBal > 0 ? __('student.parent_portal.view_due_demands') : __('student.parent_portal.view_payment_receipts') }}
                                             </a>
                                         </div>
                                     </div>
@@ -443,7 +434,7 @@
                                     <div class="border rounded-3 p-3 h-100 bg-body d-flex flex-column justify-content-between shadow-none transition-hover">
                                         <div>
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="text-muted fw-semibold small text-uppercase">Academic Performance</span>
+                                                <span class="text-muted fw-semibold small text-uppercase">{{ __('student.parent_portal.academic_performance') }}</span>
                                                 <div class="avatar avatar-sm flex-shrink-0">
                                                     <span class="avatar-initial rounded-circle bg-label-info">
                                                         <i class="icon-base ti tabler-award fs-5"></i>
@@ -458,24 +449,24 @@
                                                     </h3>
                                                     @if($latestRes['overall_grade'])
                                                         <span class="badge bg-label-primary rounded-pill small">
-                                                            Grade: {{ $latestRes['overall_grade']->grade }}
+                                                            {{ __('student.actions.grade_label', ['grade' => $latestRes['overall_grade']->grade]) }}
                                                         </span>
                                                     @endif
                                                     <span class="badge {{ $latestRes['overall_passed'] ? 'bg-label-success' : 'bg-label-danger' }} rounded-pill small">
-                                                        {{ $latestRes['overall_passed'] ? 'Passed ✓' : 'Needs Retake' }}
+                                                        {{ $latestRes['overall_passed'] ? __('student.actions.passed') . ' ✓' : __('student.actions.needs_retake') }}
                                                     </span>
                                                 </div>
                                                 <p class="text-heading fw-semibold small mb-1">
-                                                    {{ $latestExam->name }}
+                                                    {{ $latestExam->localized('name') }}
                                                 </p>
                                                 <p class="text-muted small mb-0">
-                                                    Score: {{ $latestRes['total_marks'] }} / {{ $latestRes['total_max'] }}
+                                                    {{ __('student.actions.score', ['score' => $latestRes['total_marks'], 'maximum' => $latestRes['total_max']]) }}
                                                 </p>
                                             @else
                                                 <div class="py-2">
-                                                    <h5 class="fw-semibold text-muted mb-1">No Results Yet</h5>
+                                                    <h5 class="fw-semibold text-muted mb-1">{{ __('student.portal.results.results_pending_title') }}</h5>
                                                     <p class="text-muted small mb-0">
-                                                        Exam marks will appear here as soon as the school publishes report cards.
+                                                        {{ __('student.actions.exam_marks_pending') }}
                                                     </p>
                                                 </div>
                                             @endif
@@ -485,7 +476,7 @@
                                             <a href="{{ route('tenant.parent-portal.results', $student->id) }}"
                                                class="btn btn-sm btn-outline-info w-100 rounded-pill">
                                                 <i class="icon-base ti tabler-certificate me-1"></i>
-                                                {{ $latestExam ? 'View Report Card' : 'Check All Results' }}
+                                                {{ $latestExam ? __('student.actions.view_report_card') : __('student.actions.check_all_results') }}
                                             </a>
                                         </div>
                                     </div>
@@ -516,7 +507,7 @@
                                                 <div class="d-flex flex-wrap gap-1 mb-2">
                                                     @foreach($todayPeriods->take(4) as $periodRow)
                                                         <span class="badge bg-label-primary rounded-pill fw-normal">
-                                                            {{ $periodRow['entry']->subject_name }}
+                                                            {{ $periodRow['entry']->localized('subject_name') }}
                                                         </span>
                                                     @endforeach
                                                     @if($todayPeriods->count() > 4)
@@ -542,7 +533,7 @@
                                         <div class="mt-3 pt-2 border-top">
                                             <a href="{{ route('tenant.parent-portal.timetable', $student->id) }}"
                                                class="btn btn-sm btn-outline-warning w-100 rounded-pill">
-                                                <i class="icon-base ti tabler-calendar-time me-1"></i> View Weekly Timetable
+                                                <i class="icon-base ti tabler-calendar-time me-1"></i> {{ __('student.actions.view_timetable') }}
                                             </a>
                                         </div>
                                     </div>
@@ -589,7 +580,7 @@
                                         <div class="mt-3 pt-2 border-top">
                                             <a href="{{ route('tenant.parent-portal.library', $student->id) }}"
                                                class="btn btn-sm btn-outline-secondary w-100 rounded-pill">
-                                                <i class="icon-base ti tabler-book-2 me-1"></i> View Issued Books & History
+                                                <i class="icon-base ti tabler-book-2 me-1"></i> {{ __('student.library.borrowing_history') }}
                                             </a>
                                         </div>
                                     </div>
@@ -602,22 +593,22 @@
                     <div class="bg-body rounded-3 p-3 border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                         <div class="row g-3 flex-grow-1" style="font-size: 13px;">
                             <div class="col-6 col-sm-3">
-                                <span class="text-muted d-block small">Date of Birth</span>
+                                <span class="text-muted d-block small">{{ __('student.parent_portal.date_of_birth') }}</span>
                                 <span class="fw-semibold text-heading">
                                     {{ $student->date_of_birth ? $student->date_of_birth->format('d M Y') : '—' }}
                                 </span>
                             </div>
                             <div class="col-6 col-sm-3">
-                                <span class="text-muted d-block small">Blood Group</span>
+                                <span class="text-muted d-block small">{{ __('student.parent_portal.blood_group') }}</span>
                                 <span class="fw-semibold text-heading">{{ $student->blood_group ?? '—' }}</span>
                             </div>
                             <div class="col-6 col-sm-3">
-                                <span class="text-muted d-block small">Gender</span>
-                                <span class="fw-semibold text-heading">{{ ucfirst($student->gender ?? '—') }}</span>
+                                <span class="text-muted d-block small">{{ __('student.parent_portal.gender') }}</span>
+                                <span class="fw-semibold text-heading">{{ $student->gender ? __('student.admin.' . $student->gender) : '—' }}</span>
                             </div>
                             <div class="col-6 col-sm-3">
                                 <span class="text-muted d-block small">
-                                    {{ $student->sr_number ? 'SR / Session' : 'Admission Session' }}
+                                    {{ $student->sr_number ? __('student.parent_portal.sr_session') : __('student.parent_portal.admission_session') }}
                                 </span>
                                 <span class="fw-semibold text-heading">
                                     @if($student->sr_number)
@@ -646,8 +637,8 @@
                 <x-empty-state
                     icon="user-off"
                     color="warning"
-                    title="No Children Linked"
-                    description="Your parent account is currently not associated with any active student record. Please get in touch with the school administrator to link your profile."
+                    :title="__('student.parent_portal.no_children')"
+                    :description="__('student.parent_portal.no_children_description')"
                 >
                     <x-slot:action>
                         <x-button href="mailto:{{ tenant('email') }}" variant="primary" icon="mail" class="rounded-pill">
@@ -665,7 +656,7 @@
             <div class="card-header bg-body border-bottom d-flex justify-content-between align-items-center py-3 px-4">
                 <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                     <i class="icon-base ti tabler-speakerphone text-warning fs-5"></i>
-                    <span>Recent Notices & Circulars / सूचनाएं</span>
+                    <span>{{ __('student.notices.title') }}</span>
                 </h5>
                 <a href="{{ route('tenant.parent-portal.notices') }}"
                    class="btn btn-sm btn-outline-warning rounded-pill">
@@ -688,20 +679,17 @@
                                 <div class="flex-grow-1" style="min-width: 0;">
                                     <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                         <h6 class="fw-bold mb-0 text-heading text-truncate">
-                                            {{ $notice->title }}
+                                            {{ $notice->localized('title') }}
                                         </h6>
                                         <span class="badge bg-label-secondary text-nowrap flex-shrink-0" style="font-size: 10px;">
                                             {{ $notice->published_at?->format('d M Y') }}
                                         </span>
                                     </div>
-                                    @if($notice->title_hi)
-                                        <p class="text-muted small mb-1 text-truncate">{{ $notice->title_hi }}</p>
-                                    @endif
                                     <p class="text-muted small mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5;">
-                                        {{ $notice->content }}
+                                        {{ $notice->localized('content') }}
                                     </p>
                                     <div class="d-flex align-items-center text-warning small fw-semibold">
-                                        <span>View Full Notice / पूरा देखें</span>
+                                        <span>{{ __('student.notices.read') }}</span>
                                         <i class="icon-base ti tabler-chevron-right ms-1"></i>
                                     </div>
                                 </div>
@@ -726,11 +714,8 @@
                                 </div>
                                 <div>
                                     <h5 class="modal-title fw-bold text-heading mb-0" id="noticeModalLabel{{ $notice->id }}">
-                                        {{ $notice->title }}
+                                        {{ $notice->localized('title') }}
                                     </h5>
-                                    @if($notice->title_hi)
-                                        <div class="text-muted small fw-medium">{{ $notice->title_hi }}</div>
-                                    @endif
                                 </div>
                             </div>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -739,12 +724,12 @@
                             <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                                 <span class="badge bg-label-secondary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 11px;">
                                     <i class="icon-base ti tabler-calendar fs-6"></i>
-                                    Published: {{ $notice->published_at?->format('d M Y, h:i A') ?? '—' }}
+                                    {{ __('student.actions.published') }} {{ $notice->published_at?->format('d M Y, h:i A') ?? '—' }}
                                 </span>
                                 @if($notice->expires_at)
                                     <span class="badge bg-label-warning rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 11px;">
                                         <i class="icon-base ti tabler-clock fs-6"></i>
-                                        Valid until: {{ $notice->expires_at->format('d M Y') }}
+                                        {{ __('student.actions.valid_until') }} {{ $notice->expires_at->format('d M Y') }}
                                     </span>
                                 @endif
                             </div>
@@ -752,29 +737,18 @@
                             {{-- English Content --}}
                             <div class="p-3 bg-body rounded-3 border mb-3">
                                 <div class="text-heading" style="line-height: 1.7; font-size: 0.95rem;">
-                                    {!! nl2br(e(trim($notice->content))) !!}
+                                    {!! nl2br(e(trim($notice->localized('content')))) !!}
                                 </div>
                             </div>
 
-                            {{-- Hindi Content --}}
-                            @if($notice->content_hi)
-                                <div class="p-3 bg-body rounded-3 border-start border-3 border-warning">
-                                    <div class="d-flex align-items-center gap-2 mb-2">
-                                        <span class="badge bg-label-warning">हिन्दी संस्करण</span>
-                                    </div>
-                                    <div class="text-body" style="line-height: 1.7; font-size: 0.95rem;">
-                                        {!! nl2br(e(trim($notice->content_hi))) !!}
-                                    </div>
-                                </div>
-                            @endif
                         </div>
                         <div class="modal-footer border-top py-3 px-4 bg-body d-flex justify-content-between">
                             <a href="{{ route('tenant.parent-portal.notices') }}#notice-{{ $notice->id }}"
                                class="btn btn-outline-warning rounded-pill btn-sm">
-                                <i class="icon-base ti tabler-arrow-right me-1"></i> View in All Notices Page
+                                <i class="icon-base ti tabler-arrow-right me-1"></i> {{ __('student.actions.view_notice_page') }}
                             </a>
                             <button type="button" class="btn btn-secondary rounded-pill btn-sm" data-bs-dismiss="modal">
-                                Close / बंद करें
+                                {{ __('student.actions.close') }}
                             </button>
                         </div>
                     </div>
@@ -846,7 +820,7 @@ document.addEventListener('DOMContentLoaded', function () {
         trigger.setAttribute('aria-expanded', isShown ? 'true' : 'false');
         const label = trigger.querySelector('.pp-expand-label');
         if (label) {
-            label.textContent = isShown ? 'Collapse' : 'Quick View';
+            label.textContent = isShown ? @json(__('student.parent_portal.collapse')) : @json(__('student.parent_portal.quick_view'));
         }
     }
 
@@ -861,7 +835,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const label = toggleAllBtn.querySelector('.pp-toggle-all-label');
         const icon = toggleAllBtn.querySelector('.pp-toggle-all-icon');
         if (label) {
-            label.textContent = allExpanded ? 'Collapse All' : 'Expand All';
+            label.textContent = allExpanded ? @json(__('student.parent_portal.collapse_all')) : @json(__('student.parent_portal.expand_all'));
         }
         if (icon) {
             icon.classList.toggle('tabler-chevrons-up', allExpanded);

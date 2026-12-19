@@ -104,7 +104,7 @@ class LeaveApplication extends Model
     {
         return $this->applicant?->full_name
             ?? $this->user?->name
-            ?? 'Unknown';
+            ?? __('leave.show.applicant');
     }
 
     /** @return array<string, string> */
@@ -136,7 +136,9 @@ class LeaveApplication extends Model
 
     public function statusLabel(): string
     {
-        return static::statusLabels()[$this->status] ?? ucfirst($this->status);
+        return array_key_exists($this->status, static::statusLabels())
+            ? __("leave.status.{$this->status}")
+            : ucfirst($this->status);
     }
 
     public function isPending(): bool

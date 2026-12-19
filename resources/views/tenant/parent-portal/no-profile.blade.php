@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Parent Profile Not Found / अभिभावक प्रोफाइल')
+@section('title', __('student.parent_portal.no_profile_page_title'))
 
 @section('content')
 <div class="parent-portal-no-profile">
@@ -9,20 +9,20 @@
             <x-empty-state
                 icon="user-exclamation"
                 color="warning"
-                title="No Parent Profile Linked / कोई प्रोफाइल नहीं मिली"
-                description="Your login account is active, but it is currently not linked with a student parent profile. कृपया अपने बच्चे के प्रवेश विवरण के साथ विद्यालय प्रशासन से संपर्क करें।"
+                :title="__('student.parent_portal.no_profile_title')"
+                :description="__('student.parent_portal.no_profile_description')"
             >
                 @if(tenant('phone') || tenant('email'))
                     <x-slot:action>
                         <div class="d-flex justify-content-center gap-3 flex-wrap">
                             @if(tenant('phone'))
                                 <x-button href="tel:{{ tenant('phone') }}" variant="outline-primary" icon="phone" class="rounded-pill px-4">
-                                    Call School: {{ tenant('phone') }}
+                                    {{ __('student.parent_portal.call_school', ['phone' => tenant('phone')]) }}
                                 </x-button>
                             @endif
                             @if(tenant('email'))
                                 <x-button href="mailto:{{ tenant('email') }}" variant="primary" icon="mail" class="rounded-pill px-4">
-                                    Email School: {{ tenant('email') }}
+                                    {{ __('student.parent_portal.email_school', ['email' => tenant('email')]) }}
                                 </x-button>
                             @endif
                         </div>

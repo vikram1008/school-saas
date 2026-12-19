@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Leave Application #' . $leave->id)
+@section('title', __('leave.show.title', ['id' => $leave->id]))
 
 @section('page-style')
 <style>
@@ -207,11 +207,19 @@
     $leavePhase = null;
     if ($leave->isApproved()) {
         if ($today->lt($leave->from_date->startOfDay())) {
-            $leavePhase = ['label' => 'Upcoming', 'color' => 'info', 'desc' => 'Starts in ' . $today->diffInDays($leave->from_date->startOfDay()) . ' ' . Str::plural('day', $today->diffInDays($leave->from_date->startOfDay()))];
+            $leavePhase = [
+                'label' => __('leave.show.upcoming'),
+                'color' => 'info',
+                'desc' => __('leave.show.starts_in', [
+                    'count' => trans_choice('leave.days', $today->diffInDays($leave->from_date->startOfDay()), [
+                        'count' => $today->diffInDays($leave->from_date->startOfDay()),
+                    ]),
+                ]),
+            ];
         } elseif ($today->gt($leave->to_date->startOfDay())) {
-            $leavePhase = ['label' => 'Completed', 'color' => 'secondary', 'desc' => 'Leave period has ended'];
+            $leavePhase = ['label' => __('leave.show.completed'), 'color' => 'secondary', 'desc' => __('leave.show.period_ended')];
         } else {
-            $leavePhase = ['label' => 'Active Today', 'color' => 'success', 'desc' => 'Currently on approved leave'];
+            $leavePhase = ['label' => __('leave.show.active_today'), 'color' => 'success', 'desc' => __('leave.show.currently_on_leave')];
         }
     }
 @endphp
@@ -226,20 +234,20 @@
                 <div class="d-flex align-items-center gap-3">
                     <a href="{{ route('tenant.leave.index') }}"
                        class="btn btn-icon btn-label-secondary rounded-circle flex-shrink-0 leave-no-print"
-                       title="Back to Leave Portal">
+                       title="{{ __('leave.show.back_to_portal') }}">
                         <i class="icon-base ti tabler-arrow-left fs-5"></i>
                     </a>
                     <div>
-                        <h5 class="mb-0 fw-bold text-heading">Leave Application #{{ $leave->id }}</h5>
+                        <h5 class="mb-0 fw-bold text-heading">{{ __('leave.show.title', ['id' => $leave->id]) }}</h5>
                         <p class="mb-0 text-muted small">
                             {{ $leave->from_date->format('d M Y') }} &rarr; {{ $leave->to_date->format('d M Y') }}
-                            · {{ $leave->total_days }} {{ Str::plural('day', $leave->total_days) }}
+                            · {{ trans_choice('leave.days', $leave->total_days, ['count' => $leave->total_days]) }}
                         </p>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary rounded-pill px-3 leave-no-print">
-                        <i class="icon-base ti tabler-printer me-1"></i> Print
+                        <i class="icon-base ti tabler-printer me-1"></i> {{ __('leave.show.print') }}
                     </button>
                     <span class="badge bg-label-{{ $leave->statusColor() }} fs-6 px-3 py-2 fw-bold rounded-pill">
                         <i class="icon-base ti {{ $statusIcon }} me-1"></i>
@@ -250,11 +258,11 @@
         </div>
     @else
         {{-- Breadcrumb --}}
-        <nav aria-label="breadcrumb" class="mb-3 leave-no-print">
+        <nav aria-label="{{ __('leave.create.breadcrumb') }}" class="mb-3 leave-no-print">
             <ol class="breadcrumb breadcrumb-style1 mb-0">
-                <li class="breadcrumb-item"><a href="{{ route($authUser->getDashboardRoute()) }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('tenant.leave.index') }}">Leave Management</a></li>
-                <li class="breadcrumb-item active">Application #{{ $leave->id }}</li>
+                <li class="breadcrumb-item"><a href="{{ route($authUser->getDashboardRoute()) }}">{{ __('leave.show.home') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('tenant.leave.index') }}">{{ __('leave.show.back_to_management') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('leave.show.application', ['id' => $leave->id]) }}</li>
             </ol>
         </nav>
 
@@ -267,27 +275,27 @@
                     <div class="d-flex align-items-center gap-3">
                         <a href="{{ route('tenant.leave.index') }}"
                            class="btn btn-icon rounded-circle flex-shrink-0 leave-hero-back leave-no-print"
-                           title="Back to Leave Management">
+                           title="{{ __('leave.show.back_to_management') }}">
                             <i class="icon-base ti tabler-arrow-left fs-5"></i>
                         </a>
                         <div>
                             <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                                 <span class="app-hero-pill">
                                     <i class="ti tabler-file-description" style="font-size: 0.85rem;"></i>
-                                    Application #{{ $leave->id }}
+                                    {{ __('leave.show.application', ['id' => $leave->id]) }}
                                 </span>
                                 <span class="app-hero-pill">
-                                    {{ ucfirst($leave->applicant_type) }}
+                                    {{ $leave->applicant_type === 'student' ? __('leave.show.applicant_type_student') : __('leave.show.applicant_type_staff') }}
                                 </span>
                                 @if($leave->applied_by_parent)
-                                    <span class="app-hero-pill">Applied by Parent</span>
+                                    <span class="app-hero-pill">{{ __('leave.show.applied_by_parent') }}</span>
                                 @endif
                             </div>
                             <h4 class="mb-1 text-white fw-bold">{{ $applicantName }}</h4>
                             <p class="mb-0 app-hero-subtitle">
-                                {{ $leave->leaveType?->name ?? 'Leave' }}
+                                {{ $leave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave') }}
                                 · {{ $leave->from_date->format('d M Y') }} &rarr; {{ $leave->to_date->format('d M Y') }}
-                                ({{ $leave->total_days }} {{ Str::plural('day', $leave->total_days) }})
+                                ({{ trans_choice('leave.days', $leave->total_days, ['count' => $leave->total_days]) }})
                             </p>
                         </div>
                     </div>
@@ -296,7 +304,7 @@
                                 onclick="window.print()"
                                 class="btn btn-sm fw-semibold px-3 leave-no-print"
                                 style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #fff; border-radius: 0.65rem;">
-                            <i class="ti tabler-printer me-1"></i> Print
+                            <i class="ti tabler-printer me-1"></i> {{ __('leave.show.print') }}
                         </button>
                         <span class="badge bg-white text-{{ $leave->statusColor() }} fs-6 px-3 py-2 fw-bold shadow-sm" style="border-radius: 0.75rem;">
                             <i class="icon-base ti {{ $statusIcon }} me-1"></i>
@@ -312,13 +320,13 @@
     @if(session('success'))
         <div class="alert alert-success alert-dismissible mb-4 leave-no-print">
             <i class="icon-base ti tabler-circle-check me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('leave.create.close') }}"></button>
         </div>
     @endif
     @if($errors->has('error'))
         <div class="alert alert-danger alert-dismissible mb-4 leave-no-print">
             <i class="icon-base ti tabler-alert-circle me-2"></i>{{ $errors->first('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('leave.create.close') }}"></button>
         </div>
     @endif
 
@@ -333,17 +341,17 @@
                         </span>
                     </span>
                     <div>
-                        <h6 class="mb-0 fw-bold text-heading">Pending Review</h6>
+                        <h6 class="mb-0 fw-bold text-heading">{{ __('leave.show.pending_review') }}</h6>
                         <small class="text-muted">
                             @if($leave->applicant_type === 'student')
-                                Waiting for approval from the Class Teacher or School Administrator.
+                                {{ __('leave.show.waiting_student_approval') }}
                             @else
-                                Waiting for approval from the School Administrator.
+                                {{ __('leave.show.waiting_staff_approval') }}
                             @endif
                         </small>
                     </div>
                 </div>
-                <span class="badge bg-label-warning rounded-pill">Submitted {{ $leave->created_at->diffForHumans() }}</span>
+                <span class="badge bg-label-warning rounded-pill">{{ __('leave.show.submitted_at', ['time' => $leave->created_at->diffForHumans()]) }}</span>
             </div>
         </div>
     @elseif($leave->isApproved())
@@ -356,10 +364,10 @@
                         </span>
                     </span>
                     <div>
-                        <h6 class="mb-0 fw-bold text-heading">Leave Approved</h6>
+                        <h6 class="mb-0 fw-bold text-heading">{{ __('leave.show.leave_approved') }}</h6>
                         <small class="text-muted">
-                            Approved by <strong>{{ $leave->reviewer?->name ?? 'Administrator' }}</strong>
-                            @if($leave->reviewed_at) on {{ $leave->reviewed_at->format('d M Y, h:i A') }} @endif
+                            {{ __('leave.show.approved_by') }} <strong>{{ $leave->reviewer?->name ?? __('leave.show.administrator') }}</strong>
+                            @if($leave->reviewed_at) {{ $leave->reviewed_at->format('d M Y, h:i A') }} @endif
                         </small>
                     </div>
                 </div>
@@ -379,9 +387,9 @@
                     </span>
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-1">
-                            <h6 class="mb-0 fw-bold text-danger">Application Rejected</h6>
+                            <h6 class="mb-0 fw-bold text-danger">{{ __('leave.show.application_rejected') }}</h6>
                             <small class="text-muted">
-                                Reviewed by <strong>{{ $leave->reviewer?->name ?? 'Reviewer' }}</strong>
+                                {{ __('leave.show.reviewed_by') }} <strong>{{ $leave->reviewer?->name ?? __('leave.show.reviewer') }}</strong>
                                 @if($leave->reviewed_at) · {{ $leave->reviewed_at->format('d M Y, h:i A') }} @endif
                             </small>
                         </div>
@@ -401,8 +409,8 @@
                     </span>
                 </span>
                 <div>
-                    <h6 class="mb-0 fw-bold text-heading">Application Cancelled</h6>
-                    <small class="text-muted">This leave request was withdrawn by {{ $leave->user?->name ?? 'the applicant' }}.</small>
+                    <h6 class="mb-0 fw-bold text-heading">{{ __('leave.show.application_cancelled') }}</h6>
+                    <small class="text-muted">{{ __('leave.show.withdrawn_by', ['name' => $leave->user?->name ?? __('leave.show.applicant')]) }}</small>
                 </div>
             </div>
         </div>
@@ -431,16 +439,16 @@
                                 @if($leave->applicant_type === 'student')
                                     @if($leave->applied_by_parent)
                                         <span class="badge bg-label-secondary rounded-pill">
-                                            <i class="icon-base ti tabler-users me-1"></i>Applied by Parent
+                                            <i class="icon-base ti tabler-users me-1"></i>{{ __('leave.show.applied_by_parent') }}
                                         </span>
                                     @else
                                         <span class="badge bg-label-info rounded-pill">
-                                            <i class="icon-base ti tabler-user me-1"></i>Applied by Student
+                                            <i class="icon-base ti tabler-user me-1"></i>{{ __('leave.show.applied_by_student') }}
                                         </span>
                                     @endif
                                 @else
                                     <span class="badge bg-label-warning rounded-pill">
-                                        <i class="icon-base ti tabler-briefcase me-1"></i>Staff Leave
+                                        <i class="icon-base ti tabler-briefcase me-1"></i>{{ __('leave.show.staff_leave') }}
                                     </span>
                                 @endif
                             </div>
@@ -448,11 +456,11 @@
                             <p class="text-muted small mb-0 mt-1">
                                 @if($leave->applicant_type === 'student')
                                     <i class="icon-base ti tabler-school me-1"></i>
-                                    {{ trim(($profile?->class?->name ?? 'Class N/A') . ' ' . ($profile?->section?->name ?? '')) }}
-                                    @if($profile?->admission_number) · Adm: <strong>{{ $profile->admission_number }}</strong> @endif
+                                    {{ trim(($profile?->class?->name ?? __('leave.create.class_not_available')) . ' ' . ($profile?->section?->name ?? '')) }}
+                                    @if($profile?->admission_number) · {{ __('leave.create.admission_short') }} <strong>{{ $profile->admission_number }}</strong> @endif
                                 @else
                                     <i class="icon-base ti tabler-id-badge me-1"></i>
-                                    {{ $profile?->designation ?: ucfirst(str_replace('_', ' ', $profile?->staff_type ?? 'Staff')) }}
+                                    {{ $profile?->designation ?: ucfirst(str_replace('_', ' ', $profile?->staff_type ?? __('leave.show.applicant_type_staff'))) }}
                                     @if($profile?->department) · {{ $profile->department }} @endif
                                     @if($profile?->employee_code) · {{ $profile->employee_code }} @endif
                                 @endif
@@ -463,7 +471,7 @@
                     @if($canViewApplicantProfile && $profile)
                         <a href="{{ $leave->applicant_type === 'student' ? route('tenant.students.show', $profile) : route('tenant.staff.show', $profile) }}"
                            class="btn btn-sm btn-outline-primary rounded-pill leave-no-print">
-                            <i class="icon-base ti tabler-external-link me-1"></i>View Profile
+                            <i class="icon-base ti tabler-external-link me-1"></i>{{ __('leave.show.view_profile') }}
                         </a>
                     @endif
                 </div>
@@ -473,27 +481,24 @@
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
                             <div class="leave-metric-tile">
-                                <div class="leave-metric-label">Leave Category</div>
+                                <div class="leave-metric-label">{{ __('leave.show.leave_category') }}</div>
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <span class="badge bg-label-primary fs-6">{{ $leave->leaveType?->name ?? 'Leave' }}</span>
+                                    <span class="badge bg-label-primary fs-6">{{ $leave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave') }}</span>
                                 </div>
-                                @if($leave->leaveType?->name_hi)
-                                    <small class="text-muted d-block mt-1">{{ $leave->leaveType->name_hi }}</small>
-                                @endif
                             </div>
                         </div>
 
                         <div class="col-md-5">
                             <div class="leave-metric-tile">
-                                <div class="leave-metric-label">Leave Dates</div>
+                                <div class="leave-metric-label">{{ __('leave.show.leave_dates') }}</div>
                                 <div class="fw-semibold text-heading">
                                     {{ $leave->from_date->format('D, d M Y') }}
                                 </div>
                                 <small class="text-muted d-block">
                                     @if($leave->from_date->equalTo($leave->to_date))
-                                        Single day leave
+                                        {{ __('leave.show.single_day') }}
                                     @else
-                                        to {{ $leave->to_date->format('D, d M Y') }}
+                                        {{ __('leave.show.to') }} {{ $leave->to_date->format('D, d M Y') }}
                                     @endif
                                 </small>
                             </div>
@@ -501,10 +506,10 @@
 
                         <div class="col-md-3">
                             <div class="leave-metric-tile text-md-center">
-                                <div class="leave-metric-label">Duration</div>
+                                <div class="leave-metric-label">{{ __('leave.show.duration') }}</div>
                                 <div class="d-flex align-items-baseline justify-content-md-center gap-1">
                                     <span class="fs-3 fw-bold text-primary lh-1">{{ $leave->total_days }}</span>
-                                    <span class="small text-muted fw-semibold">{{ Str::plural('day', $leave->total_days) }}</span>
+                                    <span class="small text-muted fw-semibold">{{ trans_choice('leave.days', $leave->total_days, ['count' => $leave->total_days]) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -513,7 +518,7 @@
                     {{-- Reason --}}
                     <div class="mb-4">
                         <div class="leave-metric-label mb-2">
-                            <i class="icon-base ti tabler-message-2 me-1 text-primary"></i>Reason for Leave
+                            <i class="icon-base ti tabler-message-2 me-1 text-primary"></i>{{ __('leave.show.reason') }}
                         </div>
                         <div class="leave-reason-box text-heading">{{ trim($leave->reason) }}</div>
                     </div>
@@ -521,18 +526,18 @@
                     {{-- Supporting Document --}}
                     <div>
                         <div class="leave-metric-label mb-2">
-                            <i class="icon-base ti tabler-paperclip me-1 text-primary"></i>Supporting Document
+                            <i class="icon-base ti tabler-paperclip me-1 text-primary"></i>{{ __('leave.show.supporting_document') }}
                         </div>
                         @if($docUrl)
                             <div class="leave-doc-card d-flex align-items-center justify-content-between gap-3 flex-wrap">
                                 <div class="d-flex align-items-center gap-3 min-w-0">
                                     @if($docIsImage)
                                         <img src="{{ $docUrl }}"
-                                             alt="Supporting document"
+                                             alt="{{ __('leave.show.supporting_document') }}"
                                              class="leave-doc-preview-img flex-shrink-0"
                                              data-bs-toggle="modal"
                                              data-bs-target="#leaveDocPreviewModal"
-                                             title="Click to enlarge">
+                                             title="{{ __('leave.show.click_to_enlarge') }}">
                                     @else
                                         <span class="avatar avatar-md flex-shrink-0">
                                             <span class="avatar-initial rounded bg-label-danger">
@@ -542,7 +547,7 @@
                                     @endif
                                     <div class="min-w-0">
                                         <p class="fw-semibold mb-0 text-heading text-truncate">{{ $docFileName }}</p>
-                                        <small class="text-muted text-uppercase">{{ $docExt ?: 'File' }} attachment</small>
+                                        <small class="text-muted text-uppercase">{{ $docExt ?: __('leave.create.file') }} {{ __('leave.show.attachment') }}</small>
                                     </div>
                                 </div>
                                 <div class="d-flex align-items-center gap-2 leave-no-print">
@@ -551,13 +556,13 @@
                                                 class="btn btn-sm btn-outline-primary"
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#leaveDocPreviewModal">
-                                            <i class="icon-base ti tabler-zoom-in me-1"></i>Preview
+                                            <i class="icon-base ti tabler-zoom-in me-1"></i>{{ __('leave.show.preview') }}
                                         </button>
                                     @endif
                                     <a href="{{ $docUrl }}" target="_blank" class="btn btn-sm btn-primary">
-                                        <i class="icon-base ti tabler-external-link me-1"></i>Open
+                                        <i class="icon-base ti tabler-external-link me-1"></i>{{ __('leave.show.open') }}
                                     </a>
-                                    <a href="{{ $docUrl }}" download class="btn btn-sm btn-outline-secondary" title="Download">
+                                    <a href="{{ $docUrl }}" download class="btn btn-sm btn-outline-secondary" title="{{ __('leave.show.download') }}">
                                         <i class="icon-base ti tabler-download"></i>
                                     </a>
                                 </div>
@@ -565,7 +570,7 @@
                         @else
                             <div class="leave-doc-card text-muted small d-flex align-items-center gap-2">
                                 <i class="icon-base ti tabler-file-off"></i>
-                                <span>No supporting document attached to this application.</span>
+                                <span>{{ __('leave.show.no_document') }}</span>
                             </div>
                         @endif
                     </div>
@@ -578,11 +583,11 @@
                     <div class="card-header app-card-header-bordered d-flex align-items-center justify-content-between">
                         <div>
                             <h6 class="mb-0 fw-bold text-heading">
-                                <i class="icon-base ti tabler-checkup-list me-2 text-primary"></i>Review &amp; Decision
+                                <i class="icon-base ti tabler-checkup-list me-2 text-primary"></i>{{ __('leave.show.review_decision') }}
                             </h6>
-                            <small class="text-muted">Approve or reject this pending leave request</small>
+                            <small class="text-muted">{{ __('leave.show.review_description') }}</small>
                         </div>
-                        <span class="badge bg-label-warning rounded-pill">Action Required</span>
+                        <span class="badge bg-label-warning rounded-pill">{{ __('leave.show.action_required') }}</span>
                     </div>
                     <div class="card-body pt-4">
                         <div class="row g-3">
@@ -598,7 +603,7 @@
                                             data-applicant="{{ $applicantName }}"
                                             data-days="{{ $leave->total_days }}">
                                         <i class="icon-base ti tabler-calendar-check me-1"></i>
-                                        Approve Leave
+                                        {{ __('leave.show.approve') }}
                                     </button>
                                 </form>
                             </div>
@@ -609,7 +614,7 @@
                                         data-bs-target="#rejectSection"
                                         aria-expanded="{{ $errors->has('rejection_reason') ? 'true' : 'false' }}">
                                     <i class="icon-base ti tabler-calendar-x me-1"></i>
-                                    Reject Leave
+                                    {{ __('leave.show.reject') }}
                                 </button>
                             </div>
                         </div>
@@ -622,15 +627,10 @@
                                 @csrf
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                     <label class="form-label app-form-label mb-0" for="rejectionReasonField">
-                                        Reason for Rejection <span class="required-mark">*</span>
+                                        {{ __('leave.show.rejection_reason') }} <span class="required-mark">*</span>
                                     </label>
                                     <div class="d-flex flex-wrap gap-1">
-                                        @foreach([
-                                            'Insufficient notice',
-                                            'Exam / test schedule',
-                                            'Document required',
-                                            'Leave limit exceeded',
-                                        ] as $rejChip)
+                                        @foreach(__('leave.show.rejection_chips') as $rejChip)
                                             <button type="button"
                                                     class="btn btn-xs btn-label-secondary rounded-pill reject-chip"
                                                     data-reason="{{ $rejChip }}">
@@ -646,7 +646,7 @@
                                           rows="3"
                                           maxlength="500"
                                           required
-                                          placeholder="Explain clearly why this leave request cannot be approved...">{{ old('rejection_reason') }}</textarea>
+                                          placeholder="{{ __('leave.show.rejection_placeholder') }}">{{ old('rejection_reason') }}</textarea>
                                 <div class="d-flex justify-content-between align-items-center mt-1 mb-3">
                                     <div>
                                         @error('rejection_reason')
@@ -658,13 +658,13 @@
 
                                 <div class="d-flex align-items-center gap-2">
                                     <button type="submit" class="btn btn-danger app-btn" id="confirmRejectBtn">
-                                        <i class="icon-base ti tabler-x me-1"></i>Confirm Rejection
+                                        <i class="icon-base ti tabler-x me-1"></i>{{ __('leave.show.confirm_rejection') }}
                                     </button>
                                     <button type="button"
                                             class="btn btn-outline-secondary app-btn"
                                             data-bs-toggle="collapse"
                                             data-bs-target="#rejectSection">
-                                        Cancel
+                                        {{ __('leave.show.cancel') }}
                                     </button>
                                 </div>
                             </form>
@@ -678,8 +678,8 @@
                 <div class="{{ $cardClass }} leave-no-print">
                     <div class="card-body py-3 px-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
                         <div>
-                            <h6 class="mb-0 fw-bold text-heading">Need to withdraw this request?</h6>
-                            <small class="text-muted">You can cancel your pending application before it is reviewed.</small>
+                            <h6 class="mb-0 fw-bold text-heading">{{ __('leave.show.withdraw_question') }}</h6>
+                            <small class="text-muted">{{ __('leave.show.withdraw_description') }}</small>
                         </div>
                         <form method="POST"
                               action="{{ route('tenant.leave.cancel', $leave) }}"
@@ -690,7 +690,7 @@
                             <button type="button"
                                     class="btn btn-outline-danger app-btn"
                                     id="cancelLeaveBtn">
-                                <i class="icon-base ti tabler-ban me-1"></i>Cancel Application
+                                <i class="icon-base ti tabler-ban me-1"></i>{{ __('leave.show.cancel_application') }}
                             </button>
                         </form>
                     </div>
@@ -708,7 +708,7 @@
             <div class="{{ $sidebarCardClass }}">
                 <div class="card-header app-card-header-bordered">
                     <h6 class="mb-0 fw-bold text-heading">
-                        <i class="icon-base ti tabler-timeline me-2 text-primary"></i>Status Timeline
+                        <i class="icon-base ti tabler-timeline me-2 text-primary"></i>{{ __('leave.show.status_timeline') }}
                     </h6>
                 </div>
                 <div class="card-body pt-4">
@@ -721,11 +721,11 @@
                             </span>
                             <div class="timeline-event">
                                 <div class="timeline-header mb-1">
-                                    <h6 class="mb-0 fw-semibold">Submitted</h6>
+                                    <h6 class="mb-0 fw-semibold">{{ __('leave.show.submitted') }}</h6>
                                     <small class="text-muted">{{ $leave->created_at->format('d M Y') }}</small>
                                 </div>
                                 <p class="text-muted small mb-0">
-                                    By {{ $leave->user?->name ?? 'Applicant' }} at {{ $leave->created_at->format('h:i A') }}.
+                                    {{ __('leave.show.by') }} {{ $leave->user?->name ?? __('leave.show.applicant') }} · {{ $leave->created_at->format('h:i A') }}.
                                 </p>
                             </div>
                         </li>
@@ -738,7 +738,7 @@
                             <div class="timeline-event">
                                 <div class="timeline-header mb-1">
                                     <h6 class="mb-0 fw-semibold">
-                                        @if($leave->isPending()) Under Review
+                                        @if($leave->isPending()) {{ __('leave.show.under_review') }}
                                         @else {{ $leave->statusLabel() }}
                                         @endif
                                     </h6>
@@ -748,13 +748,13 @@
                                 </div>
                                 @if($leave->isPending())
                                     <p class="text-muted small mb-0">
-                                        Waiting for {{ $leave->applicant_type === 'student' ? 'Class Teacher or Admin' : 'School Admin' }} decision.
+                                        {{ __('leave.show.waiting_decision', ['reviewer' => $leave->applicant_type === 'student' ? __('leave.show.class_teacher_or_admin') : __('leave.show.school_admin')]) }}
                                     </p>
                                 @elseif($leave->status === 'cancelled')
-                                    <p class="text-muted small mb-0">Application withdrawn before review.</p>
+                                    <p class="text-muted small mb-0">{{ __('leave.show.application_withdrawn') }}</p>
                                 @elseif($leave->reviewer)
                                     <p class="text-muted small mb-0">
-                                        Reviewed by {{ $leave->reviewer->name }}
+                                        {{ __('leave.show.reviewed_by') }} {{ $leave->reviewer->name }}
                                         @if($leave->reviewed_at) at {{ $leave->reviewed_at->format('h:i A') }} @endif.
                                     </p>
                                 @endif
@@ -769,11 +769,11 @@
                                 </span>
                                 <div class="timeline-event pb-0">
                                     <div class="timeline-header mb-1">
-                                        <h6 class="mb-0 fw-semibold">{{ $leavePhase['label'] ?? 'Scheduled' }}</h6>
+                                        <h6 class="mb-0 fw-semibold">{{ $leavePhase['label'] ?? __('leave.show.scheduled') }}</h6>
                                         <small class="text-muted">{{ $leave->from_date->format('d M') }}</small>
                                     </div>
                                     <p class="text-muted small mb-0">
-                                        {{ $leavePhase['desc'] ?? ($leave->total_days . ' ' . Str::plural('day', $leave->total_days)) }}
+                                        {{ $leavePhase['desc'] ?? trans_choice('leave.days', $leave->total_days, ['count' => $leave->total_days]) }}
                                     </p>
                                 </div>
                             </li>
@@ -787,40 +787,40 @@
             <div class="{{ $sidebarCardClass }}">
                 <div class="card-header app-card-header-bordered">
                     <h6 class="mb-0 fw-bold text-heading">
-                        <i class="icon-base ti tabler-chart-bar me-2 text-primary"></i>Annual Usage &amp; Reference
+                        <i class="icon-base ti tabler-chart-bar me-2 text-primary"></i>{{ __('leave.show.annual_usage') }}
                     </h6>
                 </div>
                 <div class="card-body pt-3">
                     @if($maxQuota > 0)
                         <div class="p-3 rounded-3 mb-3" style="background: var(--app-surface-subtle); border: 1px solid var(--app-border-subtle);">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="small fw-semibold text-heading">{{ $leave->leaveType?->name }} ({{ now()->year }})</span>
-                                <span class="small fw-bold text-{{ $quotaBarColor }}">{{ $typeUsedDays }} / {{ $maxQuota }}d</span>
+                                <span class="small fw-semibold text-heading">{{ $leave->leaveType?->localized('name') }} ({{ now()->year }})</span>
+                                <span class="small fw-bold text-{{ $quotaBarColor }}">{{ $typeUsedDays }} / {{ $maxQuota }}{{ __('leave.show.quota_day_short') }}</span>
                             </div>
                             <div class="progress mb-2" style="height: 6px; border-radius: 99px;">
                                 <div class="progress-bar bg-{{ $quotaBarColor }}" style="width: {{ $quotaPct }}%"></div>
                             </div>
                             <small class="text-muted d-block">
-                                Total approved leave across all categories in {{ now()->year }}: <strong>{{ $totalApprovedDaysThisYear }} {{ Str::plural('day', $totalApprovedDaysThisYear) }}</strong>
+                                {{ __('leave.show.total_approved', ['year' => now()->year]) }} <strong>{{ trans_choice('leave.days', $totalApprovedDaysThisYear, ['count' => $totalApprovedDaysThisYear]) }}</strong>
                             </small>
                         </div>
                     @endif
 
                     <div class="leave-meta-row">
-                        <span class="text-muted">Application ID</span>
+                        <span class="text-muted">{{ __('leave.show.application_id') }}</span>
                         <span class="fw-semibold text-heading">#{{ $leave->id }}</span>
                     </div>
                     <div class="leave-meta-row">
-                        <span class="text-muted">Submitted On</span>
+                        <span class="text-muted">{{ __('leave.show.submitted_on') }}</span>
                         <span class="text-heading">{{ $leave->created_at->format('d M Y, h:i A') }}</span>
                     </div>
                     <div class="leave-meta-row">
-                        <span class="text-muted">Submitted By</span>
+                        <span class="text-muted">{{ __('leave.show.submitted_by') }}</span>
                         <span class="text-heading">{{ $leave->user?->name ?? '—' }}</span>
                     </div>
                     <div class="leave-meta-row">
-                        <span class="text-muted">Applicant Type</span>
-                        <span class="text-capitalize text-heading">{{ $leave->applicant_type }}</span>
+                        <span class="text-muted">{{ __('leave.show.applicant_type') }}</span>
+                        <span class="text-heading">{{ $leave->applicant_type === 'student' ? __('leave.show.applicant_type_student') : __('leave.show.applicant_type_staff') }}</span>
                     </div>
                 </div>
             </div>
@@ -837,19 +837,19 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold">
-                        <i class="icon-base ti tabler-photo me-2 text-primary"></i>Supporting Document
+                        <i class="icon-base ti tabler-photo me-2 text-primary"></i>{{ __('leave.show.preview_document') }}
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('leave.create.close') }}"></button>
                 </div>
                 <div class="modal-body text-center p-4">
-                    <img src="{{ $docUrl }}" alt="Supporting Document" class="img-fluid rounded shadow-sm" style="max-height: 70vh;">
+                    <img src="{{ $docUrl }}" alt="{{ __('leave.show.supporting_document') }}" class="img-fluid rounded shadow-sm" style="max-height: 70vh;">
                 </div>
                 <div class="modal-footer">
                     <a href="{{ $docUrl }}" download class="btn btn-outline-secondary">
-                        <i class="icon-base ti tabler-download me-1"></i>Download
+                        <i class="icon-base ti tabler-download me-1"></i>{{ __('leave.show.download') }}
                     </a>
                     <a href="{{ $docUrl }}" target="_blank" class="btn btn-primary">
-                        <i class="icon-base ti tabler-external-link me-1"></i>Open Full Size
+                        <i class="icon-base ti tabler-external-link me-1"></i>{{ __('leave.show.open_full_size') }}
                     </a>
                 </div>
             </div>
@@ -871,12 +871,12 @@ document.addEventListener('DOMContentLoaded', function () {
             const applicant = this.dataset.applicant || 'this applicant';
             const days = this.dataset.days || '';
             Swal.fire({
-                title: 'Approve Leave Application?',
-                text: 'Approve ' + days + ' day(s) leave for ' + applicant + '?',
+                title: @json(__('leave.show.approve_confirmation_title')),
+                text: @json(__('leave.show.approve_confirmation_text')).replace(':days', days).replace(':applicant', applicant),
                 icon: 'question',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, Approve',
-                cancelButtonText: 'Cancel',
+                confirmButtonText: @json(__('leave.show.yes_approve')),
+                cancelButtonText: @json(__('leave.show.cancel')),
                 customClass: {
                     confirmButton: 'btn btn-success me-2',
                     cancelButton: 'btn btn-outline-secondary'
@@ -885,7 +885,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then((result) => {
                 if (result.isConfirmed) {
                     approveBtn.disabled = true;
-                    approveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Approving…';
+                    approveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + @json(__('leave.show.approving'));
                     approveForm.submit();
                 }
             });
@@ -927,7 +927,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (confirmRejectBtn) {
             confirmRejectBtn.disabled = true;
-            confirmRejectBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Rejecting…';
+            confirmRejectBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + @json(__('leave.show.rejecting'));
         }
     });
     @endif
@@ -939,12 +939,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (cancelBtn && cancelForm) {
         cancelBtn.addEventListener('click', function () {
             Swal.fire({
-                title: 'Cancel Leave Application?',
-                text: 'Are you sure you want to withdraw this application? This action cannot be undone.',
+                title: @json(__('leave.show.cancel_confirmation_title')),
+                text: @json(__('leave.show.cancel_confirmation_text')),
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonText: 'Yes, Cancel It',
-                cancelButtonText: 'Keep Application',
+                confirmButtonText: @json(__('leave.show.yes_cancel')),
+                cancelButtonText: @json(__('leave.show.keep_application')),
                 customClass: {
                     confirmButton: 'btn btn-danger me-2',
                     cancelButton: 'btn btn-outline-secondary'
@@ -953,7 +953,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).then((result) => {
                 if (result.isConfirmed) {
                     cancelBtn.disabled = true;
-                    cancelBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Cancelling…';
+                    cancelBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + @json(__('leave.show.cancelling'));
                     cancelForm.submit();
                 }
             });

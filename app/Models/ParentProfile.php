@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ParentProfile extends Model
 {
-    use SoftDeletes;
+    use HasLocalizedAttributes, SoftDeletes;
 
     protected $connection = 'tenant';
 
@@ -60,6 +61,11 @@ class ParentProfile extends Model
     public function getFullNameAttribute(): string
     {
         return $this->first_name.' '.$this->last_name;
+    }
+
+    public function getLocalizedFullNameAttribute(): string
+    {
+        return trim($this->localized('first_name').' '.$this->localized('last_name'));
     }
 
     public function getFullNameHiAttribute(): string

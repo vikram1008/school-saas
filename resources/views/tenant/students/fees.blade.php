@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Fees & Receipts - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('student.portal.fees_title').' - '.$student->localized_full_name)
 
 @section('content')
 @php
@@ -20,7 +20,7 @@
             <div class="card h-100 stu-kpi-card">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="text-muted small fw-semibold text-uppercase">Total Invoiced</span>
+                        <span class="text-muted small fw-semibold text-uppercase">{{ __('student.fees.total_invoiced') }}</span>
                         <span class="stu-kpi-icon bg-label-primary text-primary">
                             <i class="icon-base ti tabler-file-invoice"></i>
                         </span>
@@ -36,7 +36,7 @@
             <div class="card h-100 stu-kpi-card">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="text-muted small fw-semibold text-uppercase">Total Paid</span>
+                        <span class="text-muted small fw-semibold text-uppercase">{{ __('student.parent_portal.paid') }}</span>
                         <span class="stu-kpi-icon bg-label-success text-success">
                             <i class="icon-base ti tabler-circle-check"></i>
                         </span>
@@ -54,7 +54,7 @@
             <div class="card h-100 stu-kpi-card">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="text-muted small fw-semibold text-uppercase">Balance Due</span>
+                        <span class="text-muted small fw-semibold text-uppercase">{{ __('student.parent_portal.balance_due') }}</span>
                         <span class="stu-kpi-icon bg-label-{{ $totalBalance > 0 ? 'danger' : 'success' }} text-{{ $totalBalance > 0 ? 'danger' : 'success' }}">
                             <i class="icon-base ti {{ $totalBalance > 0 ? 'tabler-alert-circle' : 'tabler-shield-check' }}"></i>
                         </span>
@@ -64,7 +64,7 @@
                             {{ Helper::formatCurrency($totalBalance, 2) }}
                         </h3>
                         <span class="badge rounded-pill {{ $totalBalance > 0 ? 'bg-label-danger' : 'bg-label-success' }} small">
-                            {{ $totalBalance > 0 ? 'Due Pending' : 'All Cleared' }}
+                            {{ $totalBalance > 0 ? __('student.parent_portal.due_pending') : __('student.parent_portal.all_paid') }}
                         </span>
                     </div>
                     <small class="text-muted d-block">
@@ -79,13 +79,13 @@
             <div class="card h-100 stu-kpi-card">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="text-muted small fw-semibold text-uppercase">Payment Receipts</span>
+                        <span class="text-muted small fw-semibold text-uppercase">{{ __('student.portal.fees_title') }}</span>
                         <span class="stu-kpi-icon bg-label-info text-info">
                             <i class="icon-base ti tabler-receipt"></i>
                         </span>
                     </div>
                     <h3 class="fw-bold mb-1 text-primary">{{ $collections->count() }}</h3>
-                    <small class="text-muted d-block">Downloadable official receipts</small>
+                    <small class="text-muted d-block">{{ __('student.fees.downloadable_receipts') }}</small>
                 </div>
             </div>
         </div>
@@ -97,7 +97,7 @@
             <div>
                 <h5 class="card-title mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                     <i class="icon-base ti tabler-receipt-2 text-primary fs-4"></i>
-                    <span>Fee Statement &amp; Receipts</span>
+                    <span>{{ __('student.fees.statement_receipts') }}</span>
                 </h5>
                 <small class="text-muted">{{ $student->class_section }} &middot; Updated in real-time</small>
             </div>
@@ -106,14 +106,14 @@
                 <li class="nav-item" role="presentation">
                     <button class="nav-link stu-segmented-btn active" id="demands-tab" data-bs-toggle="pill" data-bs-target="#tab-demands" type="button" role="tab">
                         <i class="icon-base ti tabler-file-invoice"></i>
-                        <span>Invoices &amp; Demands</span>
+                        <span>{{ __('student.fees.invoices_demands') }}</span>
                         <span class="badge rounded-pill bg-label-secondary ms-1" style="font-size: 0.7rem;">{{ $demands->count() }}</span>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link stu-segmented-btn" id="receipts-tab" data-bs-toggle="pill" data-bs-target="#tab-receipts" type="button" role="tab">
                         <i class="icon-base ti tabler-receipt"></i>
-                        <span>Payment Receipts</span>
+                        <span>{{ __('student.portal.fees_title') }}</span>
                         <span class="badge rounded-pill bg-label-secondary ms-1" style="font-size: 0.7rem;">{{ $collections->count() }}</span>
                     </button>
                 </li>
@@ -128,13 +128,13 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr class="small text-uppercase">
-                                <th class="ps-4">Fee Head</th>
-                                <th>Period</th>
-                                <th>Due Date</th>
-                                <th class="text-end">Amount Due</th>
-                                <th class="text-end">Paid</th>
-                                <th class="text-end">Balance</th>
-                                <th class="pe-4 text-center">Status</th>
+                                <th class="ps-4">{{ __('student.portal.dashboard.fee_head') }}</th>
+                                <th>{{ __('student.portal.dashboard.period') }}</th>
+                                <th>{{ __('student.portal.dashboard.due_date') }}</th>
+                                <th class="text-end">{{ __('student.fees.amount_due') }}</th>
+                                <th class="text-end">{{ __('student.parent_portal.paid') }}</th>
+                                <th class="text-end">{{ __('student.portal.dashboard.balance') }}</th>
+                                <th class="pe-4 text-center">{{ __('student.common.status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -156,10 +156,7 @@
                                                 <i class="icon-base ti tabler-cash small"></i>
                                             </span>
                                             <div>
-                                                <div class="fw-semibold text-heading">{{ $demand->feeHead?->name ?? 'Fee Head' }}</div>
-                                                @if($demand->feeHead?->name_hi)
-                                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $demand->feeHead->name_hi }}</div>
-                                                @endif
+                                                <div class="fw-semibold text-heading">{{ $demand->feeHead?->localized('name', __('student.portal.dashboard.fee_head')) ?? __('student.portal.dashboard.fee_head') }}</div>
                                             </div>
                                         </div>
                                     </td>
@@ -167,7 +164,7 @@
                                     <td class="small text-muted">
                                         {{ $demand->due_date?->format('d M Y') }}
                                         @if($demand->isOverdue())
-                                            <span class="badge bg-label-danger ms-1 small">Overdue</span>
+                                            <span class="badge bg-label-danger ms-1 small">{{ __('student.statuses.overdue') }}</span>
                                         @endif
                                     </td>
                                     <td class="text-end fw-semibold text-heading">{{ Helper::formatCurrency($demand->amount_due, 2) }}</td>
@@ -188,7 +185,7 @@
                                             icon="receipt-off"
                                             color="secondary"
                                             compact
-                                            title="No fee demands generated on record."
+                                            :title="__('student.fees.no_demands')"
                                         />
                                     </td>
                                 </tr>
@@ -205,20 +202,20 @@
                         icon="file-x"
                         color="secondary"
                         compact
-                        title="No payment receipts found."
-                        description="Official downloadable fee receipts will appear here once payments are recorded."
+                        :title="__('student.fees.no_receipts')"
+                        :description="__('student.fees.receipts_empty')"
                     />
                 @else
                     <div class="table-responsive text-nowrap">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr class="small text-uppercase">
-                                    <th class="ps-4">Receipt No</th>
-                                    <th>Collection Date</th>
-                                    <th>Fee Items</th>
-                                    <th>Mode &amp; Ref</th>
-                                    <th class="text-end">Amount Paid</th>
-                                    <th class="pe-4 text-end">Action</th>
+                                    <th class="ps-4">{{ __('student.fees.receipt_number') }}</th>
+                                    <th>{{ __('student.fees.collection_date') }}</th>
+                                    <th>{{ __('student.fees.fee_items') }}</th>
+                                    <th>{{ __('student.fees.payment_mode_reference') }}</th>
+                                    <th class="text-end">{{ __('student.fees.amount_paid') }}</th>
+                                    <th class="pe-4 text-end">{{ __('student.fees.action') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -245,7 +242,7 @@
                                                     @endif
                                                 </div>
                                             @else
-                                                <span class="text-muted small">Fee Payment</span>
+                                                <span class="text-muted small">{{ __('student.fees.payment') }}</span>
                                             @endif
                                         </td>
                                         <td>
@@ -266,7 +263,7 @@
                                                target="_blank"
                                                rel="noopener noreferrer"
                                                class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                <i class="icon-base ti tabler-printer me-1"></i> View Receipt
+                                                <i class="icon-base ti tabler-printer me-1"></i> {{ __('student.fees.view_receipt') }}
                                             </a>
                                         </td>
                                     </tr>

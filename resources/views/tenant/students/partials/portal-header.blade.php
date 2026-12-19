@@ -7,24 +7,24 @@
   use Illuminate\Support\Facades\Storage;
 
   $currentYear = $activeYear ?? $student->academicYear;
-  $fullName = $student->full_name ?? trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? ''));
+  $fullName = $student->localized_full_name;
   $initials = strtoupper(
-      mb_substr($student->first_name ?? 'S', 0, 1) .
-      mb_substr($student->last_name ?? '', 0, 1)
+      mb_substr($student->localized('first_name', 'S'), 0, 1) .
+      mb_substr($student->localized('last_name'), 0, 1)
   );
 
   $navItems = array_values(array_filter([
-    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],                                     'label' => 'Overview',     'icon' => 'tabler-layout-dashboard', 'module' => null],
-    ['route' => 'tenant.student.profile',    'patterns' => ['tenant.student.profile'],                                       'label' => 'Profile',      'icon' => 'tabler-user-circle',      'module' => null],
-    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'],                                    'label' => 'Attendance',   'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
-    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],                                         'label' => 'Fees & Dues',  'icon' => 'tabler-receipt-2',         'module' => 'fees'],
-    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable', 'tenant.student.print-timetable'],   'label' => 'Timetable',    'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
+    ['route' => 'tenant.student.dashboard',  'patterns' => ['tenant.student.dashboard'],                                     'label' => __('student.nav.overview'), 'icon' => 'tabler-layout-dashboard', 'module' => null],
+    ['route' => 'tenant.student.profile',    'patterns' => ['tenant.student.profile'],                                       'label' => __('student.nav.profile'), 'icon' => 'tabler-user-circle',      'module' => null],
+    ['route' => 'tenant.student.attendance', 'patterns' => ['tenant.student.attendance'],                                    'label' => __('student.nav.attendance'), 'icon' => 'tabler-calendar-check',    'module' => 'student_attendance'],
+    ['route' => 'tenant.student.fees',       'patterns' => ['tenant.student.fees*'],                                         'label' => __('student.nav.fees'), 'icon' => 'tabler-receipt-2',         'module' => 'fees'],
+    ['route' => 'tenant.student.timetable',  'patterns' => ['tenant.student.timetable', 'tenant.student.print-timetable'],   'label' => __('student.nav.timetable'), 'icon' => 'tabler-clock-hour-4',      'module' => 'timetable'],
     ['route' => 'tenant.student.homework',   'patterns' => ['tenant.student.homework*'],                                      'label' => __('homework.menu.short'), 'icon' => 'tabler-notebook', 'module' => 'homework'],
-    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results', 'tenant.student.print-report-card'],   'label' => 'Exam Results', 'icon' => 'tabler-award',             'module' => 'exams_results'],
-    ['route' => 'tenant.student.library',    'patterns' => ['tenant.student.library'],                                       'label' => 'Library',      'icon' => 'tabler-books',             'module' => 'library'],
+    ['route' => 'tenant.student.results',    'patterns' => ['tenant.student.results', 'tenant.student.print-report-card'],   'label' => __('student.nav.results'), 'icon' => 'tabler-award',             'module' => 'exams_results'],
+    ['route' => 'tenant.student.library',    'patterns' => ['tenant.student.library'],                                       'label' => __('student.nav.library'), 'icon' => 'tabler-books',             'module' => 'library'],
     ['route' => 'tenant.student.transport',  'patterns' => ['tenant.student.transport'],                                     'label' => __('transport.menu.short'), 'icon' => 'tabler-bus',   'module' => 'transport'],
-    ['route' => 'tenant.student.notices',    'patterns' => ['tenant.student.notices'],                                       'label' => 'Notices',      'icon' => 'tabler-speakerphone',      'module' => 'notices'],
-    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],                                               'label' => 'Leave Portal', 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
+    ['route' => 'tenant.student.notices',    'patterns' => ['tenant.student.notices'],                                       'label' => __('student.nav.notices'), 'icon' => 'tabler-speakerphone',      'module' => 'notices'],
+    ['route' => 'tenant.leave.index',        'patterns' => ['tenant.leave.*'],                                               'label' => __('student.nav.leave'), 'icon' => 'tabler-calendar-off',      'module' => 'leave'],
   ], fn (array $item): bool => $item['module'] === null || Helper::hasModule($item['module'])));
 @endphp
 
@@ -63,12 +63,9 @@
             <h4 class="text-white fw-bold mb-0 lh-sm text-truncate">
               {{ $fullName }}
             </h4>
-            @if($student->first_name_hi ?? false)
-              <span class="text-white opacity-75 small">({{ $student->full_name_hi }})</span>
-            @endif
             @if($student->status)
               <span class="badge rounded-pill {{ $student->status === 'active' ? 'bg-success' : 'bg-warning text-dark' }}" style="font-size: 0.68rem;">
-                {{ ucfirst($student->status) }}
+                {{ __('student.statuses.' . $student->status) }}
               </span>
             @endif
           </div>
@@ -80,16 +77,16 @@
             </span>
             <span class="stu-hero-chip">
               <i class="icon-base ti tabler-id"></i>
-              <span>Adm: <strong>{{ $student->admission_number }}</strong></span>
+              <span>{{ __('student.common.admission_short') }} <strong>{{ $student->admission_number }}</strong></span>
             </span>
             @if($student->sr_number)
               <span class="stu-hero-chip">
-                <span>SR: <strong>{{ $student->sr_number }}</strong></span>
+                <span>{{ __('student.common.sr_short') }} <strong>{{ $student->sr_number }}</strong></span>
               </span>
             @endif
             @if($student->gender)
               <span class="stu-hero-chip d-none d-sm-inline-flex">
-                <span>{{ ucfirst($student->gender) }}</span>
+                <span>{{ __('student.admin.' . strtolower($student->gender)) }}</span>
               </span>
             @endif
           </div>

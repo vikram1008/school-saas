@@ -577,7 +577,9 @@
                                     $defaultStatus = $existing?->status ?? ($approvedLeave ? 'leave' : 'present');
                                     $defaultInTime = $existing?->in_time ? substr($existing->in_time, 0, 5) : '';
                                     $defaultOutTime = $existing?->out_time ? substr($existing->out_time, 0, 5) : '';
-                                    $defaultRemarks = $existing?->remarks ?? ($approvedLeave ? ('Approved ' . ($approvedLeave->leaveType?->name ?? 'Leave')) : '');
+                                    $defaultRemarks = $existing?->remarks ?? ($approvedLeave
+                                        ? __('leave.notification.approved_leave_reason', ['type' => $approvedLeave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave')])
+                                        : '');
                                     $initials = strtoupper(substr($member->first_name, 0, 1) . ($member->last_name ? substr($member->last_name, 0, 1) : ''));
                                     $tColor = $typeColors[$member->staff_type] ?? 'primary';
                                     $searchHaystack = strtolower(implode(' ', array_filter([
@@ -658,7 +660,7 @@
                                                               style="font-size: 10px;"
                                                               title="{{ $approvedLeave->from_date->format('d M') }}–{{ $approvedLeave->to_date->format('d M') }}: {{ $approvedLeave->reason }}">
                                                             <i class="ti tabler-calendar-off me-1" style="font-size: 10px;"></i>
-                                                            On Approved {{ $approvedLeave->leaveType?->name ?? 'Leave' }}
+                                                            {{ __('leave.notification.on_approved_leave', ['type' => $approvedLeave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave')]) }}
                                                         </span>
                                                     </div>
                                                 @endif

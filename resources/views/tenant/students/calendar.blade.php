@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', __('calendar.hero.title') . ' - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('calendar.hero.title').' - '.$student->localized_full_name)
 
 @section('vendor-style')
     @vite([

@@ -26,7 +26,7 @@
 @endphp
 @extends('layouts.tenant')
 
-@section('title', $student->full_name . ' - Student Profile')
+@section('title', $student->localized_full_name.' - '.__('student.admin.profile_title'))
 
 @section('page-style')
 <style>
@@ -81,20 +81,17 @@
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb breadcrumb-style1 mb-1">
                     <li class="breadcrumb-item">
-                        <a href="{{ route('tenant.dashboard') }}">Home</a>
+                        <a href="{{ route('tenant.dashboard') }}">{{ __('student.admin.home') }}</a>
                     </li>
                     <li class="breadcrumb-item">
-                        <a href="{{ route('tenant.students.index') }}">Students</a>
+                        <a href="{{ route('tenant.students.index') }}">{{ __('student.common.students') }}</a>
                     </li>
-                    <li class="breadcrumb-item active">{{ $student->full_name }}</li>
+                    <li class="breadcrumb-item active">{{ $student->localized_full_name }}</li>
                 </ol>
             </nav>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <h4 class="fw-bold mb-0 text-dark">
-                    {{ $student->full_name }}
-                    @if($student->first_name_hi)
-                        <span class="text-muted fw-normal fs-6">({{ $student->first_name_hi }} {{ $student->last_name_hi }})</span>
-                    @endif
+                    {{ $student->localized_full_name }}
                 </h4>
                 <span class="badge bg-label-primary px-2.5 py-1">
                     {{ $student->class_section }}
@@ -109,33 +106,33 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-sm btn-primary">
-                <i class="ti tabler-edit me-1"></i> Edit Profile
+                <i class="ti tabler-edit me-1"></i> {{ __('student.admin.edit_title') }}
             </a>
             @endif
             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">
-                <i class="ti tabler-printer me-1"></i> Print
+                <i class="ti tabler-printer me-1"></i> {{ __('student.admin.print') }}
             </button>
             @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
-                <i class="ti tabler-refresh me-1"></i> Status
+                <i class="ti tabler-refresh me-1"></i> {{ __('student.admin.change_enrollment_status') }}
             </button>
             <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#loginCredentialsModal">
-                <i class="ti tabler-key me-1"></i> Login Credentials
+                <i class="ti tabler-key me-1"></i> {{ __('student.admin.login_credentials') }}
             </button>
             @endif
             @if($canCollectFees)
                 <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-success">
-                    <i class="ti tabler-cash me-1"></i> Collect Fee
+                    <i class="ti tabler-cash me-1"></i> {{ __('student.directory.collect_fee') }}
                 </a>
             @endif
             @if($canViewFees)
                 <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-success">
-                    <i class="ti tabler-receipt-2 me-1"></i> Fee Ledger
+                    <i class="ti tabler-receipt-2 me-1"></i> {{ __('student.admin.full_fee_ledger') }}
                 </a>
             @endif
             @if($canManageTc)
                 <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="ti tabler-certificate me-1"></i> Issue TC
+                    <i class="ti tabler-certificate me-1"></i> {{ __('student.admin.issue_tc') }}
                 </a>
             @endif
             @if(\App\Helpers\Helpers::hasModule('id_cards') && auth('tenant')->user()?->hasPermission('can_generate_id_cards'))
@@ -185,20 +182,17 @@
                                      class="rounded-circle shadow-sm border border-3 border-light"
                                      width="110" height="110"
                                      style="object-fit:cover;"
-                                     alt="{{ $student->full_name }}">
+                                     alt="{{ $student->localized_full_name }}">
                             @else
                                 <div class="avatar avatar-xl mx-auto shadow-sm" style="width: 100px; height: 100px;">
                                     <span class="avatar-initial rounded-circle bg-label-primary fs-1 fw-bold border border-2 border-primary border-opacity-25">
-                                        {{ strtoupper(substr($student->first_name, 0, 1)) }}{{ strtoupper(substr($student->last_name ?? '', 0, 1)) }}
+                                        {{ strtoupper(mb_substr($student->localized('first_name'), 0, 1)) }}{{ strtoupper(mb_substr($student->localized('last_name'), 0, 1)) }}
                                     </span>
                                 </div>
                             @endif
                         </div>
 
-                        <h5 class="mb-1 fw-bold text-dark">{{ $student->full_name }}</h5>
-                        @if($student->first_name_hi)
-                            <p class="text-muted mb-1 small">{{ $student->first_name_hi }} {{ $student->last_name_hi }}</p>
-                        @endif
+                        <h5 class="mb-1 fw-bold text-dark">{{ $student->localized_full_name }}</h5>
 
                         @php
                             $statusBadgeClass = match($student->status) {
@@ -212,10 +206,10 @@
                         @endphp
                         <div class="d-flex align-items-center justify-content-center gap-2 mt-2">
                             <span class="badge rounded-pill {{ $statusBadgeClass }} px-3 py-1 text-uppercase fw-semibold" style="font-size: 0.72rem;">
-                                &bull; {{ ucfirst($student->status) }}
+                                &bull; {{ __('student.statuses.' . $student->status) }}
                             </span>
                             <span class="badge bg-label-primary rounded-pill px-2.5 py-1" style="font-size: 0.75rem;">
-                                {{ $student->academicYear?->name ?? 'Academic Year' }}
+                                {{ $student->academicYear?->name ?? __('student.common.academic_year') }}
                             </span>
                         </div>
                     </div>
@@ -224,8 +218,8 @@
                     <div class="row g-2 text-center py-2 px-1 mb-3 bg-light rounded-3">
                         @if($canViewAttendance)
                             <div class="col border-end">
-                                <a href="#pane-attendance" class="text-decoration-none d-block" onclick="activateStudentTab('tab-attendance'); return false;" title="View Attendance Summary">
-                                    <small class="text-muted d-block" style="font-size: 0.7rem;">ATTENDANCE</small>
+                                <a href="#pane-attendance" class="text-decoration-none d-block" onclick="activateStudentTab('tab-attendance'); return false;" title="{{ __('student.admin.view_attendance_summary') }}">
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">{{ __('student.show.attendance_short') }}</small>
                                     <span class="fw-bold text-dark fs-6">{{ $attendanceCount ?? 0 }}</span>
                                     <small class="text-primary d-block" style="font-size: 0.65rem;">days &rarr;</small>
                                 </a>
@@ -233,8 +227,8 @@
                         @endif
                         @if($canViewFees)
                             <div class="col border-end">
-                                <a href="#pane-fees" class="text-decoration-none d-block" onclick="activateStudentTab('tab-fees'); return false;" title="View Fees & Receipts">
-                                    <small class="text-muted d-block" style="font-size: 0.7rem;">FEE DUE</small>
+                                <a href="#pane-fees" class="text-decoration-none d-block" onclick="activateStudentTab('tab-fees'); return false;" title="{{ __('student.admin.view_fees_receipts') }}">
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">{{ __('student.show.fee_due_short') }}</small>
                                     <span class="fw-bold {{ ($feeBalance ?? 0) > 0 ? 'text-danger' : 'text-success' }} fs-6">
                                         ₹{{ number_format($feeBalance ?? 0) }}
                                     </span>
@@ -243,8 +237,8 @@
                             </div>
                         @endif
                         <div class="col">
-                            <a href="#pane-documents" class="text-decoration-none d-block" onclick="activateStudentTab('tab-documents'); return false;" title="View Documents">
-                                <small class="text-muted d-block" style="font-size: 0.7rem;">DOCS</small>
+                            <a href="#pane-documents" class="text-decoration-none d-block" onclick="activateStudentTab('tab-documents'); return false;" title="{{ __('student.admin.view_documents') }}">
+                                <small class="text-muted d-block" style="font-size: 0.7rem;">{{ __('student.show.documents_short') }}</small>
                                 <span class="fw-bold text-primary fs-6">
                                     {{ $student->documents->where('is_verified', true)->count() }}/{{ $student->documents->count() }}
                                 </span>
@@ -256,27 +250,27 @@
                     <div class="border-top pt-3">
                         <div class="row g-3">
                             <div class="col-6">
-                                <div class="info-label">Admission No</div>
+                                <div class="info-label">{{ __('student.admin.admission_number') }}</div>
                                 <div class="info-value font-monospace text-primary">{{ $student->admission_number }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">SR Number</div>
+                                <div class="info-label">{{ __('student.admin.sr_number') }}</div>
                                 <div class="info-value">{{ $student->sr_number ?: '—' }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Class & Section</div>
+                                <div class="info-label">{{ __('student.admin.class_section') }}</div>
                                 <div class="info-value">{{ $student->class_section }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Roll Number</div>
+                                <div class="info-label">{{ __('student.admin.roll_number') }}</div>
                                 <div class="info-value">{{ $student->roll_number ?? '—' }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Gender</div>
+                                <div class="info-label">{{ __('student.admin.gender') }}</div>
                                 <div class="info-value text-capitalize">{{ $student->gender ?? '—' }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Blood Group</div>
+                                <div class="info-label">{{ __('student.admin.blood_group') }}</div>
                                 <div class="info-value">
                                     @if($student->blood_group)
                                         <span class="badge bg-label-danger rounded-pill">{{ $student->blood_group }}</span>
@@ -286,7 +280,7 @@
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Date of Birth</div>
+                                <div class="info-label">{{ __('student.admin.date_of_birth') }}</div>
                                 <div class="info-value">
                                     {{ $student->date_of_birth?->format('d M Y') ?? '—' }}
                                     @if($student->date_of_birth)
@@ -295,13 +289,13 @@
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Category</div>
+                                <div class="info-label">{{ __('student.admin.category') }}</div>
                                 <div class="info-value">
                                     <span class="badge bg-label-secondary">{{ strtoupper($student->category ?? 'GEN') }}</span>
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">Mobile</div>
+                                <div class="info-label">{{ __('student.admin.mobile') }}</div>
                                 <div class="info-value">
                                     @if($student->phone)
                                         @if($canViewContactInfo)
@@ -319,7 +313,7 @@
                                 </div>
                             </div>
                             <div class="col-6">
-                                <div class="info-label">WhatsApp</div>
+                                <div class="info-label">{{ __('student.admin.whatsapp') }}</div>
                                 <div class="info-value">
                                     @if($student->whatsapp)
                                         @if($canViewContactInfo)
@@ -341,13 +335,13 @@
                         {{-- Social Tags --}}
                         <div class="d-flex align-items-center flex-wrap gap-1 mt-3">
                             @if($student->minority_status)
-                                <span class="badge bg-label-info rounded-pill small">Minority</span>
+                                <span class="badge bg-label-info rounded-pill small">{{ __('student.admin.minority') }}</span>
                             @endif
                             @if($student->bpl_status)
-                                <span class="badge bg-label-warning rounded-pill small">BPL / EWS</span>
+                                <span class="badge bg-label-warning rounded-pill small">{{ __('student.admin.bpl_status') }}</span>
                             @endif
                             @if($student->cwsn_type)
-                                <span class="badge bg-label-danger rounded-pill small" title="{{ $student->cwsn_type }}">CWSN</span>
+                                <span class="badge bg-label-danger rounded-pill small" title="{{ $student->cwsn_type }}">{{ __('student.admin.cwsn') }}</span>
                             @endif
                         </div>
                     </div>
@@ -356,10 +350,10 @@
                     {{-- Actions List --}}
                     <div class="border-top pt-3 mt-3 d-grid gap-2">
                         <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-outline-primary btn-sm">
-                            <i class="ti tabler-edit me-1"></i> Edit Student Record
+                            <i class="ti tabler-edit me-1"></i> {{ __('student.admin.edit_title') }}
                         </a>
                         <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#changeStatusModal">
-                            <i class="ti tabler-refresh me-1"></i> Change Enrollment Status
+                            <i class="ti tabler-refresh me-1"></i> {{ __('student.admin.change_enrollment_status') }}
                         </button>
                     </div>
                     @endif
@@ -370,12 +364,12 @@
             {{-- Portal Login Info Modal --}}
             @include('tenant.partials.login-credentials-modal', [
                 'user' => $student->user,
-                'portalLabel' => 'Student (Portal Access)',
+                'portalLabel' => __('student.admin.student_portal_access'),
                 'portalKey' => \App\Models\TenantUser::PORTAL_STUDENT,
-                'personName' => $student->full_name,
+                'personName' => $student->localized_full_name,
                 'loginIdentifierLabel' => 'Login ID',
                 'loginMobile' => null,
-                'defaultPasswordNote' => 'Generated default password:',
+                'defaultPasswordNote' => __('student.admin.default_password_note'),
                 'defaultPasswordValue' => $defaultStudentPassword,
                 'canManage' => true,
                 'resetRoute' => route('tenant.students.reset-password', $student),
@@ -391,7 +385,7 @@
                             <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
                                 <i class="ti tabler-layout-grid"></i>
                             </span>
-                            <h6 class="card-title mb-0 fw-semibold text-dark">Module Links / त्वरित लिंक</h6>
+                            <h6 class="card-title mb-0 fw-semibold text-dark">{{ __('student.admin.module_links') }}</h6>
                         </div>
                     </div>
                     <div class="list-group list-group-flush">
@@ -399,7 +393,7 @@
                             <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-cash text-success me-2"></i>Collect Fee
+                                    <i class="ti tabler-cash text-success me-2"></i>{{ __('student.directory.collect_fee') }}
                                 </span>
                                 <span class="badge bg-label-success rounded-pill" style="font-size: 0.7rem;">
                                     Due ₹{{ number_format($feeBalance ?? 0) }}
@@ -410,7 +404,7 @@
                             <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-receipt-2 text-primary me-2"></i>Fee Ledger &amp; Receipts
+                                    <i class="ti tabler-receipt-2 text-primary me-2"></i>{{ __('student.admin.fees_receipts') }}
                                 </span>
                                 <i class="ti tabler-chevron-right text-muted small"></i>
                             </a>
@@ -419,7 +413,7 @@
                             <a href="{{ route('tenant.attendance.reports.students.monthly', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-calendar-stats text-info me-2"></i>Monthly Attendance Report
+                                    <i class="ti tabler-calendar-stats text-info me-2"></i>{{ __('student.admin.monthly_report') }}
                                 </span>
                                 <i class="ti tabler-chevron-right text-muted small"></i>
                             </a>
@@ -428,7 +422,7 @@
                             <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-calendar-check text-primary me-2"></i>Mark Class Attendance
+                                    <i class="ti tabler-calendar-check text-primary me-2"></i>{{ __('student.admin.mark_attendance') }}
                                 </span>
                                 <i class="ti tabler-chevron-right text-muted small"></i>
                             </a>
@@ -437,7 +431,7 @@
                             <a href="{{ route('tenant.results.report-cards.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-report text-warning me-2"></i>Class Results &amp; Report Cards
+                                    <i class="ti tabler-report text-warning me-2"></i>{{ __('student.admin.class_results') }}
                                 </span>
                                 <i class="ti tabler-chevron-right text-muted small"></i>
                             </a>
@@ -447,16 +441,16 @@
                                target="_blank"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-clock text-secondary me-2"></i>Class Timetable
+                                    <i class="ti tabler-clock text-secondary me-2"></i>{{ __('student.admin.class_timetable') }}
                                 </span>
                                 <i class="ti tabler-external-link text-muted small"></i>
                             </a>
                         @endif
                         @if($canManageLibrary)
-                            <a href="{{ route('tenant.library.issues', ['search' => $student->full_name]) }}"
+                            <a href="{{ route('tenant.library.issues', ['search' => $student->localized_full_name]) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-book text-info me-2"></i>Library Book Issues
+                                    <i class="ti tabler-book text-info me-2"></i>{{ __('student.admin.library_book_issues') }}
                                 </span>
                                 @if($libraryIssues->whereIn('status', ['issued', 'overdue'])->count() > 0)
                                     <span class="badge bg-label-warning rounded-pill" style="font-size: 0.7rem;">
@@ -471,7 +465,7 @@
                             <a href="{{ route('tenant.leave.index', ['applicant_type' => 'student']) }}"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                 <span class="small fw-medium text-dark">
-                                    <i class="ti tabler-calendar-off text-danger me-2"></i>Leave Applications
+                                    <i class="ti tabler-calendar-off text-danger me-2"></i>{{ __('student.admin.leave_applications') }}
                                 </span>
                                 <i class="ti tabler-chevron-right text-muted small"></i>
                             </a>
@@ -485,14 +479,14 @@
                                         <i class="ti tabler-certificate text-primary me-2"></i>TC: {{ $latestTc->tc_number }}
                                     </span>
                                     <span class="badge bg-label-{{ $latestTc->status === 'issued' ? 'success' : 'secondary' }} rounded-pill" style="font-size: 0.7rem;">
-                                        {{ ucfirst($latestTc->status) }}
+                                        {{ __('student.tc.' . $latestTc->status) }}
                                     </span>
                                 </a>
                             @else
                                 <a href="{{ route('tenant.students.tc.create', ['student_id' => $student->id]) }}"
                                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2.5">
                                     <span class="small fw-medium text-dark">
-                                        <i class="ti tabler-certificate text-primary me-2"></i>Issue Transfer Certificate
+                                        <i class="ti tabler-certificate text-primary me-2"></i>{{ __('student.admin.issue_tc') }}
                                     </span>
                                     <i class="ti tabler-chevron-right text-muted small"></i>
                                 </a>
@@ -510,7 +504,7 @@
                             <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
                                 <i class="ti tabler-users"></i>
                             </span>
-                            <h6 class="card-title mb-0 fw-semibold text-dark">Linked Parent Accounts</h6>
+                            <h6 class="card-title mb-0 fw-semibold text-dark">{{ __('student.show.linked_parent_accounts') }}</h6>
                         </div>
                         <span class="badge bg-label-info rounded-pill small">{{ $student->parents->count() }}</span>
                     </div>
@@ -522,13 +516,13 @@
                                         <div>
                                             @if($canViewParents)
                                                 <a href="{{ route('tenant.parents.show', $parent) }}" class="fw-semibold text-primary text-decoration-none d-block small">
-                                                    {{ $parent->first_name }} {{ $parent->last_name }}
+                                                    {{ $parent->localized_full_name }}
                                                     <i class="ti tabler-arrow-up-right ms-1" style="font-size: 0.75rem;"></i>
                                                 </a>
                                             @else
-                                                <strong class="d-block text-dark small">{{ $parent->first_name }} {{ $parent->last_name }}</strong>
+                                                <strong class="d-block text-dark small">{{ $parent->localized_full_name }}</strong>
                                             @endif
-                                            <small class="text-muted text-capitalize">{{ $parent->pivot?->relationship ?? 'Parent' }}</small>
+                                            <small class="text-muted">{{ \App\Support\LocaleManager::localizedValue($parent->pivot, 'relationship', __('student.admin.parent')) }}</small>
                                             @if($parent->user)
                                                 @php $parentLoginDisplay = $parent->user->displayLoginId(); @endphp
                                                 <code class="d-block small text-primary mt-1">{{ $canViewContactInfo ? $parentLoginDisplay : \App\Helpers\Helpers::maskLoginId($parentLoginDisplay) }}</code>
@@ -536,9 +530,9 @@
                                         </div>
                                         <div>
                                             @if($parent->user)
-                                                <span class="badge bg-label-success small rounded-pill">Portal Active</span>
+                                                <span class="badge bg-label-success small rounded-pill">{{ __('student.show.portal_active') }}</span>
                                             @else
-                                                <span class="badge bg-label-secondary small rounded-pill">No Login</span>
+                                                <span class="badge bg-label-secondary small rounded-pill">{{ __('student.show.no_login') }}</span>
                                             @endif
                                         </div>
                                     </div>
@@ -559,39 +553,39 @@
                 <ul class="nav nav-pills student-detail-nav" id="studentDetailTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="tab-personal" data-bs-toggle="pill" data-bs-target="#pane-personal" type="button" role="tab">
-                            <i class="ti tabler-user me-1"></i> Personal
+                            <i class="ti tabler-user me-1"></i> {{ __('student.admin.personal_tab') }}
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-family" data-bs-toggle="pill" data-bs-target="#pane-family" type="button" role="tab">
-                            <i class="ti tabler-users me-1"></i> Family
+                            <i class="ti tabler-users me-1"></i> {{ __('student.admin.family_tab') }}
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-address" data-bs-toggle="pill" data-bs-target="#pane-address" type="button" role="tab">
-                            <i class="ti tabler-map-pin me-1"></i> Address
+                            <i class="ti tabler-map-pin me-1"></i> {{ __('student.admin.address_tab') }}
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-academic" data-bs-toggle="pill" data-bs-target="#pane-academic" type="button" role="tab">
-                            <i class="ti tabler-school me-1"></i> Prev. School
+                            <i class="ti tabler-school me-1"></i> {{ __('student.admin.previous_school_tab') }}
                         </button>
                     </li>
                     @if($canViewBankDetails)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-bank" data-bs-toggle="pill" data-bs-target="#pane-bank" type="button" role="tab">
-                            <i class="ti tabler-building-bank me-1"></i> Bank
+                            <i class="ti tabler-building-bank me-1"></i> {{ __('student.admin.bank_tab') }}
                         </button>
                     </li>
                     @endif
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-subjects" data-bs-toggle="pill" data-bs-target="#pane-subjects" type="button" role="tab">
-                            <i class="ti tabler-books me-1"></i> Subjects
+                            <i class="ti tabler-books me-1"></i> {{ __('student.admin.subjects_tab') }}
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-documents" data-bs-toggle="pill" data-bs-target="#pane-documents" type="button" role="tab">
-                            <i class="ti tabler-file-text me-1"></i> Documents
+                            <i class="ti tabler-file-text me-1"></i> {{ __('student.admin.documents_tab') }}
                             @if($student->documents->count() > 0)
                                 <span class="badge bg-label-primary rounded-pill ms-1">
                                     {{ $student->documents->count() }}
@@ -602,14 +596,14 @@
                     @if($canManageStudents)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-credentials" data-bs-toggle="pill" data-bs-target="#pane-credentials" type="button" role="tab">
-                            <i class="ti tabler-key me-1"></i> Login & Access
+                            <i class="ti tabler-key me-1"></i> {{ __('student.admin.login_access_tab') }}
                         </button>
                     </li>
                     @endif
                     @if($canViewFees)
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-fees" data-bs-toggle="pill" data-bs-target="#pane-fees" type="button" role="tab">
-                                <i class="ti tabler-receipt-2 me-1"></i> Fees &amp; Receipts
+                                <i class="ti tabler-receipt-2 me-1"></i> {{ __('student.admin.fees_receipts') }}
                                 @if(($feeBalance ?? 0) > 0)
                                     <span class="badge bg-label-danger rounded-pill ms-1">
                                         ₹{{ number_format($feeBalance) }}
@@ -621,7 +615,7 @@
                     @if($canViewAttendance)
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-attendance" data-bs-toggle="pill" data-bs-target="#pane-attendance" type="button" role="tab">
-                                <i class="ti tabler-calendar-check me-1"></i> Attendance
+                                <i class="ti tabler-calendar-check me-1"></i> {{ __('student.nav.attendance') }}
                                 @if($attendanceStats)
                                     <span class="badge bg-label-{{ $attendanceStats['percentage'] >= 75 ? 'success' : 'warning' }} rounded-pill ms-1">
                                         {{ $attendanceStats['percentage'] }}%
@@ -633,7 +627,7 @@
                     @if($canViewResults)
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-results" data-bs-toggle="pill" data-bs-target="#pane-results" type="button" role="tab">
-                                <i class="ti tabler-report me-1"></i> Results
+                                <i class="ti tabler-report me-1"></i> {{ __('student.nav.results') }}
                                 @if($examResults->isNotEmpty())
                                     <span class="badge bg-label-primary rounded-pill ms-1">
                                         {{ $examResults->count() }}
@@ -648,7 +642,7 @@
                                 <i class="ti tabler-bus me-1"></i> {{ __('transport.menu.short') }}
                                 @if($transportAllocation ?? null)
                                     <span class="badge bg-label-success rounded-pill ms-1">
-                                        {{ $transportAllocation->route?->route_code ?? 'Active' }}
+                                        {{ $transportAllocation->route?->route_code ?? __('student.statuses.active') }}
                                     </span>
                                 @endif
                             </button>
@@ -668,51 +662,38 @@
                                 <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
                                     <i class="ti tabler-user"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Personal Information / व्यक्तिगत जानकारी</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.personal_information') }}</h6>
                             </div>
                             @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
-                                <i class="ti tabler-edit me-1"></i> Edit
+                                <i class="ti tabler-edit me-1"></i> {{ __('student.admin.edit_title') }}
                             </a>
                             @endif
                         </div>
                         <div class="card-body p-4">
                             <div class="row g-4">
                                 <div class="col-sm-6">
-                                    <div class="info-label">First Name (English / Hindi)</div>
-                                    <div class="info-value">
-                                        {{ $student->first_name }}
-                                        @if($student->first_name_hi)
-                                            <span class="badge bg-label-warning ms-1">हिं: {{ $student->first_name_hi }}</span>
-                                        @endif
-                                    </div>
+                                    <div class="info-label">{{ __('student.admin.first_name_bilingual') }}</div>
+                                    <div class="info-value">{{ $student->localized('first_name') }}</div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Last Name (English / Hindi)</div>
-                                    <div class="info-value">
-                                        {{ $student->last_name ?? '—' }}
-                                        @if($student->last_name_hi)
-                                            <span class="badge bg-label-warning ms-1">हिं: {{ $student->last_name_hi }}</span>
-                                        @endif
-                                    </div>
+                                    <div class="info-label">{{ __('student.admin.last_name_bilingual') }}</div>
+                                    <div class="info-value">{{ $student->localized('last_name', '—') }}</div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Date of Birth (in Figures)</div>
+                                    <div class="info-label">{{ __('student.admin.dob_figures') }}</div>
                                     <div class="info-value">
                                         {{ $student->date_of_birth?->format('d M Y') ?? '—' }}
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">DOB in Words</div>
+                                    <div class="info-label">{{ __('student.admin.dob_words') }}</div>
                                     <div class="info-value">
-                                        {{ $student->dob_in_words ?? '—' }}
-                                        @if($student->dob_in_words_hi)
-                                            <small class="text-muted d-block mt-1">हिं: {{ $student->dob_in_words_hi }}</small>
-                                        @endif
+                                        {{ $student->localized('dob_in_words', '—') }}
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Aadhaar Number</div>
+                                    <div class="info-label">{{ __('student.admin.aadhaar') }}</div>
                                     <div class="info-value font-monospace">
                                         @if($student->aadhaar_number)
                                             XXXX XXXX {{ substr($student->aadhaar_number, -4) }}
@@ -722,7 +703,7 @@
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Jan Aadhaar Number</div>
+                                    <div class="info-label">{{ __('student.admin.jan_aadhaar') }}</div>
                                     <div class="info-value font-monospace">
                                         @if($student->jan_aadhaar_number)
                                             {{ ($canViewContactInfo || $canManageStudents) ? $student->jan_aadhaar_number : \App\Helpers\Helpers::maskPhone($student->jan_aadhaar_number) }}
@@ -732,32 +713,29 @@
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Identification Mark</div>
+                                    <div class="info-label">{{ __('student.admin.identification_mark') }}</div>
                                     <div class="info-value">
-                                        {{ $student->identification_mark ?? 'None reported' }}
-                                        @if($student->identification_mark_hi)
-                                            <small class="text-muted d-block mt-1">हिं: {{ $student->identification_mark_hi }}</small>
-                                        @endif
+                                        {{ $student->localized('identification_mark', __('student.admin.none')) }}
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">CWSN Category (Special Needs)</div>
+                                    <div class="info-label">{{ __('student.admin.cwsn_category') }}</div>
                                     <div class="info-value">
                                         @if($student->cwsn_type)
                                             <span class="badge bg-label-danger">{{ $student->cwsn_type }}</span>
                                         @else
-                                            <span class="text-muted">Not Applicable</span>
+                                            <span class="text-muted">{{ __('student.admin.not_applicable') }}</span>
                                         @endif
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Contact Email</div>
+                                    <div class="info-label">{{ __('student.admin.contact_email') }}</div>
                                     <div class="info-value">
                                         {{ $student->email ? ($canViewContactInfo ? $student->email : \App\Helpers\Helpers::maskEmail($student->email)) : '—' }}
                                     </div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <div class="info-label">Admission Date</div>
+                                    <div class="info-label">{{ __('student.admin.admission_date') }}</div>
                                     <div class="info-value">
                                         {{ $student->admission_date?->format('d M Y') ?? '—' }}
                                     </div>
@@ -775,11 +753,11 @@
                                 <span class="avatar avatar-xs bg-label-success rounded-circle p-1">
                                     <i class="ti tabler-users"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Family & Guardian Details / परिवार विवरण</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.family_details') }}</h6>
                             </div>
                             @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
-                                <i class="ti tabler-edit me-1"></i> Edit
+                                <i class="ti tabler-edit me-1"></i> {{ __('student.admin.edit_title') }}
                             </a>
                             @endif
                         </div>
@@ -791,36 +769,33 @@
                                         <span class="badge bg-primary rounded-pill p-1">
                                             <i class="ti tabler-man"></i>
                                         </span>
-                                        <h6 class="fw-bold mb-0 text-primary">Father / पिता</h6>
+                                        <h6 class="fw-bold mb-0 text-primary">{{ __('student.admin.father_name') }}</h6>
                                     </div>
                                     <div class="row g-3">
                                         <div class="col-sm-6">
-                                            <div class="info-label">Father's Name</div>
+                                            <div class="info-label">{{ __('student.admin.father_name') }}</div>
                                             <div class="info-value">
-                                                {{ $student->familyDetail->father_name ?? '—' }}
-                                                @if($student->familyDetail->father_name_hi)
-                                                    <span class="badge bg-label-warning ms-1">हिं: {{ $student->familyDetail->father_name_hi }}</span>
-                                                @endif
+                                                {{ $student->familyDetail->localized('father_name', '—') }}
                                             </div>
                                         </div>
                                         <div class="col-sm-6">
-                                            <div class="info-label">Occupation</div>
+                                            <div class="info-label">{{ __('student.admin.occupation') }}</div>
                                             <div class="info-value">{{ $student->familyDetail->father_occupation ?? '—' }}</div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Mobile Number</div>
+                                            <div class="info-label">{{ __('student.admin.mobile') }}</div>
                                             <div class="info-value font-monospace">
                                                 {{ $student->familyDetail->father_mobile ? ($canViewContactInfo ? $student->familyDetail->father_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->father_mobile)) : '—' }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Annual Income</div>
+                                            <div class="info-label">{{ __('student.admin.annual_income') }}</div>
                                             <div class="info-value">
                                                 {{ \App\Models\StudentFamilyDetail::formatAnnualIncome($student->familyDetail->father_annual_income) }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Aadhaar Number</div>
+                                            <div class="info-label">{{ __('student.admin.aadhaar') }}</div>
                                             <div class="info-value font-monospace">
                                                 {{ $student->familyDetail->father_aadhaar ? 'XXXX '.substr($student->familyDetail->father_aadhaar, -4) : '—' }}
                                             </div>
@@ -834,36 +809,33 @@
                                         <span class="badge bg-danger rounded-pill p-1">
                                             <i class="ti tabler-woman"></i>
                                         </span>
-                                        <h6 class="fw-bold mb-0 text-danger">Mother / माता</h6>
+                                        <h6 class="fw-bold mb-0 text-danger">{{ __('student.admin.mother_name') }}</h6>
                                     </div>
                                     <div class="row g-3">
                                         <div class="col-sm-6">
-                                            <div class="info-label">Mother's Name</div>
+                                            <div class="info-label">{{ __('student.admin.mother_name') }}</div>
                                             <div class="info-value">
-                                                {{ $student->familyDetail->mother_name ?? '—' }}
-                                                @if($student->familyDetail->mother_name_hi)
-                                                    <span class="badge bg-label-warning ms-1">हिं: {{ $student->familyDetail->mother_name_hi }}</span>
-                                                @endif
+                                                {{ $student->familyDetail->localized('mother_name', '—') }}
                                             </div>
                                         </div>
                                         <div class="col-sm-6">
-                                            <div class="info-label">Occupation</div>
+                                            <div class="info-label">{{ __('student.admin.occupation') }}</div>
                                             <div class="info-value">{{ $student->familyDetail->mother_occupation ?? '—' }}</div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Mobile Number</div>
+                                            <div class="info-label">{{ __('student.admin.mobile') }}</div>
                                             <div class="info-value font-monospace">
                                                 {{ $student->familyDetail->mother_mobile ? ($canViewContactInfo ? $student->familyDetail->mother_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->mother_mobile)) : '—' }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Annual Income</div>
+                                            <div class="info-label">{{ __('student.admin.annual_income') }}</div>
                                             <div class="info-value">
                                                 {{ \App\Models\StudentFamilyDetail::formatAnnualIncome($student->familyDetail->mother_annual_income) }}
                                             </div>
                                         </div>
                                         <div class="col-sm-4">
-                                            <div class="info-label">Aadhaar Number</div>
+                                            <div class="info-label">{{ __('student.admin.aadhaar') }}</div>
                                             <div class="info-value font-monospace">
                                                 {{ $student->familyDetail->mother_aadhaar ? 'XXXX '.substr($student->familyDetail->mother_aadhaar, -4) : '—' }}
                                             </div>
@@ -872,29 +844,29 @@
                                 </div>
 
                                 {{-- Guardian Card (if filled) --}}
-                                @if($student->familyDetail->guardian_name)
+                                @if($student->familyDetail->localized('guardian_name'))
                                     <div class="p-3 border rounded-3 bg-light bg-opacity-50">
                                         <div class="d-flex align-items-center gap-2 mb-3">
                                             <span class="badge bg-secondary rounded-pill p-1">
                                                 <i class="ti tabler-user-shield"></i>
                                             </span>
-                                            <h6 class="fw-bold mb-0 text-secondary">Guardian / अभिभावक</h6>
+                                            <h6 class="fw-bold mb-0 text-secondary">{{ __('student.admin.guardian_name') }}</h6>
                                         </div>
                                         <div class="row g-3">
                                             <div class="col-sm-6">
-                                                <div class="info-label">Guardian Name</div>
-                                                <div class="info-value">{{ $student->familyDetail->guardian_name }}</div>
+                                                <div class="info-label">{{ __('student.admin.guardian_name') }}</div>
+                                                <div class="info-value">{{ $student->familyDetail->localized('guardian_name') }}</div>
                                             </div>
                                             <div class="col-sm-6">
-                                                <div class="info-label">Relationship</div>
+                                                <div class="info-label">{{ __('student.admin.guardian_relationship') }}</div>
                                                 <div class="info-value">{{ $student->familyDetail->guardian_relationship ?? '—' }}</div>
                                             </div>
                                             <div class="col-sm-6">
-                                                <div class="info-label">Mobile</div>
+                                                <div class="info-label">{{ __('student.admin.mobile') }}</div>
                                                 <div class="info-value font-monospace">{{ $student->familyDetail->guardian_mobile ? ($canViewContactInfo ? $student->familyDetail->guardian_mobile : \App\Helpers\Helpers::maskPhone($student->familyDetail->guardian_mobile)) : '—' }}</div>
                                             </div>
                                             <div class="col-sm-6">
-                                                <div class="info-label">Occupation</div>
+                                                <div class="info-label">{{ __('student.admin.occupation') }}</div>
                                                 <div class="info-value">{{ $student->familyDetail->guardian_occupation ?? '—' }}</div>
                                             </div>
                                         </div>
@@ -905,7 +877,7 @@
                                     icon="user-off"
                                     color="secondary"
                                     compact
-                                    title="No family details recorded for this student."
+                                    :title="__('student.profile.no_family_details')"
                                 />
                             @endif
                         </div>
@@ -920,11 +892,11 @@
                                 <span class="avatar avatar-xs bg-label-warning rounded-circle p-1">
                                     <i class="ti tabler-map-pin"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Residential Address / निवास स्थान</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.profile.residential_address') }}</h6>
                             </div>
                             @if($canManageStudents)
                             <a href="{{ route('tenant.students.edit', $student) }}" class="btn btn-xs btn-outline-primary rounded-pill">
-                                <i class="ti tabler-edit me-1"></i> Edit
+                                <i class="ti tabler-edit me-1"></i> {{ __('student.admin.edit_title') }}
                             </a>
                             @endif
                         </div>
@@ -939,8 +911,8 @@
                                     icon="shield-lock"
                                     color="secondary"
                                     compact
-                                    title="Residential address is hidden for privacy."
-                                    description="Contact your school admin to request Student & Parent Contact Info access."
+                                    :title="__('student.admin.address_hidden')"
+                                    :description="__('student.admin.address_hidden_help')"
                                 />
                             @elseif($studentAddress)
                                 <div class="row g-4">
@@ -948,25 +920,17 @@
                                     <div class="col-md-6">
                                         <div class="p-3 border rounded-3 h-100 bg-light bg-opacity-25">
                                             <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-1">
-                                                <i class="ti tabler-home text-primary"></i> Permanent Address
+                                                <i class="ti tabler-home text-primary"></i> {{ __('student.admin.permanent_address') }}
                                             </h6>
                                             <p class="mb-1 fw-medium text-dark">
-                                                {{ $studentAddress->perm_house_no }} {{ $studentAddress->perm_street }}
+                                                {{ $studentAddress->localized('perm_house_no') }} {{ $studentAddress->localized('perm_street') }}
                                             </p>
                                             <p class="text-muted small mb-1">
-                                                {{ $studentAddress->perm_village_city }}, {{ $studentAddress->perm_tehsil }}
+                                                {{ $studentAddress->localized('perm_village_city') }}, {{ $studentAddress->localized('perm_tehsil') }}
                                             </p>
                                             <p class="text-muted small mb-0">
-                                                {{ $studentAddress->perm_district }}, {{ $studentAddress->perm_state }} - <strong>{{ $studentAddress->perm_pincode }}</strong>
+                                                {{ $studentAddress->localized('perm_district') }}, {{ $studentAddress->localized('perm_state') }} - <strong>{{ $studentAddress->perm_pincode }}</strong>
                                             </p>
-                                            @if($studentAddress->perm_village_city_hi)
-                                                <div class="mt-2 pt-2 border-top">
-                                                    <small class="text-muted">
-                                                        <span class="badge bg-label-warning me-1">हिं</span>
-                                                        {{ $studentAddress->perm_house_no_hi }} {{ $studentAddress->perm_street_hi }} {{ $studentAddress->perm_village_city_hi }}
-                                                    </small>
-                                                </div>
-                                            @endif
                                         </div>
                                     </div>
 
@@ -974,22 +938,22 @@
                                     <div class="col-md-6">
                                         <div class="p-3 border rounded-3 h-100 bg-light bg-opacity-25">
                                             <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-1">
-                                                <i class="ti tabler-mail-fast text-info"></i> Correspondence Address
+                                                <i class="ti tabler-mail-fast text-info"></i> {{ __('student.admin.correspondence_address') }}
                                             </h6>
                                             @if($studentAddress->same_as_permanent)
-                                                <span class="badge bg-label-info mb-2">Same as Permanent</span>
+                                                <span class="badge bg-label-info mb-2">{{ __('student.show.same_as_permanent') }}</span>
                                                 <p class="mb-1 fw-medium text-dark">
-                                                    {{ $studentAddress->perm_house_no }} {{ $studentAddress->perm_street }}
+                                                    {{ $studentAddress->localized('perm_house_no') }} {{ $studentAddress->localized('perm_street') }}
                                                 </p>
                                                 <p class="text-muted small mb-0">
-                                                    {{ $studentAddress->perm_village_city }}, {{ $studentAddress->perm_district }} - {{ $studentAddress->perm_pincode }}
+                                                    {{ $studentAddress->localized('perm_village_city') }}, {{ $studentAddress->localized('perm_district') }} - {{ $studentAddress->perm_pincode }}
                                                 </p>
                                             @else
                                                 <p class="mb-1 fw-medium text-dark">
-                                                    {{ $studentAddress->corr_house_no }} {{ $studentAddress->corr_street }}
+                                                    {{ $studentAddress->localized('corr_house_no') }} {{ $studentAddress->localized('corr_street') }}
                                                 </p>
                                                 <p class="text-muted small mb-0">
-                                                    {{ $studentAddress->corr_village_city }}, {{ $studentAddress->corr_district }} - {{ $studentAddress->corr_pincode }}
+                                                    {{ $studentAddress->localized('corr_village_city') }}, {{ $studentAddress->localized('corr_district') }} - {{ $studentAddress->corr_pincode }}
                                                 </p>
                                             @endif
                                         </div>
@@ -1000,7 +964,7 @@
                                     icon="map-pin-off"
                                     color="secondary"
                                     compact
-                                    title="No address recorded for this student."
+                                    :title="__('student.profile.no_address')"
                                 />
                             @endif
                         </div>
@@ -1015,43 +979,43 @@
                                 <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
                                     <i class="ti tabler-school"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Previous Academic History / पूर्व विद्यालय विवरण</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.previous_school') }}</h6>
                             </div>
                         </div>
                         <div class="card-body p-4">
                             @if($student->academicHistory && $student->academicHistory->previous_school_name)
                                 <div class="row g-4">
                                     <div class="col-sm-6">
-                                        <div class="info-label">Previous School Name</div>
+                                        <div class="info-label">{{ __('student.admin.previous_school_name') }}</div>
                                         <div class="info-value">{{ $student->academicHistory->previous_school_name }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">School Type</div>
-                                        <div class="info-value text-capitalize">{{ $student->academicHistory->previous_school_type ?? '—' }}</div>
+                                        <div class="info-label">{{ __('student.admin.school_type') }}</div>
+                                        <div class="info-value">{{ $student->academicHistory->previous_school_type ? __('student.admin.' . $student->academicHistory->previous_school_type) : '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">Last Class Attended</div>
+                                        <div class="info-label">{{ __('student.admin.last_class') }}</div>
                                         <div class="info-value">{{ $student->academicHistory->last_class_attended ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">Last Result</div>
-                                        <div class="info-value text-capitalize">{{ $student->academicHistory->last_result ?? '—' }}</div>
+                                        <div class="info-label">{{ __('student.admin.result') }}</div>
+                                        <div class="info-value">{{ $student->academicHistory->last_result ? __('student.admin.' . $student->academicHistory->last_result) : '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">Marks / Grade</div>
+                                        <div class="info-label">{{ __('student.admin.percentage_grade') }}</div>
                                         <div class="info-value">{{ $student->academicHistory->percentage_grade ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">Transfer Certificate (TC) No</div>
+                                        <div class="info-label">{{ __('student.admin.tc_number') }}</div>
                                         <div class="info-value font-monospace">{{ $student->academicHistory->tc_number ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">TC Issue Date</div>
+                                        <div class="info-label">{{ __('student.admin.tc_issue_date') }}</div>
                                         <div class="info-value">{{ $student->academicHistory->tc_issue_date?->format('d M Y') ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-4">
-                                        <div class="info-label">Medium of Instruction</div>
-                                        <div class="info-value text-capitalize">{{ $student->academicHistory->medium_of_instruction ?? '—' }}</div>
+                                        <div class="info-label">{{ __('student.admin.medium') }}</div>
+                                        <div class="info-value">{{ $student->academicHistory->medium_of_instruction ? __('student.admin.' . $student->academicHistory->medium_of_instruction) : '—' }}</div>
                                     </div>
                                 </div>
                             @else
@@ -1059,7 +1023,7 @@
                                     icon="school-off"
                                     color="secondary"
                                     compact
-                                    title="No previous school record entered."
+                                    :title="__('student.profile.no_previous_school')"
                                 />
                             @endif
                         </div>
@@ -1075,35 +1039,35 @@
                                 <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
                                     <i class="ti tabler-building-bank"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Bank Account Details / बैंक खाता विवरण</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.bank_details') }}</h6>
                             </div>
                         </div>
                         <div class="card-body p-4">
                             @if($student->bankDetail && $student->bankDetail->account_number)
                                 <div class="row g-4">
                                     <div class="col-sm-6">
-                                        <div class="info-label">Bank Name</div>
+                                        <div class="info-label">{{ __('student.admin.bank_name') }}</div>
                                         <div class="info-value">{{ $student->bankDetail->bank_name ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Branch Name</div>
+                                        <div class="info-label">{{ __('student.admin.branch') }}</div>
                                         <div class="info-value">{{ $student->bankDetail->bank_branch ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Account Number</div>
+                                        <div class="info-label">{{ __('student.admin.account_number') }}</div>
                                         <div class="info-value font-monospace text-primary fs-6">{{ $student->bankDetail->account_number }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">IFSC Code</div>
+                                        <div class="info-label">{{ __('student.admin.ifsc_code') }}</div>
                                         <div class="info-value font-monospace">{{ $student->bankDetail->ifsc_code ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Account Holder Name</div>
+                                        <div class="info-label">{{ __('student.admin.account_holder_name') }}</div>
                                         <div class="info-value">{{ $student->bankDetail->account_holder_name ?? '—' }}</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Account Type</div>
-                                        <div class="info-value text-capitalize">{{ $student->bankDetail->account_holder ?? 'Parent' }}</div>
+                                        <div class="info-label">{{ __('student.admin.account_holder') }}</div>
+                                        <div class="info-value">{{ __('student.admin.' . ($student->bankDetail->account_holder ?? 'parent')) }}</div>
                                     </div>
                                 </div>
                             @else
@@ -1111,7 +1075,7 @@
                                     icon="building-bank"
                                     color="secondary"
                                     compact
-                                    title="No bank account details recorded."
+                                    :title="__('student.profile.no_bank_details')"
                                 />
                             @endif
                         </div>
@@ -1127,11 +1091,11 @@
                                 <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
                                     <i class="ti tabler-books"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Enrolled Subjects / नामांकित विषय</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.profile.enrolled_subjects') }}</h6>
                             </div>
                             @if($student->subjects?->stream && $student->subjects->stream !== 'na')
                                 <span class="badge bg-label-primary rounded-pill">
-                                    Stream: {{ ucfirst($student->subjects->stream) }}
+                                    {{ __('student.profile.stream', ['stream' => __('student.profile.streams.' . $student->subjects->stream)]) }}
                                 </span>
                             @endif
                         </div>
@@ -1142,11 +1106,8 @@
                                         @if($student->subjects->{"subject_{$i}"})
                                             <div class="col-sm-4">
                                                 <div class="p-3 border rounded-3 text-center bg-light bg-opacity-50">
-                                                    <span class="badge bg-label-secondary small mb-1">Subject {{ $i }}</span>
-                                                    <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->{"subject_{$i}"} }}</h6>
-                                                    @if($student->subjects->{"subject_{$i}_hi"})
-                                                        <small class="text-muted">{{ $student->subjects->{"subject_{$i}_hi"} }}</small>
-                                                    @endif
+                                                    <span class="badge bg-label-secondary small mb-1">{{ __('student.common.subject') }} {{ $i }}</span>
+                                                    <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->localized("subject_{$i}") }}</h6>
                                                 </div>
                                             </div>
                                         @endif
@@ -1154,11 +1115,8 @@
                                     @if($student->subjects->additional_subject)
                                         <div class="col-sm-4">
                                             <div class="p-3 border border-dashed rounded-3 text-center bg-light bg-opacity-25">
-                                                <span class="badge bg-label-info small mb-1">Additional Subject</span>
-                                                <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->additional_subject }}</h6>
-                                                @if($student->subjects->additional_subject_hi)
-                                                    <small class="text-muted">{{ $student->subjects->additional_subject_hi }}</small>
-                                                @endif
+                                                <span class="badge bg-label-info small mb-1">{{ __('student.profile.additional_subject') }}</span>
+                                                <h6 class="fw-bold mb-0 text-dark">{{ $student->subjects->localized('additional_subject') }}</h6>
                                             </div>
                                         </div>
                                     @endif
@@ -1168,7 +1126,7 @@
                                     icon="books-off"
                                     color="secondary"
                                     compact
-                                    title="No subject combination assigned yet."
+                                    :title="__('student.profile.no_subjects')"
                                 />
                             @endif
                         </div>
@@ -1183,10 +1141,10 @@
                                 <span class="avatar avatar-xs bg-label-danger rounded-circle p-1">
                                     <i class="ti tabler-file-text"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Uploaded Documents / छात्र दस्तावेज़</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.documents') }}</h6>
                             </div>
                             <span class="badge bg-label-primary rounded-pill">
-                                {{ $student->documents->count() }} Attached
+                                {{ __('student.profile.uploaded_count', ['count' => $student->documents->count()]) }}
                             </span>
                         </div>
                         <div class="card-body p-4">
@@ -1213,20 +1171,20 @@
                                                         </small>
                                                         @if($doc->is_verified)
                                                             <span class="badge bg-label-success rounded-pill" style="font-size: 0.65rem;">
-                                                                <i class="ti tabler-shield-check me-0.5"></i> Verified
+                                                                <i class="ti tabler-shield-check me-0.5"></i> {{ __('student.profile.verified') }}
                                                             </span>
                                                         @else
-                                                            <span class="badge bg-label-warning rounded-pill" style="font-size: 0.65rem;">Pending Verification</span>
+                                                            <span class="badge bg-label-warning rounded-pill" style="font-size: 0.65rem;">{{ __('student.profile.pending_verification') }}</span>
                                                         @endif
                                                     @else
-                                                        <small class="text-muted">Not uploaded</small>
+                                                        <small class="text-muted">{{ __('student.profile.not_uploaded') }}</small>
                                                     @endif
                                                 </div>
                                             </div>
 
                                             @if($doc)
                                                 <div class="d-flex align-items-center gap-1">
-                                                    <a href="{{ Storage::url($doc->file_path) }}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="View Document">
+                                                    <a href="{{ Storage::url($doc->file_path) }}" target="_blank" class="btn btn-sm btn-icon btn-outline-primary" title="{{ __('student.actions.view_details') }}">
                                                         <i class="ti tabler-eye"></i>
                                                     </a>
                                                     @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
@@ -1234,7 +1192,7 @@
                                                         @csrf
                                                         @method('PATCH')
                                                         <button type="submit" class="btn btn-sm btn-icon btn-outline-{{ $doc->is_verified ? 'warning' : 'success' }}"
-                                                                title="{{ $doc->is_verified ? 'Mark as Unverified' : 'Mark as Verified' }}">
+                                                                title="{{ $doc->is_verified ? __('student.admin.mark_unverified') : __('student.admin.mark_verified') }}">
                                                             <i class="ti tabler-{{ $doc->is_verified ? 'shield-x' : 'shield-check' }}"></i>
                                                         </button>
                                                     </form>
@@ -1258,34 +1216,34 @@
                                 <span class="avatar avatar-xs bg-label-primary rounded-circle p-1">
                                     <i class="ti tabler-key"></i>
                                 </span>
-                                <h6 class="card-title mb-0 fw-semibold">Student Portal Authentication & Security</h6>
+                                <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.portal_security') }}</h6>
                             </div>
                         </div>
                         <div class="card-body p-4">
                             @if($student->user)
                                 <div class="row g-4">
                                     <div class="col-sm-6">
-                                        <div class="info-label">Login ID</div>
+                                        <div class="info-label">{{ __('student.admin.login_id') }}</div>
                                         <div class="info-value font-monospace text-primary fs-6">{{ $student->user->displayLoginId() }}</div>
-                                        <small class="text-muted">Used by student to log into the Student Portal.</small>
+                                        <small class="text-muted">{{ __('student.admin.student_login_help') }}</small>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Account Status</div>
+                                        <div class="info-label">{{ __('student.admin.account_status') }}</div>
                                         <div class="info-value">
                                             <span class="badge rounded-pill {{ $student->user->is_active ? 'bg-success' : 'bg-danger' }}">
-                                                {{ $student->user->is_active ? 'Active Login Enabled' : 'Account Suspended' }}
+                                                {{ $student->user->is_active ? __('student.admin.active_login_enabled') : __('student.admin.account_suspended') }}
                                             </span>
                                         </div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Default Password</div>
+                                        <div class="info-label">{{ __('student.admin.default_password') }}</div>
                                         <div class="info-value font-monospace text-dark">
                                             {{ $defaultStudentPassword }}
                                         </div>
-                                        <small class="text-muted">Auto-generated initial password (based on name and DOB/admission year).</small>
+                                        <small class="text-muted">{{ __('student.admin.default_password_help') }}</small>
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="info-label">Account Created At</div>
+                                        <div class="info-label">{{ __('student.admin.account_created_at') }}</div>
                                         <div class="info-value">{{ $student->user->created_at?->format('d M Y, h:i A') ?? '—' }}</div>
                                     </div>
                                 </div>
@@ -1293,16 +1251,16 @@
                                 <div class="alert alert-primary d-flex align-items-start gap-2 mt-4 mb-3">
                                     <i class="ti tabler-info-circle fs-5 mt-0.5"></i>
                                     <div class="small">
-                                        <strong>Student Portal URL:</strong>
-                                        Students can log into their portal dashboard at
+                                        <strong>{{ __('student.admin.portal_url') }}</strong>
+                                        {{ __('student.admin.student_login_help') }}
                                         <code>{{ route('tenant.student.dashboard') }}</code>
-                                        using their Login ID and password.
+                                        {{ __('student.admin.portal_url_help') }}
                                     </div>
                                 </div>
 
                                 <div class="d-flex align-items-center gap-2 mt-3">
                                     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#resetPasswordModal">
-                                        <i class="ti tabler-refresh me-1"></i> Reset Student Password
+                                        <i class="ti tabler-refresh me-1"></i> {{ __('student.admin.reset_student_password') }}
                                     </button>
                                 </div>
                             @else
@@ -1310,14 +1268,14 @@
                                     icon="user-off"
                                     color="secondary"
                                     compact
-                                    title="No Login Account Linked"
-                                    description="This student does not have an active student portal login account yet."
+                                    :title="__('student.admin.no_login_account')"
+                                    :description="__('student.admin.no_login_account_description')"
                                 >
                                     <x-slot:action>
                                         <form action="{{ route('tenant.students.reset-password', $student) }}" method="POST">
                                             @csrf
                                             <x-button type="submit" variant="primary" size="sm" icon="user-plus">
-                                                Create Student Login Account
+                                                {{ __('student.admin.create_login_account') }}
                                             </x-button>
                                         </form>
                                     </x-slot:action>
@@ -1337,16 +1295,16 @@
                                     <span class="avatar avatar-xs bg-label-success rounded-circle p-1">
                                         <i class="ti tabler-receipt-2"></i>
                                     </span>
-                                    <h6 class="card-title mb-0 fw-semibold">Fee Overview &amp; Payment Receipts</h6>
+                                    <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.fee_overview') }}</h6>
                                 </div>
                                 <div class="d-flex gap-2 flex-wrap">
                                     @if($canCollectFees)
                                         <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}" class="btn btn-xs btn-success">
-                                            <i class="ti tabler-cash me-1"></i> Collect Fee
+                                            <i class="ti tabler-cash me-1"></i> {{ __('student.directory.collect_fee') }}
                                         </a>
                                     @endif
                                     <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}" class="btn btn-xs btn-outline-primary">
-                                        <i class="ti tabler-file-text me-1"></i> Full Fee Ledger
+                                        <i class="ti tabler-file-text me-1"></i> {{ __('student.admin.full_fee_ledger') }}
                                     </a>
                                 </div>
                             </div>
@@ -1354,19 +1312,19 @@
                                 <div class="row g-3 mb-4">
                                     <div class="col-4">
                                         <div class="border rounded-3 p-3 text-center bg-light">
-                                            <small class="text-muted d-block">Total Due</small>
+                                            <small class="text-muted d-block">{{ __('student.show.total_due') }}</small>
                                             <h5 class="fw-bold mb-0 text-dark">₹{{ number_format($feeSummary['total_due'] ?? 0, 2) }}</h5>
                                         </div>
                                     </div>
                                     <div class="col-4">
                                         <div class="border rounded-3 p-3 text-center bg-light">
-                                            <small class="text-muted d-block">Total Paid</small>
+                                            <small class="text-muted d-block">{{ __('student.show.total_paid') }}</small>
                                             <h5 class="fw-bold mb-0 text-success">₹{{ number_format($feeSummary['total_paid'] ?? 0, 2) }}</h5>
                                         </div>
                                     </div>
                                     <div class="col-4">
                                         <div class="border rounded-3 p-3 text-center bg-light">
-                                            <small class="text-muted d-block">Balance</small>
+                                            <small class="text-muted d-block">{{ __('student.show.balance') }}</small>
                                             <h5 class="fw-bold mb-0 {{ ($feeSummary['total_balance'] ?? 0) > 0 ? 'text-danger' : 'text-success' }}">
                                                 ₹{{ number_format($feeSummary['total_balance'] ?? 0, 2) }}
                                             </h5>
@@ -1374,29 +1332,29 @@
                                     </div>
                                 </div>
 
-                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Pending Demands</h6>
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">{{ __('student.show.pending_demands') }}</h6>
                                 @if($pendingDemands->isNotEmpty())
                                     <div class="table-responsive border rounded mb-4">
                                         <table class="table table-sm mb-0 align-middle">
                                             <thead class="table-light">
                                                 <tr>
-                                                    <th>Fee Head</th>
-                                                    <th>Period</th>
-                                                    <th class="text-end">Due</th>
-                                                    <th class="text-end">Balance</th>
-                                                    <th class="text-center">Status</th>
+                                                    <th>{{ __('student.show.fee_head') }}</th>
+                                                    <th>{{ __('student.show.period') }}</th>
+                                                    <th class="text-end">{{ __('student.fees.amount_due') }}</th>
+                                                    <th class="text-end">{{ __('student.show.balance') }}</th>
+                                                    <th class="text-center">{{ __('student.show.status') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 @foreach($pendingDemands as $demand)
                                                     <tr>
-                                                        <td class="fw-medium">{{ $demand->feeHead?->name ?? 'Fee' }}</td>
+                                                        <td class="fw-medium">{{ $demand->feeHead?->localized('name', __('student.portal.dashboard.fee_head')) ?? __('student.portal.dashboard.fee_head') }}</td>
                                                         <td class="small text-muted">{{ $demand->period_label }}</td>
                                                         <td class="text-end small">₹{{ number_format($demand->amount_due, 2) }}</td>
                                                         <td class="text-end fw-semibold text-danger">₹{{ number_format($demand->balance, 2) }}</td>
                                                         <td class="text-center">
                                                             <span class="badge bg-label-{{ $demand->status === 'overdue' ? 'danger' : 'warning' }} small">
-                                                                {{ ucfirst($demand->status) }}
+                                                                {{ __('student.statuses.' . $demand->status) }}
                                                             </span>
                                                         </td>
                                                     </tr>
@@ -1405,20 +1363,20 @@
                                         </table>
                                     </div>
                                 @else
-                                    <p class="text-muted small mb-4">No pending fee demands.</p>
+                                    <p class="text-muted small mb-4">{{ __('student.show.no_pending_demands') }}</p>
                                 @endif
 
-                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Recent Receipts</h6>
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">{{ __('student.show.recent_receipts') }}</h6>
                                 @if($recentFeeCollections->isNotEmpty())
                                     <div class="table-responsive border rounded">
                                         <table class="table table-sm mb-0 align-middle">
                                             <thead class="table-light">
                                                 <tr>
-                                                    <th>Receipt No</th>
-                                                    <th>Date</th>
-                                                    <th>Particulars</th>
-                                                    <th class="text-end">Amount</th>
-                                                    <th class="text-center">Receipt</th>
+                                                    <th>{{ __('student.show.receipt_no') }}</th>
+                                                    <th>{{ __('student.show.date') }}</th>
+                                                    <th>{{ __('student.show.particulars') }}</th>
+                                                    <th class="text-end">{{ __('student.show.amount') }}</th>
+                                                    <th class="text-center">{{ __('student.show.receipt') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1427,16 +1385,16 @@
                                                         <td class="font-monospace small fw-semibold">{{ $col->receipt_number }}</td>
                                                         <td class="small text-muted">{{ $col->collection_date?->format('d M Y') }}</td>
                                                         <td class="small">
-                                                            {{ $col->items->map(fn ($item) => $item->display_name)->filter()->implode(', ') ?: 'Fee Payment' }}
+                                                            {{ $col->items->map(fn ($item) => $item->display_name)->filter()->implode(', ') ?: __('student.admin.fee_payment') }}
                                                         </td>
                                                         <td class="text-end fw-semibold text-success">₹{{ number_format($col->total_amount, 2) }}</td>
                                                         <td class="text-center">
                                                             <div class="d-inline-flex gap-1">
-                                                                <a href="{{ route('tenant.fees.receipt', $col) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="Print Receipt">
+                                                                <a href="{{ route('tenant.fees.receipt', $col) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="{{ __('student.admin.print_receipt') }}">
                                                                     <i class="ti tabler-printer"></i>
                                                                 </a>
                                                                 @if(auth('tenant')->user()?->isSchoolAdmin())
-                                                                    <a href="{{ route('tenant.fees.collections.edit', $col) }}" class="btn btn-xs btn-outline-warning" title="Edit Fee Receipt">
+                                                                    <a href="{{ route('tenant.fees.collections.edit', $col) }}" class="btn btn-xs btn-outline-warning" title="{{ __('student.admin.edit_fee_receipt') }}">
                                                                         <i class="ti tabler-edit"></i>
                                                                     </a>
                                                                 @endif
@@ -1448,7 +1406,7 @@
                                         </table>
                                     </div>
                                 @else
-                                    <p class="text-muted small mb-0">No fee payments recorded yet.</p>
+                                    <p class="text-muted small mb-0">{{ __('student.show.no_fee_payments') }}</p>
                                 @endif
                             </div>
                         </div>
@@ -1464,17 +1422,17 @@
                                     <span class="avatar avatar-xs bg-label-info rounded-circle p-1">
                                         <i class="ti tabler-calendar-check"></i>
                                     </span>
-                                    <h6 class="card-title mb-0 fw-semibold">Attendance Summary</h6>
+                                    <h6 class="card-title mb-0 fw-semibold">{{ __('student.show.attendance_summary') }}</h6>
                                 </div>
                                 <div class="d-flex gap-2 flex-wrap">
                                     @if($canMarkAttendance)
                                         <a href="{{ route('tenant.attendance.students.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-primary">
-                                            <i class="ti tabler-check me-1"></i> Mark Attendance
+                                            <i class="ti tabler-check me-1"></i> {{ __('student.admin.mark_attendance') }}
                                         </a>
                                     @endif
                                     @if($canViewAttendanceReports)
                                         <a href="{{ route('tenant.attendance.reports.students.monthly', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-outline-info">
-                                            <i class="ti tabler-chart-pie me-1"></i> Monthly Report
+                                            <i class="ti tabler-chart-pie me-1"></i> {{ __('student.admin.monthly_report') }}
                                         </a>
                                     @endif
                                 </div>
@@ -1484,7 +1442,7 @@
                                     <div class="row g-3 mb-4">
                                         <div class="col-6 col-sm-3">
                                             <div class="border rounded-3 p-3 text-center bg-light">
-                                                <small class="text-muted d-block">Attendance %</small>
+                                                <small class="text-muted d-block">{{ __('student.admin.attendance_percentage') }}</small>
                                                 <h5 class="fw-bold mb-0 {{ $attendanceStats['percentage'] >= 75 ? 'text-success' : 'text-danger' }}">
                                                     {{ $attendanceStats['percentage'] }}%
                                                 </h5>
@@ -1492,34 +1450,34 @@
                                         </div>
                                         <div class="col-6 col-sm-3">
                                             <div class="border rounded-3 p-3 text-center bg-light">
-                                                <small class="text-muted d-block">Present</small>
+                                                <small class="text-muted d-block">{{ __('student.show.present') }}</small>
                                                 <h5 class="fw-bold mb-0 text-success">{{ $attendanceStats['present'] }}</h5>
                                             </div>
                                         </div>
                                         <div class="col-6 col-sm-3">
                                             <div class="border rounded-3 p-3 text-center bg-light">
-                                                <small class="text-muted d-block">Absent</small>
+                                                <small class="text-muted d-block">{{ __('student.show.absent') }}</small>
                                                 <h5 class="fw-bold mb-0 text-danger">{{ $attendanceStats['absent'] }}</h5>
                                             </div>
                                         </div>
                                         <div class="col-6 col-sm-3">
                                             <div class="border rounded-3 p-3 text-center bg-light">
-                                                <small class="text-muted d-block">Late / Leave</small>
+                                                <small class="text-muted d-block">{{ __('student.show.late_leave') }}</small>
                                                 <h5 class="fw-bold mb-0 text-warning">{{ $attendanceStats['late'] + $attendanceStats['half_day'] + $attendanceStats['leave'] }}</h5>
                                             </div>
                                         </div>
                                     </div>
                                 @endif
 
-                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">Recent Attendance Records</h6>
+                                <h6 class="fw-semibold text-dark mb-2 small text-uppercase">{{ __('student.show.recent_attendance') }}</h6>
                                 @if($recentAttendance->isNotEmpty())
                                     <div class="table-responsive border rounded mb-3">
                                         <table class="table table-sm mb-0 align-middle">
                                             <thead class="table-light">
                                                 <tr>
-                                                    <th>Date</th>
-                                                    <th>Status</th>
-                                                    <th>Remarks</th>
+                                                    <th>{{ __('student.show.date') }}</th>
+                                                    <th>{{ __('student.show.status') }}</th>
+                                                    <th>{{ __('student.show.remarks') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1537,7 +1495,7 @@
                                                         <td class="small fw-medium">{{ $att->date?->format('d M Y') }}</td>
                                                         <td>
                                                             <span class="badge bg-label-{{ $attBadge }} small text-capitalize">
-                                                                {{ str_replace('_', ' ', $att->status) }}
+                                                                {{ __('student.statuses.' . $att->status) }}
                                                             </span>
                                                         </td>
                                                         <td class="small text-muted">{{ $att->remarks ?: '—' }}</td>
@@ -1547,32 +1505,32 @@
                                         </table>
                                     </div>
                                 @else
-                                    <p class="text-muted small mb-0">No attendance records marked yet.</p>
+                                    <p class="text-muted small mb-0">{{ __('student.show.no_attendance') }}</p>
                                 @endif
 
                                 @if($canViewLeaves && $studentLeaves->isNotEmpty())
-                                    <h6 class="fw-semibold text-dark mb-2 mt-4 small text-uppercase">Recent Leave Requests</h6>
+                                    <h6 class="fw-semibold text-dark mb-2 mt-4 small text-uppercase">{{ __('student.show.recent_leave_requests') }}</h6>
                                     <div class="table-responsive border rounded">
                                         <table class="table table-sm mb-0 align-middle">
                                             <thead class="table-light">
                                                 <tr>
-                                                    <th>Type</th>
-                                                    <th>Dates</th>
-                                                    <th>Days</th>
-                                                    <th>Status</th>
+                                                    <th>{{ __('student.show.type') }}</th>
+                                                    <th>{{ __('student.show.dates') }}</th>
+                                                    <th>{{ __('student.show.days') }}</th>
+                                                    <th>{{ __('student.show.status') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 @foreach($studentLeaves as $leave)
                                                     <tr>
-                                                        <td class="small fw-medium">{{ $leave->leaveType?->name ?? 'Leave' }}</td>
+                                                        <td class="small fw-medium">{{ $leave->leaveType?->localized('name', __('student.nav.leave')) ?? __('student.nav.leave') }}</td>
                                                         <td class="small text-muted">
                                                             {{ $leave->from_date?->format('d M') }} — {{ $leave->to_date?->format('d M Y') }}
                                                         </td>
                                                         <td class="small">{{ $leave->total_days }}</td>
                                                         <td>
                                                             <span class="badge bg-label-{{ $leave->status === 'approved' ? 'success' : ($leave->status === 'rejected' ? 'danger' : 'warning') }} small">
-                                                                {{ ucfirst($leave->status) }}
+                                                                {{ __('student.statuses.' . $leave->status) }}
                                                             </span>
                                                         </td>
                                                     </tr>
@@ -1595,10 +1553,10 @@
                                     <span class="avatar avatar-xs bg-label-warning rounded-circle p-1">
                                         <i class="ti tabler-report"></i>
                                     </span>
-                                    <h6 class="card-title mb-0 fw-semibold">Exams &amp; Report Cards</h6>
+                                    <h6 class="card-title mb-0 fw-semibold">{{ __('student.admin.exams_report_cards') }}</h6>
                                 </div>
                                 <a href="{{ route('tenant.results.report-cards.index', array_filter(['class_id' => $student->class_id, 'section_id' => $student->section_id])) }}" class="btn btn-xs btn-outline-primary">
-                                    <i class="ti tabler-list me-1"></i> Class Results
+                                    <i class="ti tabler-list me-1"></i> {{ __('student.admin.class_results_report_cards') }}
                                 </a>
                             </div>
                             <div class="card-body p-4">
@@ -1607,12 +1565,12 @@
                                         <table class="table table-sm mb-0 align-middle">
                                             <thead class="table-light">
                                                 <tr>
-                                                    <th>Exam</th>
-                                                    <th class="text-center">Marks</th>
+                                                    <th>{{ __('student.show.exam') }}</th>
+                                                    <th class="text-center">{{ __('student.show.marks') }}</th>
                                                     <th class="text-center">%</th>
-                                                    <th class="text-center">Grade</th>
-                                                    <th class="text-center">Result</th>
-                                                    <th class="text-center">Report Card</th>
+                                                    <th class="text-center">{{ __('student.show.grade') }}</th>
+                                                    <th class="text-center">{{ __('student.show.result') }}</th>
+                                                    <th class="text-center">{{ __('student.show.report_card') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1623,7 +1581,7 @@
                                                     @endphp
                                                     <tr>
                                                         <td>
-                                                            <div class="fw-semibold small text-dark">{{ $exam->name }}</div>
+                                                            <div class="fw-semibold small text-dark">{{ $exam->localized('name') }}</div>
                                                             @if($exam->start_date)
                                                                 <small class="text-muted">{{ $exam->start_date->format('d M Y') }}</small>
                                                             @endif
@@ -1641,14 +1599,14 @@
                                                         </td>
                                                         <td class="text-center">
                                                             <span class="badge bg-label-{{ $res['overall_passed'] ? 'success' : 'danger' }} small">
-                                                                {{ $res['overall_passed'] ? 'PASS' : 'FAIL' }}
+                                                                {{ $res['overall_passed'] ? __('student.portal.results.pass') : __('student.portal.results.fail') }}
                                                             </span>
                                                         </td>
                                                         <td class="text-center">
                                                             <a href="{{ route('tenant.results.report-cards.print', $student) }}?exam_id={{ $exam->id }}"
                                                                target="_blank"
                                                                class="btn btn-xs btn-outline-primary">
-                                                                <i class="ti tabler-printer me-1"></i> Print
+                                                                <i class="ti tabler-printer me-1"></i> {{ __('student.admin.print') }}
                                                             </a>
                                                         </td>
                                                     </tr>
@@ -1661,8 +1619,8 @@
                                         icon="report-off"
                                         color="secondary"
                                         compact
-                                        title="No Exam Results Found"
-                                        description="No exam subjects or marks have been recorded for this student yet."
+                                        :title="__('student.admin.no_exam_results')"
+                                        :description="__('student.admin.no_exam_details')"
                                     />
                                 @endif
                             </div>
@@ -1674,7 +1632,7 @@
                     <div class="tab-pane fade" id="pane-transport" role="tabpanel">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                             <h6 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
-                                <i class="ti tabler-bus text-warning"></i> School Transport &amp; Bus Pass
+                                <i class="ti tabler-bus text-warning"></i> {{ __('student.admin.transport_bus_pass') }}
                             </h6>
                             <div class="d-flex flex-wrap gap-2">
                                 @if($transportAllocation ?? null)
@@ -1687,7 +1645,7 @@
                                 @if($canManageTransport ?? false)
                                     <a href="{{ route('tenant.transport.allocations', ['passenger_type' => 'student']) }}"
                                        class="btn btn-sm btn-outline-warning rounded-pill">
-                                        <i class="ti tabler-settings me-1"></i> Manage Allocations
+                                        <i class="ti tabler-settings me-1"></i> {{ __('student.admin.manage_allocations') }}
                                     </a>
                                 @endif
                             </div>
@@ -1712,25 +1670,25 @@
                 @csrf
                 @method('PATCH')
                 <div class="modal-header border-bottom py-3">
-                    <h5 class="modal-title fs-6 fw-bold">Change Enrollment Status</h5>
+                    <h5 class="modal-title fs-6 fw-bold">{{ __('student.admin.change_enrollment_status') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <label class="form-label fw-semibold">New Status</label>
+                    <label class="form-label fw-semibold">{{ __('student.admin.new_status') }}</label>
                     <select name="status" class="form-select">
-                        @foreach(['active' => 'Active (सक्रिय)', 'inactive' => 'Inactive (निष्क्रिय)', 'graduated' => 'Graduated (उत्तीर्ण)', 'transferred' => 'Transferred (स्थानांतरित)', 'dropped' => 'Dropped (छोड़ा)'] as $k => $label)
+                        @foreach(['active', 'inactive', 'graduated', 'transferred', 'dropped'] as $k)
                             <option value="{{ $k }}" {{ $student->status === $k ? 'selected' : '' }}>
-                                {{ $label }}
+                                {{ __('student.statuses.' . $k) }}
                             </option>
                         @endforeach
                     </select>
                     <small class="text-muted d-block mt-2">
-                        Changing status will update active student counters and portal access.
+                        {{ __('student.admin.changing_status_help') }}
                     </small>
                 </div>
                 <div class="modal-footer border-top py-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Update Status</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ __('student.show.cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ __('student.admin.update_status') }}</button>
                 </div>
             </form>
         </div>
@@ -1745,29 +1703,29 @@
                 @csrf
                 <div class="modal-header border-bottom py-3">
                     <h5 class="modal-title fs-6 fw-bold">
-                        <i class="ti tabler-key me-1 text-primary"></i> Reset Student Password
+                        <i class="ti tabler-key me-1 text-primary"></i> {{ __('student.admin.reset_password') }}
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="alert alert-info small mb-3">
                         <i class="ti tabler-info-circle me-1"></i>
-                        Leave blank to reset to the generated default password:
+                        {{ __('student.admin.leave_blank_password') }}
                         <code class="d-block text-dark mt-1">{{ $defaultStudentPassword }}</code>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-semibold small">New Custom Password <span class="text-muted fw-normal">(optional)</span></label>
+                        <label class="form-label fw-semibold small">{{ __('student.admin.new_custom_password') }} <span class="text-muted fw-normal">{{ __('student.admin.password_optional') }}</span></label>
                         <input type="text" name="password" id="studentResetPassword"
                                class="form-control form-control-sm"
-                               placeholder="Leave blank = generated default password"
+                               placeholder="{{ __('student.admin.password_placeholder') }}"
                                minlength="6">
-                        <div class="form-text small">Minimum 6 characters if setting custom password.</div>
+                        <div class="form-text small">{{ __('student.admin.password_minimum') }}</div>
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ __('student.show.cancel') }}</button>
                     <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="ti tabler-check me-1"></i> Save Password
+                        <i class="ti tabler-check me-1"></i> {{ __('student.admin.save_password') }}
                     </button>
                 </div>
             </form>

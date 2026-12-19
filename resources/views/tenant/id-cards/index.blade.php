@@ -248,20 +248,20 @@
                         <tbody>
                             @foreach($students as $student)
                                 @php
-                                    $initials = mb_strtoupper(mb_substr((string) $student->first_name, 0, 1).mb_substr((string) $student->last_name, 0, 1)) ?: 'S';
+                                    $initials = mb_strtoupper(mb_substr((string) $student->localized('first_name'), 0, 1).mb_substr((string) $student->localized('last_name'), 0, 1)) ?: 'S';
                                     $emergency = $student->familyDetail?->father_mobile
                                         ?: ($student->familyDetail?->guardian_mobile ?: ($student->familyDetail?->mother_mobile ?: $student->phone));
                                 @endphp
                                 <tr>
                                     <td></td>
                                     <td>
-                                        <input class="form-check-input student-card-checkbox" type="checkbox" value="{{ $student->id }}" aria-label="Select {{ $student->full_name }}">
+                                        <input class="form-check-input student-card-checkbox" type="checkbox" value="{{ $student->id }}" aria-label="Select {{ $student->localized_full_name }}">
                                     </td>
-                                    <td data-order="{{ strtolower($student->full_name) }}">
+                                    <td data-order="{{ strtolower($student->localized_full_name) }}">
                                         <div class="d-flex align-items-center gap-2">
                                             @if($student->photo)
                                                 <img src="{{ \Illuminate\Support\Facades\Storage::url($student->photo) }}"
-                                                     alt="{{ $student->full_name }}"
+                                                     alt="{{ $student->localized_full_name }}"
                                                      class="rounded-circle object-fit-cover flex-shrink-0"
                                                      style="width: 34px; height: 34px;">
                                             @else
@@ -271,9 +271,9 @@
                                                 </span>
                                             @endif
                                             <div class="min-w-0">
-                                                <div class="fw-semibold text-dark">{{ $student->full_name }}</div>
-                                                @if($student->familyDetail?->father_name)
-                                                    <small class="text-muted d-block">{{ __('id_cards.table.son_of_prefix', ['name' => $student->familyDetail->father_name]) }}</small>
+                                                <div class="fw-semibold text-dark">{{ $student->localized_full_name }}</div>
+                                                @if($student->familyDetail?->localized('father_name'))
+                                                    <small class="text-muted d-block">{{ __('id_cards.table.son_of_prefix', ['name' => $student->familyDetail->localized('father_name')]) }}</small>
                                                 @endif
                                             </div>
                                         </div>

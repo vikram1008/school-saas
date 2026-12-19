@@ -641,7 +641,9 @@
                                     $approvedLeave = $approvedLeaves->get($student->id);
                                     $isSaved = $existing !== null;
                                     $defaultStatus = $existing?->status ?? ($approvedLeave ? 'leave' : 'present');
-                                    $defaultRemarks = $existing?->remarks ?? ($approvedLeave ? ('Approved ' . ($approvedLeave->leaveType?->name ?? 'Leave')) : '');
+                                    $defaultRemarks = $existing?->remarks ?? ($approvedLeave
+                                        ? __('leave.notification.approved_leave_reason', ['type' => $approvedLeave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave')])
+                                        : '');
                                     $initials = strtoupper(substr($student->first_name, 0, 1) . ($student->last_name ? substr($student->last_name, 0, 1) : ''));
                                     $searchHaystack = strtolower(implode(' ', array_filter([
                                         $student->full_name,
@@ -720,7 +722,7 @@
                                                               style="font-size: 10px;"
                                                               title="{{ $approvedLeave->from_date->format('d M') }}–{{ $approvedLeave->to_date->format('d M') }}: {{ $approvedLeave->reason }}">
                                                             <i class="ti tabler-calendar-off me-1" style="font-size: 10px;"></i>
-                                                            On Approved {{ $approvedLeave->leaveType?->name ?? 'Leave' }}
+                                                            {{ __('leave.notification.on_approved_leave', ['type' => $approvedLeave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave')]) }}
                                                         </span>
                                                     </div>
                                                 @endif

@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Notices - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('student.portal.notices_title').' - '.$student->localized_full_name)
 
 @section('content')
 <div class="stu-portal">
@@ -14,14 +14,14 @@
             <div>
                 <h5 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
                     <i class="icon-base ti tabler-speakerphone text-warning fs-4"></i>
-                    <span>Notices &amp; Circulars / विद्यालय सूचनाएं</span>
+                    <span>{{ __('student.notices.title') }}</span>
                 </h5>
-                <small class="text-muted">Official announcements &amp; circulars for students</small>
+                <small class="text-muted">{{ __('student.notices.student_subtitle') }}</small>
             </div>
             @if($notices->total() > 0)
                 <span class="badge bg-label-warning rounded-pill px-3 py-2 fw-semibold align-self-start align-self-sm-center">
                     <i class="icon-base ti tabler-bell-ringing me-1"></i>
-                    {{ $notices->total() }} {{ Str::plural('Notice', $notices->total()) }}
+                    {{ trans_choice('student.notices.count', $notices->total(), ['count' => $notices->total()]) }}
                 </span>
             @endif
         </div>
@@ -32,7 +32,7 @@
         @forelse($notices as $notice)
             @php
                 $isNew = $notice->published_at && $notice->published_at->isAfter(now()->subDays(3));
-                $audienceLabel = $notice->visible_to === 'students' ? 'Students Only' : 'Everyone';
+                $audienceLabel = $notice->visible_to === 'students' ? __('student.notices.audience_students') : __('student.notices.audience_everyone');
             @endphp
 
             <div class="card stu-card overflow-hidden stu-notice-item-card" id="notice-{{ $notice->id }}">
@@ -45,14 +45,11 @@
 
                             <div class="flex-grow-1" style="min-width: 0;">
                                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                    <h5 class="fw-bold mb-0 text-heading">{{ $notice->title }}</h5>
+                                    <h5 class="fw-bold mb-0 text-heading">{{ $notice->localized('title') }}</h5>
                                     @if($isNew)
-                                        <span class="badge bg-label-success rounded-pill px-2 py-1" style="font-size: 0.68rem;">New</span>
+                                        <span class="badge bg-label-success rounded-pill px-2 py-1" style="font-size: 0.68rem;">{{ __('student.notices.new') }}</span>
                                     @endif
                                 </div>
-                                @if($notice->title_hi)
-                                    <p class="text-muted small mb-0 fw-medium">{{ $notice->title_hi }}</p>
-                                @endif
                             </div>
                         </div>
 
@@ -68,7 +65,7 @@
                             @if($notice->expires_at)
                                 <span class="badge bg-label-warning rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
                                     <i class="icon-base ti tabler-clock fs-6"></i>
-                                    Valid till {{ $notice->expires_at->format('d M Y') }}
+                                    {{ __('student.notices.valid_until') }} {{ $notice->expires_at->format('d M Y') }}
                                 </span>
                             @endif
                         </div>
@@ -76,19 +73,8 @@
 
                     <div class="border-top mt-3 pt-3">
                         <div class="text-heading" style="line-height: 1.7; font-size: 0.95rem;">
-                            {!! nl2br(e(trim($notice->content))) !!}
+                            {!! nl2br(e(trim($notice->localized('content')))) !!}
                         </div>
-
-                        @if($notice->content_hi)
-                            <div class="mt-3 p-3 rounded-3 bg-body-tertiary border-start border-3 border-warning">
-                                <div class="mb-1">
-                                    <span class="badge bg-label-warning rounded-pill" style="font-size: 0.68rem;">हिन्दी</span>
-                                </div>
-                                <div class="text-body small" style="line-height: 1.7;">
-                                    {!! nl2br(e(trim($notice->content_hi))) !!}
-                                </div>
-                            </div>
-                        @endif
                     </div>
                 </div>
             </div>
@@ -98,8 +84,8 @@
                     <x-empty-state
                         icon="bell-off"
                         color="warning"
-                        title="No Active Notices"
-                        description="There are no circulars or announcements posted for students right now. Check back later."
+                        :title="__('student.notices.empty_title')"
+                        :description="__('student.notices.student_empty')"
                     />
                 </div>
             </div>

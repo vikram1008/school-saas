@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', __('homework.hero.student_title') . ' - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('homework.hero.student_title').' - '.$student->localized_full_name)
 
 @section('content')
 <div class="stu-portal">

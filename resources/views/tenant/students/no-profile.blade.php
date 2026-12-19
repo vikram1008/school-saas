@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Student Portal - Profile Pending')
+@section('title', __('student.no_profile.page_title'))
 
 @section('content')
 <div class="stu-portal">
@@ -13,33 +13,33 @@
                     icon="user-exclamation"
                     color="warning"
                     class="p-0 mb-4"
-                    title="Student Profile Not Linked"
-                    description="Your login account is registered, but has not yet been linked to an active student record for the current academic session."
+                    :title="__('student.no_profile.title')"
+                    :description="__('student.no_profile.description')"
                 />
 
                 <div class="alert alert-primary text-start small mb-4 rounded-3">
                     <div class="d-flex align-items-center gap-2 mb-1">
                         <i class="icon-base ti tabler-info-circle"></i>
-                        <strong>What should I do?</strong>
+                        <strong>{{ __('student.no_profile.what_to_do') }}</strong>
                     </div>
-                    Please reach out to the school administrative office or your class teacher with your admission number to link your account.
+                    {{ __('student.no_profile.help') }}
                 </div>
 
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
                     @if(tenant('phone'))
                         <a href="tel:{{ tenant('phone') }}" class="btn btn-outline-primary rounded-pill px-3">
-                            <i class="icon-base ti tabler-phone me-1"></i> Call School
+                            <i class="icon-base ti tabler-phone me-1"></i> {{ __('student.no_profile.call_school') }}
                         </a>
                     @endif
                     @if(tenant('email'))
                         <a href="mailto:{{ tenant('email') }}" class="btn btn-primary rounded-pill px-3">
-                            <i class="icon-base ti tabler-mail me-1"></i> Email Office
+                            <i class="icon-base ti tabler-mail me-1"></i> {{ __('student.no_profile.email_office') }}
                         </a>
                     @endif
                     <form action="{{ route('tenant.logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="btn btn-outline-danger rounded-pill px-3">
-                            <i class="icon-base ti tabler-logout me-1"></i> Sign Out
+                            <i class="icon-base ti tabler-logout me-1"></i> {{ __('student.no_profile.sign_out') }}
                         </button>
                     </form>
                 </div>

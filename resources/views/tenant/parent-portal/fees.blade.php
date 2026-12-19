@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Fees — ' . $student->full_name)
+@section('title', __('student.portal.fees_title').' — '.$student->localized_full_name)
 
 @section('content')
 <div class="parent-portal-fees">
@@ -9,15 +9,12 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ route('tenant.parent-portal.dashboard') }}"
-               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="Back to Dashboard">
+               class="btn btn-icon btn-label-secondary rounded-circle shadow-none"                title="{{ __('student.parent_portal.back_dashboard') }}">
                 <i class="icon-base ti tabler-arrow-left fs-5"></i>
             </a>
             <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h4 class="fw-bold mb-0 text-heading">{{ $student->full_name }}</h4>
-                    @if($student->first_name_hi)
-                        <span class="text-muted small">({{ $student->full_name_hi }})</span>
-                    @endif
+                    <h4 class="fw-bold mb-0 text-heading">{{ $student->localized_full_name }}</h4>
                     <span class="badge bg-label-primary rounded-pill px-2 py-1">
                         {{ $student->class_section }}
                     </span>
@@ -39,12 +36,12 @@
         <div class="card border-0 shadow-sm mb-4 rounded-3 p-2 bg-body">
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="text-muted small fw-semibold px-2">
-                    <i class="icon-base ti tabler-users me-1"></i> Select Child:
+                    <i class="icon-base ti tabler-users me-1"></i> {{ __('student.timetable.select_child') }}
                 </span>
                 @foreach($parent->students as $sibling)
                     <a href="{{ route('tenant.parent-portal.fees', $sibling->id) }}"
                        class="btn btn-sm {{ $sibling->id == $student->id ? 'btn-primary' : 'btn-label-secondary' }} rounded-pill">
-                        {{ $sibling->first_name }} ({{ $sibling->class?->name ?? 'Class' }})
+                        {{ $sibling->localized_full_name }} ({{ $sibling->class?->name ?? __('student.common.class') }})
                     </a>
                 @endforeach
             </div>
@@ -61,7 +58,7 @@
                         <i class="icon-base ti tabler-file-invoice fs-2"></i>
                     </div>
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold d-block">Total Demanded</span>
+                        <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.parent_portal.total_demanded') }}</span>
                         <h3 class="fw-bold mb-0 text-heading">
                             ₹{{ number_format($summary['total_due']) }}
                         </h3>
@@ -81,7 +78,7 @@
                         <i class="icon-base ti tabler-circle-check fs-2"></i>
                     </div>
                     <div class="flex-grow-1">
-                        <span class="text-muted small text-uppercase fw-semibold d-block">Total Paid</span>
+                        <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.parent_portal.paid') }}</span>
                         <h3 class="fw-bold mb-0 text-success">
                             ₹{{ number_format($summary['total_paid']) }}
                         </h3>
@@ -106,12 +103,12 @@
                         <i class="icon-base ti {{ $summary['total_balance'] > 0 ? 'tabler-alert-circle' : 'tabler-shield-check' }} fs-2"></i>
                     </div>
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold d-block">Balance Due</span>
+                        <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.parent_portal.balance_due') }}</span>
                         <h3 class="fw-bold mb-0 {{ $summary['total_balance'] > 0 ? 'text-danger' : 'text-success' }}">
                             ₹{{ number_format($summary['total_balance']) }}
                         </h3>
                         <span class="badge {{ $summary['total_balance'] > 0 ? 'bg-label-danger' : 'bg-label-success' }} rounded-pill" style="font-size: 10px;">
-                            {{ $summary['total_balance'] > 0 ? 'Payment Pending' : 'All Clear / कोई बकाया नहीं ✓' }}
+                            {{ $summary['total_balance'] > 0 ? __('student.parent_portal.due_pending') : __('student.parent_portal.all_paid') }}
                         </span>
                     </div>
                 </div>
@@ -126,10 +123,10 @@
                 <div class="card-header bg-body border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                         <i class="icon-base ti tabler-file-invoice text-primary fs-5"></i>
-                        <span>Fee Demands / शुल्क मांग विवरण</span>
+                        <span>{{ __('student.portal.dashboard.fee_demands') }}</span>
                     </h5>
                     <span class="badge bg-label-secondary rounded-pill">
-                        {{ $demands->count() }} {{ Str::plural('Demand', $demands->count()) }}
+                        {{ trans_choice('student.parent_portal.demands_count', $demands->count(), ['count' => $demands->count()]) }}
                     </span>
                 </div>
 
@@ -137,11 +134,11 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-4">Fee Head / मद</th>
-                                <th>Period / अवधि</th>
-                                <th class="text-end">Due</th>
-                                <th class="text-end">Paid</th>
-                                <th class="text-center pe-4">Status</th>
+                                <th class="ps-4">{{ __('student.portal.dashboard.fee_head') }}</th>
+                                <th>{{ __('student.portal.dashboard.period') }}</th>
+                                <th class="text-end">{{ __('student.parent_portal.due') }}</th>
+                                <th class="text-end">{{ __('student.parent_portal.paid') }}</th>
+                                <th class="text-center pe-4">{{ __('student.common.status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -162,10 +159,7 @@
                                                 <i class="icon-base ti tabler-cash small"></i>
                                             </div>
                                             <div>
-                                                <p class="fw-semibold mb-0 small text-heading">{{ $demand->feeHead->name }}</p>
-                                                @if($demand->feeHead->name_hi)
-                                                    <p class="text-muted mb-0" style="font-size: 11px;">{{ $demand->feeHead->name_hi }}</p>
-                                                @endif
+                                                <p class="fw-semibold mb-0 small text-heading">{{ $demand->feeHead->localized('name', __('student.portal.dashboard.fee_head')) }}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -182,7 +176,7 @@
                                     </td>
                                     <td class="text-center pe-4">
                                         <span class="badge bg-label-{{ $statusColors[$demand->status] ?? 'secondary' }} rounded-pill" style="font-size: 10px;">
-                                            {{ ucfirst($demand->status) }}
+                                            {{ __('student.statuses.' . $demand->status) }}
                                         </span>
                                     </td>
                                 </tr>
@@ -193,8 +187,8 @@
                                             icon="file-check"
                                             color="secondary"
                                             compact
-                                            title="No fee demands generated yet."
-                                            description="Fees will be listed here when assigned by school administration."
+                                            :title="__('student.parent_portal.no_fee_demands')"
+                                            :description="__('student.parent_portal.fees_empty_description')"
                                         />
                                     </td>
                                 </tr>
@@ -211,7 +205,7 @@
                 <div class="card-header bg-body border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                         <i class="icon-base ti tabler-receipt text-success fs-5"></i>
-                        <span>Payment Receipts / भुगतान रसीदें</span>
+                        <span>{{ __('student.parent_portal.view_payment_receipts') }}</span>
                     </h5>
                     <span class="badge bg-label-success rounded-pill">
                         {{ $collections->count() }} Paid
@@ -244,7 +238,7 @@
                                        target="_blank"
                                        rel="noopener noreferrer"
                                        class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1">
-                                        <i class="icon-base ti tabler-printer me-1"></i> Receipt
+                                        <i class="icon-base ti tabler-printer me-1"></i> {{ __('student.show.receipt') }}
                                     </a>
                                 </div>
                             </div>
@@ -254,8 +248,8 @@
                             icon="receipt-off"
                             color="secondary"
                             compact
-                            title="No payment receipts yet."
-                            description="Official receipts with download links will appear here once payment is received."
+                            :title="__('student.parent_portal.no_payment_receipts')"
+                            :description="__('student.parent_portal.receipts_empty_description')"
                         />
                     @endforelse
                 </div>

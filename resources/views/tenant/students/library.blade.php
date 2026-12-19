@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Library Books - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('student.portal.library_title').' - '.$student->localized_full_name)
 
 @section('content')
 <div class="stu-portal">
@@ -14,8 +14,8 @@
                 <x-empty-state
                     icon="books-off"
                     color="secondary"
-                    title="No Library Membership Found"
-                    description="अभी पुस्तकालय सदस्यता पंजीकृत नहीं है। Books borrowed from the school library will appear here once your library card is activated."
+                    :title="__('student.library.no_membership')"
+                    :description="__('student.library.membership_not_registered')"
                 />
             </div>
         </div>
@@ -29,7 +29,7 @@
                             <i class="icon-base ti tabler-id-badge-2"></i>
                         </span>
                         <div>
-                            <div class="small text-muted">Library Card No.</div>
+                            <div class="small text-muted">{{ __('student.library.card_number') }}</div>
                             <div class="fw-bold text-heading font-monospace">{{ $member->member_number }}</div>
                         </div>
                     </div>
@@ -38,7 +38,7 @@
                         <span>
                             Status:
                             <span class="badge {{ $member->is_active ? 'bg-label-success' : 'bg-label-secondary' }} rounded-pill">
-                                {{ $member->is_active ? 'Active' : 'Inactive' }}
+                                {{ $member->is_active ? __('student.statuses.active') : __('student.statuses.inactive') }}
                             </span>
                         </span>
                         <span>
@@ -66,7 +66,7 @@
                         </span>
                         <div>
                             <h4 class="fw-bold mb-0 text-heading">{{ $activeIssues->count() }}</h4>
-                            <span class="text-muted small">Currently Issued</span>
+                            <span class="text-muted small">{{ __('student.library.currently_issued') }}</span>
                         </div>
                     </div>
                 </div>
@@ -80,7 +80,7 @@
                         </span>
                         <div>
                             <h4 class="fw-bold mb-0 {{ $overdueCount > 0 ? 'text-danger' : 'text-success' }}">{{ $overdueCount }}</h4>
-                            <span class="text-muted small">Overdue Books</span>
+                            <span class="text-muted small">{{ __('student.library.overdue_books') }}</span>
                         </div>
                     </div>
                 </div>
@@ -96,7 +96,7 @@
                             <h4 class="fw-bold mb-0 {{ $totalFineDue > 0 ? 'text-warning' : 'text-success' }}">
                                 {{ Helper::formatCurrency($totalFineDue, 2) }}
                             </h4>
-                            <span class="text-muted small">Fine Due</span>
+                            <span class="text-muted small">{{ __('student.library.fine_due') }}</span>
                         </div>
                     </div>
                 </div>
@@ -110,7 +110,7 @@
                         </span>
                         <div>
                             <h4 class="fw-bold mb-0 text-heading">{{ $historyIssues->where('status', 'returned')->count() }}</h4>
-                            <span class="text-muted small">Returned Books</span>
+                            <span class="text-muted small">{{ __('student.library.returned_books') }}</span>
                         </div>
                     </div>
                 </div>
@@ -122,7 +122,7 @@
             <div class="card-header bg-transparent border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                     <i class="icon-base ti tabler-book-2 text-primary fs-5"></i>
-                    <span>Currently Issued Books</span>
+                    <span>{{ __('student.library.issued_books') }}</span>
                 </h5>
                 <span class="badge bg-label-primary rounded-pill">{{ $activeIssues->count() }}</span>
             </div>
@@ -132,20 +132,20 @@
                         icon="book-off"
                         color="secondary"
                         compact
-                        title="No Books Currently Issued"
-                        description="All previously borrowed library books have been returned."
+                        :title="__('student.actions.no_library_books')"
+                        :description="__('student.parent_portal.all_books_returned')"
                     />
                 @else
                     <div class="table-responsive text-nowrap">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr class="small text-uppercase">
-                                    <th class="ps-4">Book / पुस्तक</th>
-                                    <th>Accession No.</th>
-                                    <th>Issue Date</th>
-                                    <th>Due Date</th>
-                                    <th class="text-end">Fine Due</th>
-                                    <th class="pe-4 text-center">Status</th>
+                                    <th class="ps-4">{{ __('student.common.book') }}</th>
+                                    <th>{{ __('student.library.accession_number') }}</th>
+                                    <th>{{ __('student.library.issue_date') }}</th>
+                                    <th>{{ __('student.library.due_date') }}</th>
+                                    <th class="text-end">{{ __('student.library.fine_due') }}</th>
+                                    <th class="pe-4 text-center">{{ __('student.common.status') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -156,12 +156,9 @@
                                     @endphp
                                     <tr>
                                         <td class="ps-4">
-                                            <div class="fw-semibold text-heading">{{ $issue->book?->title ?? 'Book' }}</div>
-                                            @if($issue->book?->title_hi)
-                                                <div class="text-muted small">{{ $issue->book->title_hi }}</div>
-                                            @endif
+                                            <div class="fw-semibold text-heading">{{ $issue->book?->localized('title', __('student.portal.dashboard.library_books')) ?? __('student.portal.dashboard.library_books') }}</div>
                                             @if($issue->book?->author)
-                                                <div class="text-muted" style="font-size: 0.72rem;">By {{ $issue->book->author }}</div>
+                                                <div class="text-muted" style="font-size: 0.72rem;">{{ __('student.library.by_author', ['author' => $issue->book->author]) }}</div>
                                             @endif
                                         </td>
                                         <td class="small font-monospace text-muted">
@@ -180,7 +177,7 @@
                                                     Overdue ({{ $issue->overdueDays() }}d)
                                                 </span>
                                             @else
-                                                <span class="badge bg-label-success rounded-pill">Issued</span>
+                                                <span class="badge bg-label-success rounded-pill">{{ __('student.library.issued') }}</span>
                                             @endif
                                         </td>
                                     </tr>
@@ -198,7 +195,7 @@
                 <div class="card-header bg-transparent border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                         <i class="icon-base ti tabler-history text-info fs-5"></i>
-                        <span>Borrowing History</span>
+                        <span>{{ __('student.library.borrowing_history') }}</span>
                     </h5>
                     <span class="badge bg-label-secondary rounded-pill">{{ $historyIssues->count() }}</span>
                 </div>
@@ -207,21 +204,21 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr class="small text-uppercase">
-                                    <th class="ps-4">Book / पुस्तक</th>
-                                    <th>Issue Date</th>
-                                    <th>Due Date</th>
-                                    <th>Returned On</th>
-                                    <th class="text-end">Fine</th>
-                                    <th class="pe-4 text-center">Status</th>
+                                    <th class="ps-4">{{ __('student.common.book') }}</th>
+                                    <th>{{ __('student.library.issue_date') }}</th>
+                                    <th>{{ __('student.library.due_date') }}</th>
+                                    <th>{{ __('student.library.returned_on') }}</th>
+                                    <th class="text-end">{{ __('student.library.fine') }}</th>
+                                    <th class="pe-4 text-center">{{ __('student.common.status') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach($historyIssues as $issue)
                                     <tr>
                                         <td class="ps-4">
-                                            <div class="fw-semibold text-heading">{{ $issue->book?->title ?? 'Book' }}</div>
+                                            <div class="fw-semibold text-heading">{{ $issue->book?->localized('title', __('student.common.book')) ?? __('student.common.book') }}</div>
                                             @if($issue->book?->author)
-                                                <div class="text-muted small">By {{ $issue->book->author }}</div>
+                                                <div class="text-muted small">{{ __('student.library.by_author', ['author' => $issue->book->author]) }}</div>
                                             @endif
                                         </td>
                                         <td class="small text-heading">{{ $issue->issue_date?->format('d M Y') ?? '—' }}</td>
