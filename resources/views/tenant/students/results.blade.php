@@ -3,10 +3,17 @@
 @section('title', 'Exam Results - ' . ($student->full_name ?? $student->first_name))
 
 @section('content')
-<div class="stu-portal">
+<div class="stu-portal stu-results-page">
 
     {{-- Common Portal Header --}}
     @include('tenant.students.partials.portal-header', ['student' => $student, 'activeYear' => $activeYear])
+
+    <div class="stu-results-heading">
+        <div>
+            <h1 class="h4 fw-bold text-heading mb-1">Exam Results</h1>
+            <p class="text-muted mb-0">Review your published scores and subject-wise performance.</p>
+        </div>
+    </div>
 
     @if($exams->isEmpty())
         <div class="card stu-card">
@@ -23,15 +30,22 @@
         {{-- Exam Selector Pills --}}
         @if($exams->count() > 1)
             <div class="card stu-card p-2 mb-4">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <ul class="nav nav-pills flex-nowrap overflow-auto gap-2 pb-1 pb-md-0" id="examTabs" role="tablist">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="text-muted small fw-semibold px-2">Select exam</span>
+                    <ul class="nav nav-pills flex-nowrap overflow-auto gap-2 pb-1 pb-md-0 stu-results-exam-tabs"
+                        id="examTabs"
+                        role="tablist"
+                        aria-label="Published exams">
                         @foreach($exams as $i => $exam)
                             <li class="nav-item flex-shrink-0" role="presentation">
                                 <button class="nav-link stu-day-tab {{ $i === 0 ? 'active' : '' }}"
                                         id="exam-tab-{{ $exam->id }}"
                                         data-bs-toggle="pill"
                                         data-bs-target="#exam-panel-{{ $exam->id }}"
-                                        type="button" role="tab">
+                                        type="button"
+                                        role="tab"
+                                        aria-controls="exam-panel-{{ $exam->id }}"
+                                        aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
                                     <span>{{ $exam->name }}</span>
                                     <span class="stu-count-pill">
                                         {{ \App\Models\Exam::typeLabels()[$exam->exam_type] ?? $exam->exam_type }}
@@ -49,7 +63,13 @@
                 @php $result = $results[$exam->id] ?? null; @endphp
                 <div class="tab-pane fade {{ $i === 0 ? 'show active' : '' }}"
                      id="exam-panel-{{ $exam->id }}"
-                     role="tabpanel">
+                     role="tabpanel"
+                     @if($exams->count() > 1)
+                     aria-labelledby="exam-tab-{{ $exam->id }}"
+                     @else
+                     aria-label="{{ $exam->name }}"
+                     @endif
+                     tabindex="0">
 
                     <div class="card stu-card overflow-hidden mb-4">
                         <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3 py-3 px-4">
@@ -91,44 +111,52 @@
                             @php
                                 $scorePct = $result['total_max'] > 0 ? min(100, round(($result['total_marks'] / $result['total_max']) * 100)) : 0;
                             @endphp
-                            <div class="p-4 bg-body-tertiary border-bottom">
+                            <div class="stu-results-summary-strip p-3 p-md-4 border-bottom">
                                 <div class="row g-3 text-center">
-                                    <div class="col-6 col-md-3 border-end">
-                                        <span class="text-muted small text-uppercase fw-semibold d-block">Total Marks</span>
-                                        <h3 class="fw-bold mb-0 text-heading">
-                                            {{ $result['total_marks'] }} <span class="text-muted fs-6 fw-normal">/ {{ $result['total_max'] }}</span>
-                                        </h3>
-                                        <div class="progress mt-2 mx-auto" style="height: 5px; max-width: 130px; border-radius: 99px;">
-                                            <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $scorePct }}%;"></div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="stu-result-metric">
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">Total Marks</span>
+                                            <h3 class="fw-bold mb-0 text-heading">
+                                                {{ $result['total_marks'] }} <span class="text-muted fs-6 fw-normal">/ {{ $result['total_max'] }}</span>
+                                            </h3>
+                                            <div class="progress mt-2 mx-auto" style="height: 5px; max-width: 130px; border-radius: 99px;">
+                                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $scorePct }}%;"></div>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div class="col-6 col-md-3 border-end">
-                                        <span class="text-muted small text-uppercase fw-semibold d-block">Percentage</span>
-                                        <h3 class="fw-bold mb-0 {{ $result['overall_pct'] >= 33 ? 'text-success' : 'text-danger' }}">
-                                            {{ $result['overall_pct'] }}%
-                                        </h3>
-                                        <span class="badge {{ $result['overall_pct'] >= 75 ? 'bg-label-success' : ($result['overall_pct'] >= 33 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill" style="font-size: 10px;">
-                                            {{ $result['overall_pct'] >= 75 ? 'Distinction' : ($result['overall_pct'] >= 33 ? 'Qualified' : 'Retake') }}
-                                        </span>
-                                    </div>
-
-                                    <div class="col-6 col-md-3 border-end">
-                                        <span class="text-muted small text-uppercase fw-semibold d-block">Grade</span>
-                                        <h3 class="fw-bold mb-0 text-primary">
-                                            {{ $result['overall_grade'] ? $result['overall_grade']->grade : '—' }}
-                                        </h3>
-                                        <span class="text-muted small" style="font-size: 11px;">Official Grade</span>
+                                    <div class="col-6 col-md-3">
+                                        <div class="stu-result-metric">
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">Percentage</span>
+                                            <h3 class="fw-bold mb-0 {{ $result['overall_pct'] >= 33 ? 'text-success' : 'text-danger' }}">
+                                                {{ $result['overall_pct'] }}%
+                                            </h3>
+                                            <span class="badge {{ $result['overall_pct'] >= 75 ? 'bg-label-success' : ($result['overall_pct'] >= 33 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill" style="font-size: 10px;">
+                                                {{ $result['overall_pct'] >= 75 ? 'Distinction' : ($result['overall_pct'] >= 33 ? 'Qualified' : 'Retake') }}
+                                            </span>
+                                        </div>
                                     </div>
 
                                     <div class="col-6 col-md-3">
-                                        <span class="text-muted small text-uppercase fw-semibold d-block">Result</span>
-                                        <h3 class="fw-bold mb-0 {{ $result['overall_passed'] ? 'text-success' : 'text-danger' }}">
-                                            {{ $result['overall_passed'] ? 'PASS' : 'FAIL' }}
-                                        </h3>
-                                        <span class="text-muted small" style="font-size: 11px;">
-                                            {{ $result['overall_passed'] ? 'उत्तीर्ण' : 'अनुत्तीर्ण' }}
-                                        </span>
+                                        <div class="stu-result-metric">
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">Grade</span>
+                                            <h3 class="fw-bold mb-0 text-primary">
+                                                {{ $result['overall_grade'] ? $result['overall_grade']->grade : '—' }}
+                                            </h3>
+                                            <span class="text-muted small" style="font-size: 11px;">Official Grade</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6 col-md-3">
+                                        <div class="stu-result-metric">
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">Result</span>
+                                            <h3 class="fw-bold mb-0 {{ $result['overall_passed'] ? 'text-success' : 'text-danger' }}">
+                                                {{ $result['overall_passed'] ? 'PASS' : 'FAIL' }}
+                                            </h3>
+                                            <span class="text-muted small" style="font-size: 11px;">
+                                                {{ $result['overall_passed'] ? 'उत्तीर्ण' : 'अनुत्तीर्ण' }}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -150,8 +178,8 @@
                             </div>
 
                             {{-- Subject-wise Breakdown Table --}}
-                            <div class="table-responsive text-nowrap">
-                                <table class="table table-hover align-middle mb-0">
+                            <div class="table-responsive stu-results-table-wrap">
+                                <table class="table table-hover align-middle mb-0 stu-results-table">
                                     <thead class="table-light">
                                         <tr class="small text-uppercase">
                                             <th class="ps-4">Subject / विषय</th>
@@ -175,16 +203,16 @@
                                                         <small class="text-muted">{{ $row['subject']->subject_name_hi }}</small>
                                                     @endif
                                                 </td>
-                                                <td class="text-center text-muted">{{ $row['max'] }}</td>
-                                                <td class="text-center text-muted">{{ $row['pass_marks'] }}</td>
-                                                <td class="text-center fw-bold fs-6 text-heading">
+                                                <td class="text-center text-muted" data-label="Max marks">{{ $row['max'] }}</td>
+                                                <td class="text-center text-muted" data-label="Pass marks">{{ $row['pass_marks'] }}</td>
+                                                <td class="text-center fw-bold fs-6 text-heading" data-label="Obtained">
                                                     @if($row['is_absent'])
                                                         <span class="badge bg-label-warning rounded-pill">AB</span>
                                                     @else
                                                         {{ $row['obtained'] }}
                                                     @endif
                                                 </td>
-                                                <td>
+                                                <td data-label="Performance">
                                                     @if(! $row['is_absent'])
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="progress flex-grow-1" style="height: 5px; border-radius: 99px;">
@@ -200,14 +228,14 @@
                                                         <span class="text-muted small">—</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Grade">
                                                     @if($row['grade'])
                                                         <span class="badge bg-label-primary rounded-pill">{{ $row['grade']->grade }}</span>
                                                     @else
                                                         <span class="text-muted">—</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-label="Status">
                                                     @if($row['is_absent'])
                                                         <span class="badge bg-warning text-dark rounded-pill">Absent</span>
                                                     @elseif($row['passed'])
@@ -216,7 +244,7 @@
                                                         <span class="badge bg-danger rounded-pill">Fail</span>
                                                     @endif
                                                 </td>
-                                                <td class="pe-4 text-muted small">{{ $row['mark']?->remarks ?? '—' }}</td>
+                                                <td class="pe-4 text-muted small" data-label="Remarks">{{ $row['mark']?->remarks ?? '—' }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
