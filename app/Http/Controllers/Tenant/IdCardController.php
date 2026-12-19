@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\Concerns\TenantAuthorization;
 use App\Models\AcademicYear;
+use App\Models\ParentProfile;
 use App\Models\SchoolClass;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
@@ -162,6 +163,122 @@ class IdCardController extends Controller
             'activeYear' => $activeYear,
             'pageTitle' => 'ID Card — '.$student->full_name,
             'backUrl' => route('tenant.id-cards.index'),
+        ]);
+    }
+
+    public function printStudentPortal(Request $request): View
+    {
+        $user = $this->tenantUser();
+
+        if (! $user->isStudent()) {
+            abort(403, 'Only students can view their ID card.');
+        }
+
+        $student = StudentProfile::where('user_id', $user->id)
+            ->with(['class', 'section', 'academicYear', 'familyDetail', 'address'])
+            ->firstOrFail();
+
+        $activeYear = AcademicYear::active();
+        $cardSettings = $this->resolvePrintSettings($request);
+        $cards = collect([$this->buildStudentCardData($student, $cardSettings, $activeYear)]);
+
+        return view('tenant.id-cards.print', [
+            'cards' => $cards,
+            'cardType' => 'student',
+            'cardSettings' => $cardSettings,
+            'activeYear' => $activeYear,
+            'pageTitle' => 'ID Card — '.$student->full_name,
+            'backUrl' => route('tenant.student.id-card'),
+        ]);
+    }
+
+    public function studentPortal(Request $request): View
+    {
+        $user = $this->tenantUser();
+
+        if (! $user->isStudent()) {
+            abort(403, 'Only students can view their ID card.');
+        }
+
+        $student = StudentProfile::where('user_id', $user->id)
+            ->with(['class', 'section', 'academicYear', 'familyDetail', 'address'])
+            ->firstOrFail();
+
+        $activeYear = AcademicYear::active();
+        $cardSettings = $this->resolvePrintSettings($request);
+        $card = $this->buildStudentCardData($student, $cardSettings, $activeYear);
+
+        return view('tenant.id-cards.portal', [
+            'student' => $student,
+            'card' => $card,
+            'cardSettings' => $cardSettings,
+            'activeYear' => $activeYear,
+            'printUrl' => route('tenant.student.id-card.print'),
+            'backUrl' => route('tenant.student.profile'),
+        ]);
+    }
+
+    public function printParentPortal(Request $request, int $studentId): View
+    {
+        $user = $this->tenantUser();
+
+        if (! $user->isParent()) {
+            abort(403, 'Only parents can view a child ID card.');
+        }
+
+        $parent = ParentProfile::where('user_id', $user->id)
+            ->with(['students.class', 'students.section', 'students.academicYear', 'students.familyDetail', 'students.address'])
+            ->first();
+
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $parent || ! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        $activeYear = AcademicYear::active();
+        $cardSettings = $this->resolvePrintSettings($request);
+        $cards = collect([$this->buildStudentCardData($student, $cardSettings, $activeYear)]);
+
+        return view('tenant.id-cards.print', [
+            'cards' => $cards,
+            'cardType' => 'student',
+            'cardSettings' => $cardSettings,
+            'activeYear' => $activeYear,
+            'pageTitle' => 'ID Card — '.$student->full_name,
+            'backUrl' => route('tenant.parent-portal.id-card', $student->id),
+        ]);
+    }
+
+    public function parentPortal(Request $request, int $studentId): View
+    {
+        $user = $this->tenantUser();
+
+        if (! $user->isParent()) {
+            abort(403, 'Only parents can view a child ID card.');
+        }
+
+        $parent = ParentProfile::where('user_id', $user->id)
+            ->with(['students.class', 'students.section', 'students.academicYear', 'students.familyDetail', 'students.address'])
+            ->first();
+
+        $student = $parent?->students->firstWhere('id', $studentId);
+
+        if (! $parent || ! $student) {
+            abort(403, 'Access denied.');
+        }
+
+        $activeYear = AcademicYear::active();
+        $cardSettings = $this->resolvePrintSettings($request);
+        $card = $this->buildStudentCardData($student, $cardSettings, $activeYear);
+
+        return view('tenant.id-cards.portal', [
+            'student' => $student,
+            'card' => $card,
+            'cardSettings' => $cardSettings,
+            'activeYear' => $activeYear,
+            'printUrl' => route('tenant.parent-portal.id-card.print', $student->id),
+            'backUrl' => route('tenant.parent-portal.child', $student->id),
         ]);
     }
 

@@ -1122,7 +1122,7 @@ $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_ma
             @php
               $__parentProfile = auth('tenant')->user()?->parentProfile;
               $__children = $__parentProfile?->students ?? collect();
-              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'homework', 'library', 'transport');
+              $__parentChildModules = Helper::hasModule('student_attendance', 'fees', 'exams_results', 'timetable', 'homework', 'library', 'transport', 'id_cards');
             @endphp
 
             <li class="menu-header small text-uppercase mt-2">
@@ -1179,6 +1179,15 @@ $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_ma
                   <div>Child Overview / विवरण</div>
                 </a>
               </li>
+
+              @if(Helper::hasModule('id_cards'))
+              <li class="menu-item {{ request()->routeIs('tenant.parent-portal.id-card*') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
+                <a href="{{ route('tenant.parent-portal.id-card', $__singleChild->id) }}" class="menu-link">
+                  <i class="menu-icon icon-base ti tabler-id"></i>
+                  <div>Student ID Card / छात्र परिचय पत्र</div>
+                </a>
+              </li>
+              @endif
 
               @if(Helper::hasModule('student_attendance'))
               <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__singleChild->id ? 'active' : '' }}">
@@ -1255,7 +1264,8 @@ $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_ma
                     || (request()->routeIs('tenant.parent-portal.timetable', 'tenant.parent-portal.print-timetable') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.homework*') && request()->route('studentId') == $__child->id)
                     || (request()->routeIs('tenant.parent-portal.library') && request()->route('studentId') == $__child->id)
-                    || (request()->routeIs('tenant.parent-portal.transport') && request()->route('studentId') == $__child->id);
+                    || (request()->routeIs('tenant.parent-portal.transport') && request()->route('studentId') == $__child->id)
+                    || (request()->routeIs('tenant.parent-portal.id-card*') && request()->route('studentId') == $__child->id);
                 @endphp
                 <li class="menu-item {{ $isChildActive ? 'active open' : '' }}">
                   <a href="javascript:void(0);" class="menu-link menu-toggle">
@@ -1268,6 +1278,13 @@ $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_ma
                         <div>Overview / विवरण</div>
                       </a>
                     </li>
+                    @if(Helper::hasModule('id_cards'))
+                    <li class="menu-item {{ request()->routeIs('tenant.parent-portal.id-card*') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
+                      <a href="{{ route('tenant.parent-portal.id-card', $__child->id) }}" class="menu-link">
+                        <div>Student ID Card / छात्र परिचय पत्र</div>
+                      </a>
+                    </li>
+                    @endif
                     @if(Helper::hasModule('student_attendance'))
                     <li class="menu-item {{ request()->routeIs('tenant.parent-portal.attendance') && request()->route('studentId') == $__child->id ? 'active' : '' }}">
                       <a href="{{ route('tenant.parent-portal.attendance', $__child->id) }}" class="menu-link">
@@ -1347,6 +1364,15 @@ $staffShowInventory = $staffUser->hasAnyPermission('can_view_inventory', 'can_ma
                 <div>My Profile</div>
               </a>
             </li>
+
+            @if(Helper::hasModule('id_cards'))
+            <li class="menu-item {{ request()->routeIs('tenant.student.id-card*') ? 'active' : '' }}">
+              <a href="{{ route('tenant.student.id-card') }}" class="menu-link">
+                <i class="menu-icon icon-base ti tabler-id"></i>
+                <div>My ID Card</div>
+              </a>
+            </li>
+            @endif
 
             @if(Helper::hasModule('student_attendance'))
             <li class="menu-item {{ request()->routeIs('tenant.student.attendance') ? 'active' : '' }}">

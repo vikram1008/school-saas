@@ -914,6 +914,14 @@ Route::middleware([
                 ->middleware('module:transport')
                 ->whereNumber('studentId')
                 ->name('transport');
+            Route::get('/id-card/{studentId}', [IdCardController::class, 'parentPortal'])
+                ->middleware('module:id_cards')
+                ->whereNumber('studentId')
+                ->name('id-card');
+            Route::get('/id-card/{studentId}/print', [IdCardController::class, 'printParentPortal'])
+                ->middleware('module:id_cards')
+                ->whereNumber('studentId')
+                ->name('id-card.print');
         });
 
         // Student Portal (students only)
@@ -922,6 +930,12 @@ Route::middleware([
                 ->name('dashboard');
             Route::get('/profile', [StudentDashboardController::class, 'profile'])
                 ->name('profile');
+            Route::get('/id-card', [IdCardController::class, 'studentPortal'])
+                ->middleware('module:id_cards')
+                ->name('id-card');
+            Route::get('/id-card/print', [IdCardController::class, 'printStudentPortal'])
+                ->middleware('module:id_cards')
+                ->name('id-card.print');
             Route::get('/attendance', [StudentDashboardController::class, 'attendance'])
                 ->middleware('module:student_attendance')
                 ->name('attendance');

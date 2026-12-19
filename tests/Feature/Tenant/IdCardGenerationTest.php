@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AcademicYear;
+use App\Models\ParentProfile;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\StaffAddress;
@@ -527,4 +528,85 @@ test('id cards module renders Hindi localization when locale cookie is hi', func
         ->assertOk()
         ->assertSee(__('id_cards.settings.reset_defaults', [], 'hi'))
         ->assertSee(__('id_cards.settings.preview_title', [], 'hi'));
+});
+
+test('student and linked parent can view their student ID cards', function () {
+    $tenant = createIdCardTenant(['id_cards' => true]);
+    $domain = $tenant->domains()->first()->domain;
+
+    $year = AcademicYear::create([
+        'name' => '2026-27',
+        'start_date' => '2026-04-01',
+        'end_date' => '2027-03-31',
+        'is_active' => true,
+    ]);
+    $class = SchoolClass::create([
+        'name' => 'Class 8',
+        'order' => 1,
+        'academic_year_id' => $year->id,
+    ]);
+    $section = Section::create([
+        'class_id' => $class->id,
+        'name' => 'A',
+        'order' => 1,
+    ]);
+
+    $studentUser = createIdCardUser('student', 'portal-student');
+    $student = StudentProfile::create([
+        'user_id' => $studentUser->id,
+        'admission_number' => 'ADM-PORTAL-1',
+        'first_name' => 'Portal',
+        'last_name' => 'Student',
+        'academic_year_id' => $year->id,
+        'class_id' => $class->id,
+        'section_id' => $section->id,
+        'status' => 'active',
+    ]);
+
+    $parentUser = createIdCardUser('parent', 'portal-parent');
+    $parent = ParentProfile::create([
+        'user_id' => $parentUser->id,
+        'first_name' => 'Portal',
+        'last_name' => 'Parent',
+        'mobile' => '9876543210',
+        'is_active' => true,
+    ]);
+    $parent->students()->attach($student->id, ['relationship' => 'father', 'is_primary' => true]);
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/id-card")
+        ->assertOk()
+        ->assertSee('Identity Card Preview')
+        ->assertSee('Print ID Card')
+        ->assertSee('Portal Student')
+        ->assertSee('ADM-PORTAL-1');
+
+    $this->actingAs($studentUser, 'tenant')
+        ->get("http://{$domain}/student-portal/id-card/print")
+        ->assertOk()
+        ->assertSee('Portal Student')
+        ->assertSee('ADM-PORTAL-1');
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("http://{$domain}/parent-portal/id-card/{$student->id}")
+        ->assertOk()
+        ->assertSee('Identity Card Preview')
+        ->assertSee('Print ID Card')
+        ->assertSee('Portal Student')
+        ->assertSee('ADM-PORTAL-1');
+
+    $otherStudent = StudentProfile::create([
+        'user_id' => createIdCardUser('student', 'portal-other')->id,
+        'admission_number' => 'ADM-OTHER',
+        'first_name' => 'Other',
+        'last_name' => 'Student',
+        'academic_year_id' => $year->id,
+        'class_id' => $class->id,
+        'section_id' => $section->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($parentUser, 'tenant')
+        ->get("http://{$domain}/parent-portal/id-card/{$otherStudent->id}")
+        ->assertForbidden();
 });
