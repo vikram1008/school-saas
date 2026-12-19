@@ -66,7 +66,7 @@
                     {{-- Photo + Name + Primary Role --}}
                     <div class="id-portrait-hero" style="position: relative;">
                         @if($fieldVisible('show_blood_group') && !empty($card['blood_group']))
-                            <span class="id-blood-pill {{ $fieldHiddenClass('show_blood_group') }}" data-card-field="show_blood_group" title="Blood Group">{{ $card['blood_group'] }}</span>
+                            <span class="id-blood-pill {{ $fieldHiddenClass('show_blood_group') }}" data-card-field="show_blood_group" title="{{ __('student.admin.blood_group') }}">{{ $card['blood_group'] }}</span>
                         @endif
 
                         @if($fieldVisible('show_photo'))

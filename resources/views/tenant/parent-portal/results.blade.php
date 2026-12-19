@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Exam Results — ' . $student->full_name)
+@section('title', __('student.portal.results.title').' — '.$student->localized_full_name)
 
 @section('content')
 <div class="parent-portal-results">
@@ -9,15 +9,12 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ route('tenant.parent-portal.dashboard') }}"
-               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="Back to Dashboard">
+               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="{{ __('student.parent_portal.back_dashboard') }}">
                 <i class="icon-base ti tabler-arrow-left fs-5"></i>
             </a>
             <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h4 class="fw-bold mb-0 text-heading">{{ $student->full_name }}</h4>
-                    @if($student->first_name_hi)
-                        <span class="text-muted small">({{ $student->full_name_hi }})</span>
-                    @endif
+                    <h4 class="fw-bold mb-0 text-heading">{{ $student->localized_full_name }}</h4>
                     <span class="badge bg-label-primary rounded-pill px-2 py-1">
                         {{ $student->class_section }}
                     </span>
@@ -28,7 +25,7 @@
                     @endif
                 </div>
                 <p class="text-muted small mb-0">
-                    Academic Exam Results & Report Cards / परीक्षा परिणाम
+                    {{ __('student.parent_portal.exam_results') }}
                 </p>
             </div>
         </div>
@@ -39,12 +36,12 @@
         <div class="card border-0 shadow-sm mb-4 rounded-3 p-2 bg-body">
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="text-muted small fw-semibold px-2">
-                    <i class="icon-base ti tabler-users me-1"></i> Select Child:
+                    <i class="icon-base ti tabler-users me-1"></i>                     {{ __('student.parent_portal.select_child') }}
                 </span>
                 @foreach($parent->students as $sibling)
                     <a href="{{ route('tenant.parent-portal.results', $sibling->id) }}"
                        class="btn btn-sm {{ $sibling->id == $student->id ? 'btn-primary' : 'btn-label-secondary' }} rounded-pill">
-                        {{ $sibling->first_name }} ({{ $sibling->class?->name ?? 'Class' }})
+                        {{ $sibling->localized_full_name }} ({{ $sibling->class?->name ?? __('student.common.class') }})
                     </a>
                 @endforeach
             </div>
@@ -57,8 +54,8 @@
                 <x-empty-state
                     icon="clipboard-text"
                     color="secondary"
-                    title="No Published Results Yet"
-                    description="कोई परीक्षा परिणाम अभी प्रकाशित नहीं हुआ है। Results and report cards will appear here as soon as exams are completed and evaluated by the teachers."
+                    :title="__('student.portal.results.results_pending_title')"
+                    :description="__('student.portal.results.results_pending_description')"
                 />
             </div>
         </div>
@@ -71,11 +68,8 @@
                     <div>
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                             <h5 class="fw-bold mb-0 text-heading">
-                                {{ $exam->name }}
+                                {{ $exam->localized('name') }}
                             </h5>
-                            @if($exam->name_hi)
-                                <span class="text-muted small">/ {{ $exam->name_hi }}</span>
-                            @endif
                             <span class="badge bg-label-{{ \App\Models\Exam::typeColors()[$exam->exam_type] ?? 'secondary' }} rounded-pill" style="font-size: 10px;">
                                 {{ \App\Models\Exam::typeLabels()[$exam->exam_type] ?? $exam->exam_type }}
                             </span>
@@ -88,7 +82,7 @@
                                     — {{ $exam->end_date->format('d M Y') }}
                                 @endif
                             @else
-                                Schedule announced
+                                {{ __('student.portal.results.schedule_announced') }}
                             @endif
                         </p>
                     </div>
@@ -96,7 +90,7 @@
                     <a href="{{ route('tenant.parent-portal.print-report-card', [$student->id, 'exam_id' => $exam->id]) }}"
                        target="_blank"
                        class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
-                        <i class="icon-base ti tabler-printer me-1"></i> Print Report Card / रिपोर्ट कार्ड
+                        <i class="icon-base ti tabler-printer me-1"></i> {{ __('student.parent_portal.print_report_card') }}
                     </a>
                 </div>
 
@@ -105,7 +99,7 @@
                     <div class="p-4 bg-body-tertiary border-bottom">
                         <div class="row g-3 text-center">
                             <div class="col-4 col-md-4 border-end">
-                                <span class="text-muted small text-uppercase fw-semibold d-block">Total Marks</span>
+                                <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.total_marks') }}</span>
                                 <h3 class="fw-bold mb-0 text-heading">
                                     {{ $result['total_marks'] }} <span class="text-muted fs-6 fw-normal">/ {{ $result['total_max'] }}</span>
                                 </h3>
@@ -118,21 +112,21 @@
                             </div>
 
                             <div class="col-4 col-md-4 border-end">
-                                <span class="text-muted small text-uppercase fw-semibold d-block">Overall Percentage</span>
+                                <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.overall_percentage') }}</span>
                                 <h3 class="fw-bold mb-0 {{ $result['overall_pct'] >= 33 ? 'text-success' : 'text-danger' }}">
                                     {{ $result['overall_pct'] }}%
                                 </h3>
                                 <span class="badge {{ $result['overall_pct'] >= 75 ? 'bg-label-success' : ($result['overall_pct'] >= 33 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill" style="font-size: 10px;">
-                                    {{ $result['overall_pct'] >= 75 ? 'Distinction' : ($result['overall_pct'] >= 33 ? 'Qualified' : 'Retake') }}
+                                    {{ $result['overall_pct'] >= 75 ? __('student.portal.results.distinction') : ($result['overall_pct'] >= 33 ? __('student.portal.results.qualified') : __('student.portal.results.retake')) }}
                                 </span>
                             </div>
 
                             <div class="col-4 col-md-4">
-                                <span class="text-muted small text-uppercase fw-semibold d-block">Overall Grade</span>
+                                <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.overall_grade') }}</span>
                                 <h3 class="fw-bold mb-0 text-primary">
                                     {{ $result['overall_grade'] ? $result['overall_grade']->grade : '—' }}
                                 </h3>
-                                <span class="text-muted small" style="font-size: 11px;">Official Grade</span>
+                                <span class="text-muted small" style="font-size: 11px;">{{ __('student.portal.results.official_grade') }}</span>
                             </div>
                         </div>
                     </div>
@@ -141,12 +135,12 @@
                     <div class="px-4 py-2 d-flex justify-content-between align-items-center {{ $result['overall_passed'] ? 'bg-label-success' : 'bg-label-danger' }}">
                         <strong class="{{ $result['overall_passed'] ? 'text-success' : 'text-danger' }} d-flex align-items-center gap-1">
                             <i class="icon-base ti {{ $result['overall_passed'] ? 'tabler-circle-check-filled' : 'tabler-circle-x-filled' }}"></i>
-                            <span>{{ $result['overall_passed'] ? 'PASSED / उत्तीर्ण' : 'NEEDS IMPROVEMENT / अनुत्तीर्ण' }}</span>
+                            <span>{{ $result['overall_passed'] ? __('student.portal.results.pass') : __('student.portal.results.failed_message') }}</span>
                         </strong>
 
                         @if($result['attendance_pct'] > 0)
                             <span class="badge bg-white text-dark shadow-xs rounded-pill" style="font-size: 11px;">
-                                <i class="icon-base ti tabler-user-check me-1 text-primary"></i> Exam Attendance: {{ $result['attendance_pct'] }}%
+                                <i class="icon-base ti tabler-user-check me-1 text-primary"></i> {{ __('student.portal.results.exam_attendance') }}: {{ $result['attendance_pct'] }}%
                             </span>
                         @endif
                     </div>
@@ -157,13 +151,13 @@
                             <table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th class="ps-4">Subject / विषय</th>
-                                        <th class="text-center">Max Marks</th>
-                                        <th class="text-center">Pass Marks</th>
-                                        <th class="text-center">Marks Obtained</th>
-                                        <th style="min-width: 130px;">Score Performance</th>
-                                        <th class="text-center">Grade</th>
-                                        <th class="text-center pe-4">Status</th>
+                                        <th class="ps-4">{{ __('student.portal.results.subject') }}</th>
+                                        <th class="text-center">{{ __('student.portal.results.max_marks') }}</th>
+                                        <th class="text-center">{{ __('student.portal.results.pass_marks') }}</th>
+                                        <th class="text-center">{{ __('student.portal.results.obtained') }}</th>
+                                        <th style="min-width: 130px;">{{ __('student.portal.results.performance') }}</th>
+                                        <th class="text-center">{{ __('student.portal.results.grade') }}</th>
+                                        <th class="text-center pe-4">{{ __('student.portal.results.status') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -171,17 +165,14 @@
                                         <tr class="{{ $row['is_absent'] ? 'table-warning' : (!$row['passed'] ? 'table-danger bg-opacity-25' : '') }}">
                                             <td class="ps-4">
                                                 <div class="fw-semibold text-heading">
-                                                    {{ $row['subject']->subject_name }}
+                                                    {{ $row['subject']->localized('subject_name') }}
                                                 </div>
-                                                @if($row['subject']->subject_name_hi)
-                                                    <small class="text-muted">{{ $row['subject']->subject_name_hi }}</small>
-                                                @endif
                                             </td>
                                             <td class="text-center text-muted small">{{ $row['max'] }}</td>
                                             <td class="text-center text-muted small">{{ $row['pass_marks'] }}</td>
                                             <td class="text-center fw-bold text-heading">
                                                 @if($row['is_absent'])
-                                                    <span class="badge bg-label-warning rounded-pill">Absent</span>
+                                                    <span class="badge bg-label-warning rounded-pill">{{ __('student.portal.results.absent') }}</span>
                                                 @else
                                                     {{ $row['obtained'] }}
                                                 @endif
@@ -211,11 +202,11 @@
                                             </td>
                                             <td class="text-center pe-4">
                                                 @if($row['is_absent'])
-                                                    <span class="badge bg-warning rounded-pill">AB</span>
+                                                    <span class="badge bg-warning rounded-pill">{{ __('student.portal.results.absent') }}</span>
                                                 @elseif($row['passed'])
-                                                    <span class="badge bg-success rounded-pill">Pass</span>
+                                                    <span class="badge bg-success rounded-pill">{{ __('student.portal.results.pass') }}</span>
                                                 @else
-                                                    <span class="badge bg-danger rounded-pill">Fail</span>
+                                                    <span class="badge bg-danger rounded-pill">{{ __('student.portal.results.fail') }}</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -230,8 +221,8 @@
                             icon="hourglass"
                             color="secondary"
                             compact
-                            title="Marks not yet published for this examination."
-                            description="Evaluation is in progress. The school will publish marks soon."
+                            :title="__('student.portal.results.marks_pending')"
+                            :description="__('student.portal.results.results_pending_description')"
                         />
                     </div>
                 @endif

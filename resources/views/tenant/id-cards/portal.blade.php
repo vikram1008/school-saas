@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Student ID Card')
+@section('title', __('student.id_card.title'))
 
 @section('content')
 @include('tenant.id-cards._card_styles')
@@ -68,17 +68,17 @@
 <div class="id-card-page">
     <div class="id-card-page-header d-flex align-items-center justify-content-between gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ $backUrl }}" class="btn btn-icon btn-label-secondary rounded-circle" title="Back">
+            <a href="{{ $backUrl }}" class="btn btn-icon btn-label-secondary rounded-circle" title="{{ __('student.actions.back') }}">
                 <i class="icon-base ti tabler-arrow-left"></i>
             </a>
             <div>
-                <h4 class="mb-1 fw-bold text-heading">Student ID Card</h4>
-                <p class="mb-0 text-muted small">{{ $student->full_name }} · {{ $student->class_section }}</p>
+                <h4 class="mb-1 fw-bold text-heading">{{ __('student.id_card.title') }}</h4>
+                <p class="mb-0 text-muted small">{{ $student->localized_full_name }} · {{ $student->class_section }}</p>
             </div>
         </div>
         <a href="{{ $printUrl }}" target="_blank" class="id-card-print-button btn btn-primary">
             <i class="icon-base ti tabler-printer me-1"></i>
-            Print ID Card
+            {{ __('student.id_card.print') }}
         </a>
     </div>
 
@@ -86,14 +86,14 @@
         <div class="card-body p-3 p-md-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    <span class="fw-semibold text-heading d-block">Identity Card Preview</span>
+                    <span class="fw-semibold text-heading d-block">{{ __('student.id_card.preview') }}</span>
                     <small class="text-muted">
-                        {{ $cardSettings['orientation'] === 'landscape' ? 'Landscape' : 'Portrait' }}
+                        {{ $cardSettings['orientation'] === 'landscape' ? __('student.id_card.landscape') : __('student.id_card.portrait') }}
                         · CR80 format
                     </small>
                 </div>
                 <span class="badge bg-label-success rounded-pill">
-                    {{ ucfirst($student->status ?? 'active') }}
+                    {{ __('student.statuses.' . ($student->status ?? 'active')) }}
                 </span>
             </div>
 

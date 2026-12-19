@@ -285,7 +285,7 @@ class LeaveController extends Controller
             'document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
             'applicant_type' => ['sometimes', 'in:student,staff'],
             'applicant_id' => ['sometimes', 'integer'],
-        ]);
+        ], __('leave.validation.messages'), __('leave.validation.attributes'));
 
         $totalDays = LeaveApplication::computeDays($data['from_date'], $data['to_date']);
 
@@ -310,7 +310,7 @@ class LeaveController extends Controller
             // Security: verify this student belongs to this parent
             $validStudentIds = $parentProfile?->students->pluck('id')->toArray() ?? [];
             if (! in_array($applicantId, $validStudentIds, true)) {
-                abort(403, 'You can only apply leave for your own children.');
+                abort(403, __('leave.flash.parent_own_children'));
             }
 
             $appliedByParent = true;
@@ -325,7 +325,7 @@ class LeaveController extends Controller
         }
 
         if (! $applicantId) {
-            return back()->withErrors(['error' => 'Could not determine applicant profile. Please contact admin.']);
+            return back()->withErrors(['error' => __('leave.flash.applicant_not_found')]);
         }
 
         $leaveType = LeaveType::find($data['leave_type_id']);
@@ -336,7 +336,7 @@ class LeaveController extends Controller
         if (! $applicableForApplicant) {
             return back()
                 ->withInput()
-                ->withErrors(['leave_type_id' => 'Selected leave type is not available for this applicant.']);
+                ->withErrors(['leave_type_id' => __('leave.flash.type_unavailable')]);
         }
 
         $leave = LeaveApplication::create([
@@ -358,7 +358,7 @@ class LeaveController extends Controller
             $this->notifyClassTeacher($leave);
         }
 
-        return redirect()->route('tenant.leave.show', $leave)->with('success', 'Leave application submitted successfully.');
+        return redirect()->route('tenant.leave.show', $leave)->with('success', __('leave.flash.submitted'));
     }
 
     /**
@@ -407,7 +407,7 @@ class LeaveController extends Controller
         $this->authorizeApproval($user, $leave);
 
         if (! $leave->isPending()) {
-            return back()->withErrors(['error' => 'This leave has already been processed.']);
+            return back()->withErrors(['error' => __('leave.flash.already_processed')]);
         }
 
         $leave->update([
@@ -419,7 +419,7 @@ class LeaveController extends Controller
         // Notify applicant
         $this->notifyApplicant($leave, 'approved');
 
-        return back()->with('success', 'Leave approved successfully.');
+        return back()->with('success', __('leave.flash.approved'));
     }
 
     /**
@@ -431,12 +431,12 @@ class LeaveController extends Controller
         $this->authorizeApproval($user, $leave);
 
         if (! $leave->isPending()) {
-            return back()->withErrors(['error' => 'This leave has already been processed.']);
+            return back()->withErrors(['error' => __('leave.flash.already_processed')]);
         }
 
         $data = $request->validate([
             'rejection_reason' => ['required', 'string', 'max:500'],
-        ]);
+        ], __('leave.validation.messages'), __('leave.validation.attributes'));
 
         $leave->update([
             'status' => 'rejected',
@@ -448,7 +448,7 @@ class LeaveController extends Controller
         // Notify applicant
         $this->notifyApplicant($leave, 'rejected');
 
-        return back()->with('success', 'Leave rejected.');
+        return back()->with('success', __('leave.flash.rejected'));
     }
 
     /**
@@ -459,12 +459,12 @@ class LeaveController extends Controller
         $user = $this->tenantUser();
 
         if (! $leave->canBeCancelledBy($user)) {
-            abort(403, 'You cannot cancel this leave application.');
+            abort(403, __('leave.flash.cannot_cancel'));
         }
 
         $leave->update(['status' => 'cancelled']);
 
-        return back()->with('success', 'Leave application cancelled.');
+        return back()->with('success', __('leave.flash.cancelled'));
     }
 
     // ── Private Helpers ─────────────────────────────────────────────

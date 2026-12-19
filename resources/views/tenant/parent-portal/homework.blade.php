@@ -1,13 +1,13 @@
 @extends('layouts.tenant')
 
-@section('title', __('homework.hero.parent_title') . ' — ' . $student->full_name)
+@section('title', __('homework.hero.parent_title') . ' — ' . $student->localized_full_name)
 
 @section('content')
 <div class="parent-portal-homework">
 
     <x-hero-banner
         :title="__('homework.hero.parent_title')"
-        :subtitle="__('homework.hero.parent_subtitle', ['student' => $student->full_name, 'class' => $student->class_section])"
+        :subtitle="__('homework.hero.parent_subtitle', ['student' => $student->localized_full_name, 'class' => $student->class_section])"
         :badge="__('homework.hero.badge_view')"
         badgeIcon="notebook"
         gradient="primary"
@@ -36,7 +36,7 @@
                 @foreach($parent->students as $sibling)
                     <a href="{{ route('tenant.parent-portal.homework', $sibling->id) }}"
                        class="btn btn-sm {{ $sibling->id == $student->id ? 'btn-primary' : 'btn-label-secondary' }} rounded-pill">
-                        {{ $sibling->first_name }} ({{ $sibling->class?->name ?? 'Class' }})
+                        {{ $sibling->localized_full_name }} ({{ $sibling->class?->name ?? __('student.common.class') }})
                     </a>
                 @endforeach
             </div>

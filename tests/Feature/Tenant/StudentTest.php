@@ -48,6 +48,43 @@ test('student profile can be created and linked to tenant user', function () {
         ->and($user->studentProfile->id)->toBe($student->id);
 });
 
+test('student localized fields use Hindi for Hindi locales and fall back to English when blank', function () {
+    $originalLocale = app()->getLocale();
+
+    try {
+        $student = StudentProfile::make([
+            'first_name' => 'Aarav',
+            'first_name_hi' => 'आरव',
+            'last_name' => 'Sharma',
+            'last_name_hi' => '   ',
+            'dob_in_words' => 'Fifteenth March Two Thousand Ten',
+            'dob_in_words_hi' => null,
+        ]);
+        $family = StudentFamilyDetail::make([
+            'father_name' => 'Ramesh Sharma',
+            'father_name_hi' => 'रमेश शर्मा',
+        ]);
+
+        app()->setLocale('hi');
+
+        expect($student->localized_full_name)->toBe('आरव Sharma')
+            ->and($student->localized('dob_in_words'))->toBe('Fifteenth March Two Thousand Ten')
+            ->and($family->localized('father_name'))->toBe('रमेश शर्मा');
+
+        app()->setLocale('hinglish');
+
+        expect($student->localized_full_name)->toBe('आरव Sharma')
+            ->and($family->localized('father_name'))->toBe('रमेश शर्मा');
+
+        app()->setLocale('en');
+
+        expect($student->localized_full_name)->toBe('Aarav Sharma')
+            ->and($family->localized('father_name'))->toBe('Ramesh Sharma');
+    } finally {
+        app()->setLocale($originalLocale);
+    }
+});
+
 test('student promotion properly updates academic year and class', function () {
     $user = TenantUser::create([
         'name' => 'Aarav Patel',
@@ -148,7 +185,7 @@ test('student details page renders with login info and wrapping tabs', function 
         ->and($html)->toContain('Portal Login Info')
         ->and($html)->toContain('kavya@wishcraft.student')
         ->and($html)->toContain('Documents')
-        ->and($html)->toContain('Login & Access');
+        ->and(html_entity_decode($html))->toContain('Login & Access');
 });
 
 test('student show page renders string and pre-formatted annual incomes safely', function () {

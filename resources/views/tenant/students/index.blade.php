@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Students')
+@section('title', __('student.directory.page_title'))
 
 @section('vendor-style')
     @vite([
@@ -81,14 +81,14 @@
                 <div>
                     <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
                         <i class="ti tabler-users" style="font-size:.85rem;"></i>
-                        People
+                        {{ __('student.directory.people') }}
                     </span>
-                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Students / छात्र</h4>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">{{ __('student.directory.hero_title') }}</h4>
                     <p class="mb-0" style="color:rgba(255,255,255,.85);">
                         @if($activeYear)
-                            Active Year: <strong>{{ $activeYear->name }}</strong> &mdash; manage all enrolled students.
+                            {{ __('student.directory.active_year', ['year' => $activeYear->name]) }}
                         @else
-                            <span style="color:rgba(255,230,0,.95); font-weight:600;">No active academic year configured.</span>
+                            <span style="color:rgba(255,230,0,.95); font-weight:600;">{{ __('student.directory.no_active_year') }}</span>
                         @endif
                     </p>
                 </div>
@@ -100,18 +100,18 @@
                         <button class="btn btn-sm fw-semibold dropdown-toggle"
                                 style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;"
                                 type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="ti tabler-download me-1"></i> Export
+                            <i class="ti tabler-download me-1"></i> {{ __('student.directory.export') }}
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="exportDropdown">
-                            <li><h6 class="dropdown-header text-muted small">Export current filters</h6></li>
+                            <li><h6 class="dropdown-header text-muted small">{{ __('student.directory.export_filters') }}</h6></li>
                             <li>
                                 <a class="dropdown-item" href="#" onclick="exportStudents('xlsx'); return false;">
-                                    <i class="icon-base ti tabler-file-spreadsheet me-2 text-success"></i> Excel (.xlsx)
+                                    <i class="icon-base ti tabler-file-spreadsheet me-2 text-success"></i> {{ __('student.directory.excel') }}
                                 </a>
                             </li>
                             <li>
                                 <a class="dropdown-item" href="#" onclick="exportStudents('csv'); return false;">
-                                    <i class="icon-base ti tabler-file-text me-2 text-info"></i> CSV (.csv)
+                                    <i class="icon-base ti tabler-file-text me-2 text-info"></i> {{ __('student.directory.csv') }}
                                 </a>
                             </li>
                         </ul>
@@ -131,7 +131,7 @@
                     <a href="{{ route('tenant.students.promotion') }}"
                        class="btn btn-sm fw-semibold"
                        style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
-                        <i class="ti tabler-arrow-ramp-right me-1"></i> Promote
+                        <i class="ti tabler-arrow-ramp-right me-1"></i> {{ __('student.directory.promote') }}
                     </a>
                     @endif
 
@@ -149,7 +149,7 @@
                     <a href="{{ route('tenant.students.create') }}"
                        class="btn btn-sm fw-bold"
                        style="background: #fff; color: #ff5858; border-radius: .75rem; border: none;">
-                        <i class="ti tabler-plus me-1"></i> Add Student
+                        <i class="ti tabler-plus me-1"></i> {{ __('student.directory.add_student') }}
                     </a>
                     @endif
                 </div>
@@ -162,7 +162,7 @@
         <div class="card mb-4 border-0 shadow-sm">
             <div class="card-header bg-label-primary border-0 d-flex align-items-center gap-2">
                 <i class="icon-base ti tabler-table-import"></i>
-                <strong>Import Results / आयात परिणाम</strong>
+                <strong>{{ __('student.directory.import_results') }}</strong>
             </div>
             <div class="card-body">
                 <div class="row g-3 mb-3">
@@ -171,7 +171,7 @@
                             <i class="icon-base ti tabler-circle-check icon-24px text-success"></i>
                             <div>
                                 <div class="fw-bold text-success">{{ count(session('import_imported', [])) }}</div>
-                                <div class="small text-muted">Imported successfully</div>
+                                <div class="small text-muted">{{ __('student.directory.imported_successfully') }}</div>
                             </div>
                         </div>
                     </div>
@@ -180,7 +180,7 @@
                             <i class="icon-base ti tabler-alert-triangle icon-24px text-warning"></i>
                             <div>
                                 <div class="fw-bold text-warning">{{ count(session('import_skipped', [])) }}</div>
-                                <div class="small text-muted">Skipped (duplicates)</div>
+                                <div class="small text-muted">{{ __('student.directory.skipped_duplicates') }}</div>
                             </div>
                         </div>
                     </div>
@@ -189,7 +189,7 @@
                             <i class="icon-base ti tabler-circle-x icon-24px text-danger"></i>
                             <div>
                                 <div class="fw-bold text-danger">{{ count(session('import_errors', [])) }}</div>
-                                <div class="small text-muted">Errors</div>
+                                <div class="small text-muted">{{ __('student.directory.errors') }}</div>
                             </div>
                         </div>
                     </div>
@@ -197,7 +197,7 @@
 
                 @if(session('import_skipped'))
                     <div class="alert alert-warning py-2 mb-2">
-                        <strong>Skipped rows:</strong>
+                        <strong>{{ __('student.directory.skipped_rows') }}</strong>
                         <ul class="mb-0 mt-1 small">
                             @foreach(session('import_skipped') as $msg)
                                 <li>{{ $msg }}</li>
@@ -208,7 +208,7 @@
 
                 @if(session('import_errors'))
                     <div class="alert alert-danger py-2 mb-0">
-                        <strong>Errors:</strong>
+                        <strong>{{ __('student.directory.errors') }}:</strong>
                         <ul class="mb-0 mt-1 small">
                             @foreach(session('import_errors') as $msg)
                                 <li>{{ $msg }}</li>
@@ -235,7 +235,7 @@
             <form method="GET" action="{{ route('tenant.students.index') }}" id="filtersForm" data-no-loading="true">
                 <div class="row g-3 align-items-end">
                     <div class="col-12 col-md-6 col-lg-4">
-                        <label class="form-label small fw-semibold" for="filterSearch">Search / खोजें</label>
+                        <label class="form-label small fw-semibold" for="filterSearch">{{ __('student.directory.search') }}</label>
                         <div class="input-group">
                             <span class="input-group-text">
                                 <i class="icon-base ti tabler-search"></i>
@@ -244,15 +244,15 @@
                                    id="filterSearch"
                                    name="search"
                                    class="form-control"
-                                   placeholder="Name, Admission No, SR No..."
+                                   placeholder="{{ __('student.directory.search_placeholder') }}"
                                    value="{{ is_string(request('search')) ? request('search') : '' }}">
                         </div>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                        <label class="form-label small fw-semibold" for="classFilter">Class / कक्षा</label>
+                        <label class="form-label small fw-semibold" for="classFilter">{{ __('student.directory.class') }}</label>
                         <select name="class_id" class="form-select" id="classFilter"
                                 onchange="loadSectionsFilter(this.value)">
-                            <option value="">All Classes</option>
+                            <option value="">{{ __('student.directory.all_classes') }}</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->id }}"
                                     {{ request('class_id') == $class->id ? 'selected' : '' }}>
@@ -262,23 +262,23 @@
                         </select>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3 col-lg-2">
-                        <label class="form-label small fw-semibold" for="sectionFilter">Section / अनुभाग</label>
+                        <label class="form-label small fw-semibold" for="sectionFilter">{{ __('student.directory.section') }}</label>
                         <select name="section_id" class="form-select" id="sectionFilter">
-                            <option value="">All Sections</option>
+                            <option value="">{{ __('student.directory.all_sections') }}</option>
                         </select>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4 col-lg-2">
-                        <label class="form-label small fw-semibold" for="statusFilter">Status / स्थिति</label>
+                        <label class="form-label small fw-semibold" for="statusFilter">{{ __('student.directory.status') }}</label>
                         <select name="status" id="statusFilter" class="form-select">
-                            <option value="">All</option>
+                            <option value="">{{ __('student.directory.all_statuses') }}</option>
                             <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>
-                                Active / सक्रिय
+                                {{ __('student.directory.active') }}
                             </option>
                             <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>
-                                Inactive / निष्क्रिय
+                                {{ __('student.directory.inactive') }}
                             </option>
                             <option value="graduated" {{ request('status') == 'graduated' ? 'selected' : '' }}>
-                                Graduated / उत्तीर्ण
+                                {{ __('student.directory.graduated') }}
                             </option>
                         </select>
                     </div>
@@ -287,17 +287,17 @@
                             <button type="submit"
                                     id="applyStudentsFilterBtn"
                                     class="btn btn-primary flex-grow-1 text-nowrap"
-                                    title="Apply Filters">
+                                    title="{{ __('student.directory.apply_filters') }}">
                                 <i class="icon-base ti tabler-filter me-1" data-filter-icon></i>
-                                <span>Filter</span>
+                                <span>{{ __('student.directory.filter') }}</span>
                             </button>
                             <a href="{{ route('tenant.students.index') }}"
                                id="resetStudentsFiltersBtn"
                                class="btn btn-outline-secondary px-3 flex-grow-1 flex-lg-grow-0 flex-shrink-0 text-nowrap"
-                               title="Clear Filters"
-                               aria-label="Clear Filters">
+                               title="{{ __('student.directory.clear_filters') }}"
+                               aria-label="{{ __('student.directory.clear_filters') }}">
                                 <i class="icon-base ti tabler-x" data-reset-icon></i>
-                                <span class="d-lg-none ms-1">Clear</span>
+                                <span class="d-lg-none ms-1">{{ __('student.directory.clear') }}</span>
                             </a>
                         </div>
                     </div>
@@ -313,13 +313,13 @@
                 <thead>
                     <tr>
                         <th></th>
-                        <th>SR No.</th>
-                        <th>Student / छात्र</th>
-                        <th>Class / कक्षा</th>
-                        <th>Father / पिता</th>
-                        <th>Mobile</th>
-                        <th class="text-center">Status</th>
-                        <th class="text-center">Actions</th>
+                        <th>{{ __('student.directory.sr_number') }}</th>
+                        <th>{{ __('student.directory.student') }}</th>
+                        <th>{{ __('student.directory.class') }}</th>
+                        <th>{{ __('student.directory.father') }}</th>
+                        <th>{{ __('student.directory.mobile') }}</th>
+                        <th class="text-center">{{ __('student.directory.status') }}</th>
+                        <th class="text-center">{{ __('student.directory.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -338,24 +338,19 @@
                                              class="rounded-circle flex-shrink-0"
                                              width="36" height="36"
                                              style="object-fit:cover;"
-                                             alt="{{ $student->full_name }}">
+                                             alt="{{ $student->localized_full_name }}">
                                     @else
                                         <div class="avatar avatar-sm flex-shrink-0">
                                             <span class="avatar-initial rounded-circle bg-label-primary">
-                                                {{ mb_strtoupper(mb_substr($student->first_name, 0, 1)) }}
+                                                {{ mb_strtoupper(mb_substr($student->localized('first_name'), 0, 1)) }}
                                             </span>
                                         </div>
                                     @endif
                                     <div class="min-w-0">
                                         <a href="{{ route('tenant.students.show', $student) }}"
                                            class="fw-semibold text-body d-block text-break">
-                                            {{ $student->full_name }}
+                                            {{ $student->localized_full_name }}
                                         </a>
-                                        @if($student->first_name_hi)
-                                            <span class="text-muted small d-block">
-                                                {{ $student->first_name_hi }} {{ $student->last_name_hi }}
-                                            </span>
-                                        @endif
                                     </div>
                                 </div>
                             </td>
@@ -366,13 +361,8 @@
                             </td>
                             <td>
                                 <span class="small">
-                                    {{ $student->familyDetail?->father_name ?? '—' }}
+                                    {{ $student->familyDetail?->localized('father_name', '—') ?? '—' }}
                                 </span>
-                                @if($student->familyDetail?->father_name_hi)
-                                    <div class="text-muted small">
-                                        {{ $student->familyDetail->father_name_hi }}
-                                    </div>
-                                @endif
                             </td>
                             <td class="small text-nowrap">
                                 @php $rawMobile = $student->phone ?? $student->familyDetail?->father_mobile; @endphp
@@ -380,46 +370,46 @@
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-label-{{ $student->status === 'active' ? 'success' : ($student->status === 'graduated' ? 'info' : 'secondary') }}">
-                                    {{ ucfirst($student->status) }}
+                                    {{ __('student.statuses.' . $student->status) }}
                                 </span>
                             </td>
                             <td class="text-center">
                                 <div class="d-flex justify-content-center gap-1">
                                     <a href="{{ route('tenant.students.show', $student) }}"
                                        class="btn btn-sm btn-icon btn-outline-primary"
-                                       title="View Profile">
+                                       title="{{ __('student.directory.view_profile') }}">
                                         <i class="icon-base ti tabler-eye"></i>
                                     </a>
                                     @if(\App\Helpers\Helpers::hasModule('fees') && auth('tenant')->user()?->hasPermission('can_collect_fees'))
                                         <a href="{{ route('tenant.fees.collections.create', ['student_id' => $student->id]) }}"
                                            class="btn btn-sm btn-icon btn-outline-success"
-                                           title="Collect Fee">
+                                           title="{{ __('student.directory.collect_fee') }}">
                                             <i class="icon-base ti tabler-cash"></i>
                                         </a>
                                     @endif
                                     @if(\App\Helpers\Helpers::hasModule('fees') && (auth('tenant')->user()?->hasPermission('can_view_fee_reports') || auth('tenant')->user()?->hasPermission('can_collect_fees')))
                                         <a href="{{ route('tenant.fees.collections.ledger', ['student_id' => $student->id]) }}"
                                            class="btn btn-sm btn-icon btn-outline-info"
-                                           title="Fee Ledger">
+                                           title="{{ __('student.directory.fee_ledger') }}">
                                             <i class="icon-base ti tabler-receipt-2"></i>
                                         </a>
                                     @endif
                                     @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
                                     <a href="{{ route('tenant.students.edit', $student) }}"
                                        class="btn btn-sm btn-icon btn-outline-warning"
-                                       title="Edit">
+                                       title="{{ __('student.directory.edit') }}">
                                         <i class="icon-base ti tabler-edit"></i>
                                     </a>
                                     <form action="{{ route('tenant.students.destroy', $student) }}"
                                           method="POST"
                                           data-no-loading="true"
                                           class="js-deactivate-student-form"
-                                          data-student-name="{{ $student->full_name }}">
+                                          data-student-name="{{ $student->localized_full_name }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
                                                 class="btn btn-sm btn-icon btn-outline-danger"
-                                                title="Deactivate">
+                                                title="{{ __('student.directory.deactivate') }}">
                                             <i class="icon-base ti tabler-user-off"></i>
                                         </button>
                                     </form>
@@ -439,12 +429,12 @@
     <x-empty-state
         icon="user-off"
         color="secondary"
-        title="No students found. / कोई छात्र नहीं मिला।"
+        :title="__('student.directory.empty_title')"
     >
         @if(auth('tenant')->user()?->hasPermission('can_manage_students'))
         <x-slot:action>
             <x-button href="{{ route('tenant.students.create') }}" variant="primary" size="sm" icon="plus" class="rounded-pill">
-                Add First Student
+                {{ __('student.directory.add_first_student') }}
             </x-button>
         </x-slot:action>
         @endif
@@ -460,11 +450,12 @@
 @push('scripts')
 <script>
     const sectionsUrlTemplate = '{{ route('tenant.classes.get-sections', '__CLASS__', false) }}';
+    const allSectionsLabel = @js(__('student.directory.all_sections'));
 
     // ─── Section loader ────────────────────────────────────────────────────
     async function loadSectionsFilter(classId, selectedSectionId = null) {
         const select = document.getElementById('sectionFilter');
-        select.innerHTML = '<option value="">All Sections</option>';
+        select.innerHTML = `<option value="">${allSectionsLabel}</option>`;
         if (!classId) return;
         const res = await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)));
         const sections = await res.json();
@@ -513,7 +504,7 @@
         const resetBtn = document.getElementById('resetStudentsFiltersBtn');
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const emptyStateHtml = document.getElementById('studentsEmptyStateTpl')?.innerHTML
-            || 'No students found.';
+            || @js(__('student.directory.empty_title'));
 
         const escapeHtml = (value) => {
             if (value === null || value === undefined) {
@@ -654,7 +645,7 @@
                         let buttons = `
                             <a href="${escapeHtml(row.show_url)}"
                                class="btn btn-sm btn-icon btn-outline-primary"
-                               title="View Profile">
+                               title="{{ __('student.directory.view_profile') }}">
                                 <i class="icon-base ti tabler-eye"></i>
                             </a>
                         `;
@@ -663,7 +654,7 @@
                             buttons += `
                                 <a href="${escapeHtml(row.collect_fee_url)}"
                                    class="btn btn-sm btn-icon btn-outline-success"
-                                   title="Collect Fee">
+                                   title="{{ __('student.directory.collect_fee') }}">
                                     <i class="icon-base ti tabler-cash"></i>
                                 </a>
                             `;
@@ -673,7 +664,7 @@
                             buttons += `
                                 <a href="${escapeHtml(row.fee_ledger_url)}"
                                    class="btn btn-sm btn-icon btn-outline-info"
-                                   title="Fee Ledger">
+                                   title="{{ __('student.directory.fee_ledger') }}">
                                     <i class="icon-base ti tabler-receipt-2"></i>
                                 </a>
                             `;
@@ -683,7 +674,7 @@
                             buttons += `
                                 <a href="${escapeHtml(row.edit_url)}"
                                    class="btn btn-sm btn-icon btn-outline-warning"
-                                   title="Edit">
+                                   title="{{ __('student.directory.edit') }}">
                                     <i class="icon-base ti tabler-edit"></i>
                                 </a>
                             `;
@@ -700,7 +691,7 @@
                                     <input type="hidden" name="_method" value="DELETE">
                                     <button type="submit"
                                             class="btn btn-sm btn-icon btn-outline-danger"
-                                            title="Deactivate">
+                                            title="{{ __('student.directory.deactivate') }}">
                                         <i class="icon-base ti tabler-user-off"></i>
                                     </button>
                                 </form>
@@ -867,7 +858,7 @@
                 classFilterEl.value = '';
             }
             if (sectionFilterEl) {
-                sectionFilterEl.innerHTML = '<option value="">All Sections</option>';
+                sectionFilterEl.innerHTML = `<option value="">${allSectionsLabel}</option>`;
             }
             if (statusFilterEl) {
                 statusFilterEl.value = '';

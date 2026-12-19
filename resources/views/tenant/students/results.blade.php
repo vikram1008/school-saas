@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Exam Results - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('student.portal.results.title') . ' - ' . $student->localized_full_name)
 
 @section('content')
 <div class="stu-portal stu-results-page">
@@ -10,8 +10,8 @@
 
     <div class="stu-results-heading">
         <div>
-            <h1 class="h4 fw-bold text-heading mb-1">Exam Results</h1>
-            <p class="text-muted mb-0">Review your published scores and subject-wise performance.</p>
+            <h1 class="h4 fw-bold text-heading mb-1">{{ __('student.portal.results.title') }}</h1>
+            <p class="text-muted mb-0">{{ __('student.portal.results.subtitle') }}</p>
         </div>
     </div>
 
@@ -21,8 +21,8 @@
                 <x-empty-state
                     icon="clipboard-x"
                     color="secondary"
-                    title="No Results Published Yet"
-                    description="अभी तक कोई परिणाम प्रकाशित नहीं हुआ। Official report cards and marks will appear here once published by school administrators."
+                    :title="__('student.portal.results.empty_title')"
+                    :description="__('student.portal.results.empty_description')"
                 />
             </div>
         </div>
@@ -31,11 +31,11 @@
         @if($exams->count() > 1)
             <div class="card stu-card p-2 mb-4">
                 <div class="d-flex align-items-center flex-wrap gap-2">
-                    <span class="text-muted small fw-semibold px-2">Select exam</span>
+                    <span class="text-muted small fw-semibold px-2">{{ __('student.portal.results.select_exam') }}</span>
                     <ul class="nav nav-pills flex-nowrap overflow-auto gap-2 pb-1 pb-md-0 stu-results-exam-tabs"
                         id="examTabs"
                         role="tablist"
-                        aria-label="Published exams">
+                        aria-label="{{ __('student.portal.results.published_exams') }}">
                         @foreach($exams as $i => $exam)
                             <li class="nav-item flex-shrink-0" role="presentation">
                                 <button class="nav-link stu-day-tab {{ $i === 0 ? 'active' : '' }}"
@@ -46,7 +46,7 @@
                                         role="tab"
                                         aria-controls="exam-panel-{{ $exam->id }}"
                                         aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
-                                    <span>{{ $exam->name }}</span>
+                                    <span>{{ $exam->localized('name') }}</span>
                                     <span class="stu-count-pill">
                                         {{ \App\Models\Exam::typeLabels()[$exam->exam_type] ?? $exam->exam_type }}
                                     </span>
@@ -67,7 +67,7 @@
                      @if($exams->count() > 1)
                      aria-labelledby="exam-tab-{{ $exam->id }}"
                      @else
-                     aria-label="{{ $exam->name }}"
+                     aria-label="{{ $exam->localized('name') }}"
                      @endif
                      tabindex="0">
 
@@ -76,11 +76,8 @@
                             <div>
                                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                                     <h5 class="fw-bold mb-0 text-heading">
-                                        {{ $exam->name }}
+                                        {{ $exam->localized('name') }}
                                     </h5>
-                                    @if($exam->name_hi)
-                                        <span class="text-muted small">/ {{ $exam->name_hi }}</span>
-                                    @endif
                                     <span class="badge bg-label-{{ \App\Models\Exam::typeColors()[$exam->exam_type] ?? 'secondary' }} rounded-pill" style="font-size: 0.7rem;">
                                         {{ \App\Models\Exam::typeLabels()[$exam->exam_type] ?? $exam->exam_type }}
                                     </span>
@@ -102,7 +99,7 @@
                                target="_blank"
                                rel="noopener noreferrer"
                                class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
-                                <i class="icon-base ti tabler-printer me-1"></i> Print Report Card
+                                <i class="icon-base ti tabler-printer me-1"></i> {{ __('student.portal.results.print_report_card') }}
                             </a>
                         </div>
 
@@ -115,7 +112,7 @@
                                 <div class="row g-3 text-center">
                                     <div class="col-6 col-md-3">
                                         <div class="stu-result-metric">
-                                            <span class="text-muted small text-uppercase fw-semibold d-block">Total Marks</span>
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.total_marks') }}</span>
                                             <h3 class="fw-bold mb-0 text-heading">
                                                 {{ $result['total_marks'] }} <span class="text-muted fs-6 fw-normal">/ {{ $result['total_max'] }}</span>
                                             </h3>
@@ -127,31 +124,31 @@
 
                                     <div class="col-6 col-md-3">
                                         <div class="stu-result-metric">
-                                            <span class="text-muted small text-uppercase fw-semibold d-block">Percentage</span>
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.percentage') }}</span>
                                             <h3 class="fw-bold mb-0 {{ $result['overall_pct'] >= 33 ? 'text-success' : 'text-danger' }}">
                                                 {{ $result['overall_pct'] }}%
                                             </h3>
                                             <span class="badge {{ $result['overall_pct'] >= 75 ? 'bg-label-success' : ($result['overall_pct'] >= 33 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill" style="font-size: 10px;">
-                                                {{ $result['overall_pct'] >= 75 ? 'Distinction' : ($result['overall_pct'] >= 33 ? 'Qualified' : 'Retake') }}
+                                                {{ $result['overall_pct'] >= 75 ? __('student.portal.results.distinction') : ($result['overall_pct'] >= 33 ? __('student.portal.results.qualified') : __('student.portal.results.retake')) }}
                                             </span>
                                         </div>
                                     </div>
 
                                     <div class="col-6 col-md-3">
                                         <div class="stu-result-metric">
-                                            <span class="text-muted small text-uppercase fw-semibold d-block">Grade</span>
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.grade') }}</span>
                                             <h3 class="fw-bold mb-0 text-primary">
                                                 {{ $result['overall_grade'] ? $result['overall_grade']->grade : '—' }}
                                             </h3>
-                                            <span class="text-muted small" style="font-size: 11px;">Official Grade</span>
+                                            <span class="text-muted small" style="font-size: 11px;">{{ __('student.portal.results.official_grade') }}</span>
                                         </div>
                                     </div>
 
                                     <div class="col-6 col-md-3">
                                         <div class="stu-result-metric">
-                                            <span class="text-muted small text-uppercase fw-semibold d-block">Result</span>
+                                            <span class="text-muted small text-uppercase fw-semibold d-block">{{ __('student.portal.results.result') }}</span>
                                             <h3 class="fw-bold mb-0 {{ $result['overall_passed'] ? 'text-success' : 'text-danger' }}">
-                                                {{ $result['overall_passed'] ? 'PASS' : 'FAIL' }}
+                                                {{ $result['overall_passed'] ? __('student.portal.results.pass') : __('student.portal.results.fail') }}
                                             </h3>
                                             <span class="text-muted small" style="font-size: 11px;">
                                                 {{ $result['overall_passed'] ? 'उत्तीर्ण' : 'अनुत्तीर्ण' }}
@@ -166,13 +163,13 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="icon-base ti {{ $result['overall_passed'] ? 'tabler-circle-check-filled' : 'tabler-circle-x-filled' }} fs-5"></i>
                                     <strong class="{{ $result['overall_passed'] ? 'text-success' : 'text-danger' }}">
-                                        {{ $result['overall_passed'] ? 'Congratulations! You have passed this examination.' : 'You have not met the passing criteria for this exam.' }}
+                                        {{ $result['overall_passed'] ? __('student.portal.results.passed_message') : __('student.portal.results.failed_message') }}
                                     </strong>
                                 </div>
                                 @if(isset($result['attendance_pct']) && $result['attendance_pct'] > 0)
                                     <span class="badge bg-body text-heading border rounded-pill" style="font-size: 11px;">
                                         <i class="icon-base ti tabler-user-check me-1 text-primary"></i>
-                                        Exam Attendance: <strong>{{ $result['attendance_pct'] }}%</strong>
+                                        {{ __('student.portal.results.exam_attendance') }}: <strong>{{ $result['attendance_pct'] }}%</strong>
                                     </span>
                                 @endif
                             </div>
@@ -182,14 +179,14 @@
                                 <table class="table table-hover align-middle mb-0 stu-results-table">
                                     <thead class="table-light">
                                         <tr class="small text-uppercase">
-                                            <th class="ps-4">Subject / विषय</th>
-                                            <th class="text-center">Max Marks</th>
-                                            <th class="text-center">Pass Marks</th>
-                                            <th class="text-center">Obtained</th>
-                                            <th style="min-width: 140px;">Score Performance</th>
-                                            <th class="text-center">Grade</th>
-                                            <th class="text-center">Status</th>
-                                            <th class="pe-4">Remarks</th>
+                                            <th class="ps-4">{{ __('student.portal.results.subject') }}</th>
+                                            <th class="text-center">{{ __('student.portal.results.max_marks') }}</th>
+                                            <th class="text-center">{{ __('student.portal.results.pass_marks') }}</th>
+                                            <th class="text-center">{{ __('student.portal.results.obtained') }}</th>
+                                            <th style="min-width: 140px;">{{ __('student.portal.results.performance') }}</th>
+                                            <th class="text-center">{{ __('student.portal.results.grade') }}</th>
+                                            <th class="text-center">{{ __('student.portal.results.status') }}</th>
+                                            <th class="pe-4">{{ __('student.portal.results.remarks') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -197,17 +194,14 @@
                                             <tr class="{{ $row['is_absent'] ? 'table-warning' : (!$row['passed'] ? 'table-danger bg-opacity-25' : '') }}">
                                                 <td class="ps-4">
                                                     <div class="fw-semibold text-heading">
-                                                        {{ $row['subject']->subject_name }}
+                                                        {{ $row['subject']->localized('subject_name') }}
                                                     </div>
-                                                    @if($row['subject']->subject_name_hi)
-                                                        <small class="text-muted">{{ $row['subject']->subject_name_hi }}</small>
-                                                    @endif
                                                 </td>
                                                 <td class="text-center text-muted" data-label="Max marks">{{ $row['max'] }}</td>
                                                 <td class="text-center text-muted" data-label="Pass marks">{{ $row['pass_marks'] }}</td>
                                                 <td class="text-center fw-bold fs-6 text-heading" data-label="Obtained">
                                                     @if($row['is_absent'])
-                                                        <span class="badge bg-label-warning rounded-pill">AB</span>
+                                                        <span class="badge bg-label-warning rounded-pill">{{ __('student.portal.results.absent') }}</span>
                                                     @else
                                                         {{ $row['obtained'] }}
                                                     @endif
@@ -237,11 +231,11 @@
                                                 </td>
                                                 <td class="text-center" data-label="Status">
                                                     @if($row['is_absent'])
-                                                        <span class="badge bg-warning text-dark rounded-pill">Absent</span>
+                                                        <span class="badge bg-warning text-dark rounded-pill">{{ __('student.portal.results.absent') }}</span>
                                                     @elseif($row['passed'])
-                                                        <span class="badge bg-success rounded-pill">Pass</span>
+                                                        <span class="badge bg-success rounded-pill">{{ __('student.portal.results.pass') }}</span>
                                                     @else
-                                                        <span class="badge bg-danger rounded-pill">Fail</span>
+                                                        <span class="badge bg-danger rounded-pill">{{ __('student.portal.results.fail') }}</span>
                                                     @endif
                                                 </td>
                                                 <td class="pe-4 text-muted small" data-label="Remarks">{{ $row['mark']?->remarks ?? '—' }}</td>
@@ -256,7 +250,7 @@
                                     icon="clock-pause"
                                     color="secondary"
                                     compact
-                                    title="Marks have not been finalized or entered for this exam yet."
+                                    :title="__('student.portal.results.marks_pending')"
                                 />
                             </div>
                         @endif

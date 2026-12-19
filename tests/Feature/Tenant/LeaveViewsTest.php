@@ -11,6 +11,7 @@ use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 use App\Models\Tenant;
 use App\Models\TenantUser;
+use App\Support\LocaleManager;
 use App\Support\ModuleRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -378,4 +379,95 @@ test('leave details page displays timeline, annual usage, and enforces review co
         ->assertSee('Application Rejected')
         ->assertSee('Unit tests are scheduled on these dates.')
         ->assertDontSee('Cancel Application');
+});
+
+test('leave module localizes its interface and resolves Hindi leave type names with English fallback', function () {
+    [, $domain] = createLeaveViewTenant();
+    $admin = makeLeaveViewUser('school_admin', 'Principal Admin');
+
+    $hindiLeaveType = LeaveType::create([
+        'name' => 'Sick Leave',
+        'name_hi' => 'बीमारी का अवकाश',
+        'max_days_per_year' => 10,
+        'applicable_to_students' => true,
+        'applicable_to_staff' => true,
+        'is_active' => true,
+    ]);
+
+    $fallbackLeaveType = LeaveType::create([
+        'name' => 'Personal Leave',
+        'name_hi' => '',
+        'max_days_per_year' => 5,
+        'applicable_to_students' => true,
+        'applicable_to_staff' => true,
+        'is_active' => true,
+    ]);
+
+    LeaveType::create([
+        'name' => 'Family Leave',
+        'name_hi' => null,
+        'max_days_per_year' => 5,
+        'applicable_to_students' => true,
+        'applicable_to_staff' => true,
+        'is_active' => true,
+    ]);
+
+    $leave = LeaveApplication::create([
+        'applicant_type' => 'staff',
+        'applicant_id' => $admin->id,
+        'user_id' => $admin->id,
+        'leave_type_id' => $hindiLeaveType->id,
+        'from_date' => now()->addDay()->toDateString(),
+        'to_date' => now()->addDay()->toDateString(),
+        'total_days' => 1,
+        'reason' => 'Medical rest',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($admin, 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, 'hi')
+        ->get("http://{$domain}/leave")
+        ->assertSuccessful()
+        ->assertSee('अवकाश प्रबंधन')
+        ->assertSee('बीमारी का अवकाश')
+        ->assertSee('लंबित')
+        ->assertSee('Personal Leave')
+        ->assertSee('Family Leave');
+
+    $this->actingAs($admin, 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, 'hi')
+        ->get("http://{$domain}/leave/{$leave->id}")
+        ->assertSuccessful()
+        ->assertSee('अवकाश आवेदन #')
+        ->assertSee('समीक्षा लंबित')
+        ->assertSee('बीमारी का अवकाश');
+
+    $this->actingAs($admin, 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, 'hi')
+        ->get("http://{$domain}/leave/apply")
+        ->assertSuccessful()
+        ->assertSee('विस्तृत कारण')
+        ->assertSee('बीमारी का अवकाश')
+        ->assertSee('सहायक दस्तावेज़');
+
+    $this->actingAs($admin, 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, 'hinglish')
+        ->get("http://{$domain}/leave")
+        ->assertSuccessful()
+        ->assertSee('अवकाश मैनेजमेंट')
+        ->assertSee('बीमारी का अवकाश')
+        ->assertSee('बाकी')
+        ->assertSee('Personal Leave')
+        ->assertSee('Family Leave');
+
+    $this->actingAs($admin, 'tenant')
+        ->withUnencryptedCookie(LocaleManager::COOKIE_NAME, 'en')
+        ->get("http://{$domain}/leave")
+        ->assertSuccessful()
+        ->assertSee('Leave Management')
+        ->assertSee('Sick Leave')
+        ->assertSee('Pending')
+        ->assertSee('Personal Leave')
+        ->assertSee('Family Leave')
+        ->assertDontSee('बीमारी का अवकाश');
 });

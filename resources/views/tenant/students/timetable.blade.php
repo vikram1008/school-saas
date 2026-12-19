@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Timetable - ' . ($student->full_name ?? $student->first_name))
+@section('title', __('student.timetable.page_title') . ' - ' . $student->localized_full_name)
 
 @section('content')
 @php
@@ -67,8 +67,8 @@
                 <x-empty-state
                     icon="calendar-time"
                     color="secondary"
-                    title="No Timetable Configured"
-                    description="The class schedule for your section has not been published yet."
+                    :title="__('student.timetable.timetable_pending')"
+                    :description="__('student.timetable.pending_description')"
                 />
             </div>
         </div>
@@ -83,10 +83,12 @@
                         </span>
                         <div class="min-w-0">
                             <h4 class="fw-bold mb-0 text-heading">
-                                {{ $todayClassesCount > 0 ? $todayClassesCount : 'Off' }}
+                                {{ $todayClassesCount > 0 ? $todayClassesCount : __('student.timetable.off') }}
                             </h4>
                             <span class="text-muted small d-block text-truncate">
-                                {{ $todayClassesCount > 0 ? "Today's Classes (" . now()->format('D') . ')' : 'Today (' . now()->format('D') . ')' }}
+                                {{ $todayClassesCount > 0
+                                    ? __('student.timetable.today_classes', ['day' => __('student.weekdays_short.' . strtolower(now()->format('l')))])
+                                    : __('student.timetable.today_label', ['day' => __('student.weekdays_short.' . strtolower(now()->format('l')))]) }}
                             </span>
                         </div>
                     </div>
@@ -102,7 +104,7 @@
                         <div class="min-w-0">
                             <h4 class="fw-bold mb-0 text-heading">{{ $distinctSubjectsCount }}</h4>
                             <span class="text-muted small d-block text-truncate">
-                                Subjects &middot; {{ $weeklyClassesCount }} Periods/wk
+                                {{ __('student.timetable.subjects_periods', ['count' => $weeklyClassesCount]) }}
                             </span>
                         </div>
                     </div>
@@ -118,7 +120,7 @@
                         <div class="min-w-0">
                             <div class="fw-bold text-heading small text-truncate">{{ $schoolTimingLabel }}</div>
                             <span class="text-muted small d-block text-truncate">
-                                {{ $teachingSlots->count() }} Periods &middot; {{ $breakSlots->count() }} {{ Str::plural('Break', $breakSlots->count()) }}
+                                {{ __('student.timetable.periods_breaks', ['periods' => $teachingSlots->count(), 'breaks' => $breakSlots->count()]) }}
                             </span>
                         </div>
                     </div>
@@ -132,9 +134,9 @@
                             <i class="icon-base ti tabler-calendar-week"></i>
                         </span>
                         <div class="min-w-0">
-                            <h4 class="fw-bold mb-0 text-heading">{{ $activeSchoolDaysCount }} Days</h4>
+                            <h4 class="fw-bold mb-0 text-heading">{{ trans_choice('student.timetable.days_count', $activeSchoolDaysCount, ['count' => $activeSchoolDaysCount]) }}</h4>
                             <span class="text-muted small d-block text-truncate">
-                                Weekly Schedule
+                                {{ __('student.timetable.weekly_schedule') }}
                             </span>
                         </div>
                     </div>
@@ -149,32 +151,32 @@
                     <div>
                         <h5 class="mb-0 fw-bold text-heading d-flex align-items-center gap-2">
                             <i class="icon-base ti tabler-calendar-time text-primary fs-4"></i>
-                            <span>Class Timetable & Schedule</span>
+                            <span>{{ __('student.timetable.page_title') }}</span>
                         </h5>
                         <p class="text-muted small mb-0 mt-1">
                             {{ $student->class_section }}
                             @if($activeYear)
-                                &middot; Session {{ $activeYear->name }}
+                                &middot; {{ __('student.timetable.session') }} {{ $activeYear->name }}
                             @endif
                         </p>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         {{-- View Mode Segmented Switcher --}}
-                        <div class="stu-segmented-switch" role="group" aria-label="Timetable View Mode">
+                        <div class="stu-segmented-switch" role="group" aria-label="{{ __('student.timetable.view_mode') }}">
                             <button type="button"
                                     class="stu-segmented-btn active"
                                     id="stuTtBtnDayView"
                                     data-tt-mode="day">
                                 <i class="icon-base ti tabler-list-details"></i>
-                                <span>Daily View</span>
+                                <span>{{ __('student.timetable.daily_view') }}</span>
                             </button>
                             <button type="button"
                                     class="stu-segmented-btn"
                                     id="stuTtBtnWeekView"
                                     data-tt-mode="week">
                                 <i class="icon-base ti tabler-table"></i>
-                                <span>Full Week Grid</span>
+                                <span>{{ __('student.timetable.full_week_grid') }}</span>
                             </button>
                         </div>
 
@@ -182,7 +184,7 @@
                            target="_blank"
                            rel="noopener noreferrer"
                            class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
-                            <i class="icon-base ti tabler-printer me-1"></i> Print Timetable
+                            <i class="icon-base ti tabler-printer me-1"></i> {{ __('student.timetable.print') }}
                         </a>
                     </div>
                 </div>
@@ -205,12 +207,12 @@
                                         data-bs-target="#panel-{{ $slug }}"
                                         type="button"
                                         role="tab">
-                                    <span>{{ $dayLabel }}</span>
+                                    <span>{{ __('student.weekdays.' . strtolower($dayLabel)) }}</span>
                                     @if($isToday)
-                                        <span class="stu-today-pill">Today</span>
+                                        <span class="stu-today-pill">{{ __('student.attendance.today') }}</span>
                                     @endif
                                     <span class="stu-count-pill">
-                                        {{ $classCount > 0 ? $classCount : 'Off' }}
+                                        {{ $classCount > 0 ? $classCount : __('student.timetable.off') }}
                                     </span>
                                 </button>
                             </li>
@@ -236,8 +238,8 @@
                                             icon="coffee"
                                             color="secondary"
                                             compact
-                                            title="No classes scheduled on {{ $dayLabel }}."
-                                            description="It's a scheduled off day for {{ $student->class_section }}."
+                                            :title="__('student.actions.no_classes_today', ['day' => $dayLabel])"
+                                            :description="__('student.timetable.scheduled_off_day', ['class' => $student->class_section])"
                                         />
                                     </div>
                                 @else
@@ -255,7 +257,7 @@
                                                 <div class="stu-agenda-row stu-agenda-break">
                                                     <div class="stu-agenda-time">
                                                         <span class="stu-period-label text-warning fw-semibold">
-                                                            <i class="icon-base ti tabler-coffee me-1"></i>{{ $slot?->name ?? 'Break' }}
+                                                            <i class="icon-base ti tabler-coffee me-1"></i>{{ $slot?->name ?? __('student.common.break') }}
                                                         </span>
                                                         @if($startFmt && $endFmt)
                                                             <span class="stu-time-text">{{ $startFmt }} – {{ $endFmt }}</span>
@@ -264,11 +266,11 @@
                                                     <div class="stu-agenda-main">
                                                         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                                                             <span class="fw-semibold text-heading small">
-                                                                {{ $slot?->name ?? 'Scheduled Break' }}
+                                                                {{ $slot?->name ?? __('student.common.scheduled_break') }}
                                                             </span>
                                                             @if($durationMins > 0)
                                                                 <span class="badge bg-label-warning rounded-pill small">
-                                                                    {{ $durationMins }} min break
+                                                                    {{ __('student.timetable.break_duration', ['count' => $durationMins]) }}
                                                                 </span>
                                                             @endif
                                                         </div>
@@ -279,7 +281,7 @@
                                                 <div class="stu-agenda-row">
                                                     <div class="stu-agenda-time">
                                                         <span class="stu-period-label text-heading fw-semibold">
-                                                            {{ $slot?->name ?? ('Period ' . $row['period_number']) }}
+                                                            {{ $slot?->name ?? __('student.actions.period_label', ['period' => $row['period_number']]) }}
                                                         </span>
                                                         @if($startFmt && $endFmt)
                                                             <span class="stu-time-text">{{ $startFmt }} – {{ $endFmt }}</span>
@@ -291,27 +293,24 @@
                                                             <div>
                                                                 <div class="d-flex align-items-center gap-2 flex-wrap">
                                                                     <span class="stu-subject-dot bg-{{ $color }}"></span>
-                                                                    <span class="fw-bold text-heading fs-6">{{ $entry->subject_name }}</span>
-                                                                    @if($entry->subject_name_hi)
-                                                                        <span class="text-muted small">({{ $entry->subject_name_hi }})</span>
-                                                                    @endif
+                                                                    <span class="fw-bold text-heading fs-6">{{ $entry->localized('subject_name') }}</span>
                                                                 </div>
                                                                 <div class="stu-meta-row mt-1">
                                                                     <span class="stu-meta-item">
                                                                         <i class="icon-base ti tabler-user-check"></i>
-                                                                        <span>{{ $entry->teacher?->full_name ?? 'Teacher TBA' }}</span>
+                                                                        <span>{{ $entry->teacher?->localized_full_name ?? __('student.portal.dashboard.teacher_tba') }}</span>
                                                                     </span>
                                                                     <span>&middot;</span>
                                                                     <span class="stu-meta-item">
                                                                         <i class="icon-base ti tabler-door"></i>
-                                                                        <span>{{ $entry->room_number ?: 'Classroom' }}</span>
+                                                                        <span>{{ $entry->room_number ?: __('student.common.classroom') }}</span>
                                                                     </span>
                                                                 </div>
                                                             </div>
 
                                                             @if($durationMins > 0)
                                                                 <span class="badge bg-label-{{ $color }} rounded-pill align-self-start align-self-sm-center">
-                                                                    {{ $durationMins }} min
+                                                                    {{ __('student.timetable.class_duration', ['count' => $durationMins]) }}
                                                                 </span>
                                                             @endif
                                                         </div>
@@ -321,14 +320,14 @@
                                                 <div class="stu-agenda-row">
                                                     <div class="stu-agenda-time">
                                                         <span class="stu-period-label text-muted fw-semibold">
-                                                            {{ $slot?->name ?? ('Period ' . $row['period_number']) }}
+                                                            {{ $slot?->name ?? __('student.actions.period_label', ['period' => $row['period_number']]) }}
                                                         </span>
                                                         @if($startFmt && $endFmt)
                                                             <span class="stu-time-text">{{ $startFmt }} – {{ $endFmt }}</span>
                                                         @endif
                                                     </div>
                                                     <div class="stu-agenda-main">
-                                                        <span class="text-muted small">No class scheduled</span>
+                                                        <span class="text-muted small">{{ __('student.timetable.no_class_scheduled') }}</span>
                                                     </div>
                                                 </div>
                                             @endif
@@ -346,13 +345,13 @@
                         <table class="table table-bordered stu-week-table align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th class="stu-col-period">Period &amp; Time</th>
+                                    <th class="stu-col-period">{{ __('student.common.period') }} &amp; {{ __('student.common.time') }}</th>
                                     @foreach($gridDays as $dayNum => $dayLabel)
                                         @php $isTodayCol = ($dayNum === $todayDayNumber); @endphp
                                         <th class="text-center {{ $isTodayCol ? 'stu-today-header' : '' }}">
                                             <span>{{ $dayLabel }}</span>
                                             @if($isTodayCol)
-                                                <span class="badge bg-primary rounded-pill ms-1" style="font-size: 9px;">Today</span>
+                                                <span class="badge bg-primary rounded-pill ms-1" style="font-size: 9px;">{{ __('student.attendance.today') }}</span>
                                             @endif
                                         </th>
                                     @endforeach
@@ -395,22 +394,17 @@
                                                     @if($entry)
                                                         <div class="stu-grid-tile stu-tile-{{ $color }}">
                                                             <div class="fw-bold text-heading stu-tile-subject">
-                                                                {{ $entry->subject_name }}
+                                                                {{ $entry->localized('subject_name') }}
                                                             </div>
-                                                            @if($entry->subject_name_hi)
-                                                                <div class="text-muted stu-tile-hi">
-                                                                    {{ $entry->subject_name_hi }}
-                                                                </div>
-                                                            @endif
                                                             @if($entry->teacher)
                                                                 <div class="stu-tile-teacher">
                                                                     <i class="icon-base ti tabler-user" style="font-size: 11px;"></i>
-                                                                    <span>{{ $entry->teacher->full_name }}</span>
+                                                                    <span>{{ $entry->teacher->localized_full_name }}</span>
                                                                 </div>
                                                             @endif
                                                             @if($entry->room_number)
                                                                 <div class="stu-tile-room">
-                                                                    Room: {{ $entry->room_number }}
+                                                                    {{ __('student.common.room') }}: {{ $entry->room_number }}
                                                                 </div>
                                                             @endif
                                                         </div>

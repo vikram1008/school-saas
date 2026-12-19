@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Notices / सूचनाएं')
+@section('title', __('student.notices.title'))
 
 @section('content')
 <div class="parent-portal-notices">
@@ -9,13 +9,13 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ route('tenant.parent-portal.dashboard') }}"
-               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="Back to Dashboard">
+               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="{{ __('student.parent_portal.back_dashboard') }}">
                 <i class="icon-base ti tabler-arrow-left fs-5"></i>
             </a>
             <div>
-                <h4 class="fw-bold mb-0 text-heading">Notices & Circulars / विद्यालय सूचनाएं</h4>
+                <h4 class="fw-bold mb-0 text-heading">{{ __('student.notices.school_title') }}</h4>
                 <p class="text-muted small mb-0">
-                    {{ tenant('school_name') }} · Official School Communications
+                    {{ tenant()?->localized('school_name', config('app.name')) }} · {{ __('student.notices.official_communications') }}
                 </p>
             </div>
         </div>
@@ -24,7 +24,7 @@
             <div>
                 <span class="badge bg-label-warning rounded-pill px-3 py-2 fw-semibold">
                     <i class="icon-base ti tabler-bell-ringing me-1"></i>
-                    {{ $notices->total() }} {{ Str::plural('Notice', $notices->total()) }}
+                    {{ trans_choice('student.notices.count', $notices->total(), ['count' => $notices->total()]) }}
                 </span>
             </div>
         @endif
@@ -35,7 +35,7 @@
         @forelse($notices as $notice)
             @php
                 $isNew = $notice->published_at && $notice->published_at->isAfter(now()->subDays(3));
-                $audienceLabel = $notice->visible_to === 'parents' ? 'Parents Only' : 'Everyone';
+                $audienceLabel = $notice->visible_to === 'parents' ? __('student.notices.audience_parents') : __('student.notices.audience_everyone');
             @endphp
 
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden notice-item-card" id="notice-{{ $notice->id }}">
@@ -52,19 +52,14 @@
                             <div class="flex-grow-1" style="min-width: 0;">
                                 <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                                     <h5 class="fw-bold mb-0 text-heading">
-                                        {{ $notice->title }}
+                                        {{ $notice->localized('title') }}
                                     </h5>
                                     @if($isNew)
                                         <span class="badge bg-label-success rounded-pill px-2 py-1" style="font-size: 10px;">
-                                            New
+                                            {{ __('student.notices.new') }}
                                         </span>
                                     @endif
                                 </div>
-                                @if($notice->title_hi)
-                                    <p class="text-muted small mb-0 fw-medium">
-                                        {{ $notice->title_hi }}
-                                    </p>
-                                @endif
                             </div>
                         </div>
 
@@ -81,7 +76,7 @@
                             @if($notice->expires_at)
                                 <span class="badge bg-label-warning rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1" style="font-size: 11px;">
                                     <i class="icon-base ti tabler-clock fs-6"></i>
-                                    Valid till {{ $notice->expires_at->format('d M Y') }}
+                                    {{ __('student.notices.valid_until') }} {{ $notice->expires_at->format('d M Y') }}
                                 </span>
                             @endif
                         </div>
@@ -90,19 +85,8 @@
                     {{-- Notice Body --}}
                     <div class="border-top mt-3 pt-3">
                         <div class="text-heading" style="line-height: 1.7; font-size: 0.95rem;">
-                            {!! nl2br(e(trim($notice->content))) !!}
+                            {!! nl2br(e(trim($notice->localized('content')))) !!}
                         </div>
-
-                        @if($notice->content_hi)
-                            <div class="mt-3 p-3 rounded-3 bg-body-tertiary border-start border-3 border-warning">
-                                <div class="mb-1">
-                                    <span class="badge bg-label-warning rounded-pill" style="font-size: 10px;">हिन्दी</span>
-                                </div>
-                                <div class="text-body small" style="line-height: 1.7;">
-                                    {!! nl2br(e(trim($notice->content_hi))) !!}
-                                </div>
-                            </div>
-                        @endif
                     </div>
                 </div>
             </div>
@@ -112,8 +96,8 @@
                     <x-empty-state
                         icon="bell-off"
                         color="warning"
-                        title="No Active Notices"
-                        description="There are no circulars or announcements posted for parents at this time. Please check back later."
+                        :title="__('student.notices.empty_title')"
+                        :description="__('student.notices.parent_empty')"
                     />
                 </div>
             </div>

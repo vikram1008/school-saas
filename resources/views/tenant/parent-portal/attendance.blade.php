@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Attendance — ' . $student->full_name)
+@section('title', __('student.portal.attendance_title').' — '.$student->localized_full_name)
 
 @section('content')
 <div class="parent-portal-attendance">
@@ -9,21 +9,18 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ route('tenant.parent-portal.dashboard') }}"
-               class="btn btn-icon btn-label-secondary rounded-circle shadow-none" title="Back to Dashboard">
+               class="btn btn-icon btn-label-secondary rounded-circle shadow-none"                title="{{ __('student.parent_portal.back_dashboard') }}">
                 <i class="icon-base ti tabler-arrow-left fs-5"></i>
             </a>
             <div>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <h4 class="fw-bold mb-0 text-heading">{{ $student->full_name }}</h4>
-                    @if($student->first_name_hi)
-                        <span class="text-muted small">({{ $student->full_name_hi }})</span>
-                    @endif
+                    <h4 class="fw-bold mb-0 text-heading">{{ $student->localized_full_name }}</h4>
                     <span class="badge bg-label-primary rounded-pill px-2 py-1">
                         {{ $student->class_section }}
                     </span>
                 </div>
                 <p class="text-muted small mb-0">
-                    Monthly Attendance Record / मासिक उपस्थिति विवरण
+                    {{ __('student.parent_portal.monthly_attendance') }}
                 </p>
             </div>
         </div>
@@ -31,7 +28,7 @@
         {{-- Apply Leave Shortcut --}}
         @if(Helper::hasModule('leave'))
         <a href="{{ route('tenant.leave.create') }}" class="btn btn-sm btn-outline-primary rounded-pill">
-            <i class="icon-base ti tabler-calendar-plus me-1"></i> Apply Leave / अवकाश आवेदन
+            <i class="icon-base ti tabler-calendar-plus me-1"></i> {{ __('student.portal.dashboard.apply_leave') }}
         </a>
         @endif
     </div>
@@ -41,12 +38,12 @@
         <div class="card border-0 shadow-sm mb-4 rounded-3 p-2 bg-body">
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="text-muted small fw-semibold px-2">
-                    <i class="icon-base ti tabler-users me-1"></i> Select Child:
+                    <i class="icon-base ti tabler-users me-1"></i> {{ __('student.timetable.select_child') }}
                 </span>
                 @foreach($parent->students as $sibling)
                     <a href="{{ route('tenant.parent-portal.attendance', $sibling->id) }}"
                        class="btn btn-sm {{ $sibling->id == $student->id ? 'btn-primary' : 'btn-label-secondary' }} rounded-pill">
-                        {{ $sibling->first_name }} ({{ $sibling->class?->name ?? 'Class' }})
+                        {{ $sibling->localized_full_name }} ({{ $sibling->class?->name ?? __('student.common.class') }})
                     </a>
                 @endforeach
             </div>
@@ -91,7 +88,7 @@
                             @endforeach
                         </select>
                         <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">
-                            <i class="icon-base ti tabler-filter me-1"></i> View
+                            <i class="icon-base ti tabler-filter me-1"></i> {{ __('student.attendance.view') }}
                         </button>
                     </div>
                 </form>
@@ -118,7 +115,7 @@
                     </div>
                     <div>
                         <h4 class="fw-bold mb-0 text-heading">{{ $workingDays }}</h4>
-                        <span class="text-muted small">Working Days</span>
+                        <span class="text-muted small">{{ __('student.attendance.working_days') }}</span>
                     </div>
                 </div>
             </div>
@@ -133,7 +130,7 @@
                     </div>
                     <div>
                         <h4 class="fw-bold mb-0 text-success">{{ $present }}</h4>
-                        <span class="text-muted small">Present / उपस्थित</span>
+                        <span class="text-muted small">{{ __('student.statuses.present') }}</span>
                     </div>
                 </div>
             </div>
@@ -148,7 +145,7 @@
                     </div>
                     <div>
                         <h4 class="fw-bold mb-0 text-danger">{{ $absent }}</h4>
-                        <span class="text-muted small">Absent / अनुपस्थित</span>
+                        <span class="text-muted small">{{ __('student.statuses.absent') }}</span>
                     </div>
                 </div>
             </div>
@@ -166,7 +163,7 @@
                             {{ $percentage }}%
                         </h4>
                         <span class="badge {{ $percentage >= 85 ? 'bg-label-success' : ($percentage >= 75 ? 'bg-label-info' : 'bg-label-danger') }} rounded-pill" style="font-size: 10px;">
-                            {{ $percentage >= 85 ? 'Excellent' : ($percentage >= 75 ? 'Regular' : 'Low Attendance') }}
+                            {{ $percentage >= 85 ? __('student.parent_portal.excellent') : ($percentage >= 75 ? __('student.parent_portal.regular') : __('student.parent_portal.low_attendance')) }}
                         </span>
                     </div>
                 </div>
@@ -182,7 +179,7 @@
                 <span>{{ $months[$month] }} {{ $year }}</span>
             </h5>
             <span class="text-muted small">
-                {{ $student->full_name }} · {{ $student->class_section }}
+                {{ $student->localized_full_name }} · {{ $student->class_section }}
             </span>
         </div>
 
@@ -275,7 +272,7 @@
                 @foreach(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as $dayName)
                     <div class="calendar-header-cell">{{ $dayName }}</div>
                 @endforeach
-                <div class="calendar-header-cell sunday-header">Sun</div>
+                <div class="calendar-header-cell sunday-header">{{ __('student.weekdays_short.sunday') }}</div>
 
                 @php
                     $firstDayNum = \Carbon\Carbon::create($year, $month, 1)->dayOfWeek;
@@ -306,14 +303,14 @@
                     @endphp
 
                     <div class="calendar-day-box {{ $statusClass }} {{ $isToday ? 'is-today' : '' }}"
-                         title="{{ $dateStr }}{{ $record ? ' — ' . ucfirst($record->status) . ($record->remarks ? ' (' . $record->remarks . ')' : '') : ($isSunday ? ' — Sunday (Holiday)' : '') }}">
+                         title="{{ $dateStr }}{{ $record ? ' — ' . __('student.statuses.' . $record->status) . ($record->remarks ? ' (' . $record->remarks . ')' : '') : ($isSunday ? ' — ' . __('student.attendance.sunday_holiday') : '') }}">
                         {{-- Top: Date number & Today tag --}}
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold small {{ $isSunday ? 'text-danger' : 'text-heading' }}">
                                 {{ $d }}
                             </span>
                             @if($isToday)
-                                <span class="badge bg-primary rounded-pill" style="font-size: 8px; padding: 2px 4px;">Today</span>
+                                <span class="badge bg-primary rounded-pill" style="font-size: 8px; padding: 2px 4px;">{{ __('student.attendance.today') }}</span>
                             @endif
                         </div>
 
@@ -322,38 +319,38 @@
                             @if($record)
                                 @if($record->status === 'present')
                                     <span class="badge bg-success rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        <i class="icon-base ti tabler-check"></i> <span class="status-text">Present</span>
+                                        <i class="icon-base ti tabler-check"></i> <span class="status-text">{{ __('student.statuses.present') }}</span>
                                     </span>
                                 @elseif($record->status === 'absent')
                                     <span class="badge bg-danger rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        <i class="icon-base ti tabler-x"></i> <span class="status-text">Absent</span>
+                                        <i class="icon-base ti tabler-x"></i> <span class="status-text">{{ __('student.statuses.absent') }}</span>
                                     </span>
                                 @elseif($record->status === 'late')
                                     <span class="badge bg-warning rounded-pill w-100 py-1 text-dark" style="font-size: 10px;">
-                                        <i class="icon-base ti tabler-clock"></i> <span class="status-text">Late</span>
+                                        <i class="icon-base ti tabler-clock"></i> <span class="status-text">{{ __('student.statuses.late') }}</span>
                                     </span>
                                 @elseif($record->status === 'half_day')
                                     <span class="badge bg-info rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        <i class="icon-base ti tabler-adjustments-horizontal"></i> <span class="status-text">Half Day</span>
+                                        <i class="icon-base ti tabler-adjustments-horizontal"></i> <span class="status-text">{{ __('student.statuses.half_day') }}</span>
                                     </span>
                                 @elseif($record->status === 'leave')
                                     <span class="badge bg-secondary rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        <i class="icon-base ti tabler-calendar-off"></i> <span class="status-text">Leave</span>
+                                        <i class="icon-base ti tabler-calendar-off"></i> <span class="status-text">{{ __('student.statuses.leave') }}</span>
                                     </span>
                                 @else
                                     <span class="badge bg-secondary rounded-pill w-100 py-1" style="font-size: 10px;">
-                                        {{ ucwords(str_replace('_', ' ', $record->status)) }}
+                                        {{ __('student.statuses.' . $record->status) }}
                                     </span>
                                 @endif
                             @elseif($isSunday)
                                 <span class="badge bg-label-danger rounded-pill w-100 py-1" style="font-size: 10px;">
-                                    <span class="status-text">Sunday</span>
+                                    <span class="status-text">{{ __('student.weekdays.sunday') }}</span>
                                 </span>
                             @elseif($isFuture)
                                 <span class="text-muted" style="font-size: 11px;">—</span>
                             @else
                                 <span class="badge bg-label-secondary rounded-pill w-100 py-1" style="font-size: 10px;">
-                                    <span class="status-text">Off/No Rec</span>
+                                    <span class="status-text">{{ __('student.attendance.no_record') }}</span>
                                 </span>
                             @endif
                         </div>
@@ -364,15 +361,15 @@
             {{-- Attendance Legend & Statistics Bar --}}
             <div class="border rounded-3 p-3 bg-body-tertiary">
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-                    <span class="fw-semibold small text-muted text-uppercase">Month Legend:</span>
+                    <span class="fw-semibold small text-muted text-uppercase">{{ __('student.attendance.legend') }}</span>
                     <div class="d-flex align-items-center gap-3 flex-wrap" style="font-size: 12px;">
                         <div class="d-flex align-items-center gap-1">
                             <span class="badge bg-success rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                            <span class="fw-semibold">Present: {{ $present }}</span>
+                            <span class="fw-semibold">{{ __('student.statuses.present') }}: {{ $present }}</span>
                         </div>
                         <div class="d-flex align-items-center gap-1">
                             <span class="badge bg-danger rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                            <span class="fw-semibold">Absent: {{ $absent }}</span>
+                            <span class="fw-semibold">{{ __('student.statuses.absent') }}: {{ $absent }}</span>
                         </div>
                         @php
                             $lateCount = $records->where('status', 'late')->count();
@@ -382,24 +379,24 @@
                         @if($lateCount > 0)
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge bg-warning rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                                <span class="fw-semibold">Late: {{ $lateCount }}</span>
+                                <span class="fw-semibold">{{ __('student.statuses.late') }}: {{ $lateCount }}</span>
                             </div>
                         @endif
                         @if($halfDayCount > 0)
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge bg-info rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                                <span class="fw-semibold">Half Day: {{ $halfDayCount }}</span>
+                                <span class="fw-semibold">{{ __('student.statuses.half_day') }}: {{ $halfDayCount }}</span>
                             </div>
                         @endif
                         @if($leaveCount > 0)
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge bg-secondary rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                                <span class="fw-semibold">Leave: {{ $leaveCount }}</span>
+                                <span class="fw-semibold">{{ __('student.statuses.leave') }}: {{ $leaveCount }}</span>
                             </div>
                         @endif
                         <div class="d-flex align-items-center gap-1 text-muted">
                             <span class="badge bg-label-danger rounded-circle p-1" style="width: 10px; height: 10px;"> </span>
-                            <span>Sundays & Holidays</span>
+                            <span>{{ __('student.attendance.sunday_holiday') }}</span>
                         </div>
                     </div>
                 </div>

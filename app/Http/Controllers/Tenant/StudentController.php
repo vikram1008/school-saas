@@ -34,6 +34,7 @@ use App\Services\LoginCredentialService;
 use App\Services\ParentService;
 use App\Services\ResultService;
 use App\Services\StaffAccessScope;
+use App\Support\LocaleManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -145,7 +146,7 @@ class StudentController extends Controller
             $canManageStudents,
             $canViewContactInfo
         ): array {
-            $hindiFullName = $student->first_name_hi
+            $hindiFullName = ! LocaleManager::usesHindiColumns() && $student->first_name_hi
                 ? trim($student->first_name_hi.' '.($student->last_name_hi ?? ''))
                 : null;
             $rawMobile = $student->phone ?? $student->familyDetail?->father_mobile;
@@ -158,13 +159,13 @@ class StudentController extends Controller
                 'sr_or_admission' => $student->sr_number ?? $student->admission_number,
                 'admission_number' => $student->admission_number,
                 'sr_number' => $student->sr_number,
-                'full_name' => $student->full_name,
+                'full_name' => $student->localized_full_name,
                 'hindi_name' => $hindiFullName,
-                'initial' => mb_strtoupper(mb_substr((string) $student->first_name, 0, 1)),
+                'initial' => mb_strtoupper(mb_substr($student->localized('first_name'), 0, 1)),
                 'photo_url' => $student->photo ? Storage::url($student->photo) : null,
                 'class_section' => $student->class_section,
-                'father_name' => $student->familyDetail?->father_name,
-                'father_name_hi' => $student->familyDetail?->father_name_hi,
+                'father_name' => $student->familyDetail?->localized('father_name'),
+                'father_name_hi' => LocaleManager::usesHindiColumns() ? null : $student->familyDetail?->father_name_hi,
                 'mobile' => $displayMobile,
                 'status' => $student->status,
                 'status_label' => ucfirst((string) $student->status),

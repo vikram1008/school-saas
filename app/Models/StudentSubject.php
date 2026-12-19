@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 
 class StudentSubject extends Model
 {
+    use HasLocalizedAttributes;
+
     protected $connection = 'tenant';
 
     protected $table = 'student_subjects';

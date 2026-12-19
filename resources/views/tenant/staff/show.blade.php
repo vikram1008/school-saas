@@ -1763,27 +1763,27 @@
                                                 <table class="table table-hover mb-0">
                                                     <thead>
                                                         <tr>
-                                                            <th>Leave Type</th>
-                                                            <th>Duration</th>
-                                                            <th>Days</th>
-                                                            <th>Reason</th>
-                                                            <th class="text-center">Status</th>
-                                                            <th class="text-center staff-no-print">View</th>
+                                                            <th>{{ __('leave.index.leave_type') }}</th>
+                                                            <th>{{ __('leave.index.duration') }}</th>
+                                                            <th>{{ __('leave.index.days') }}</th>
+                                                            <th>{{ __('leave.index.reason') }}</th>
+                                                            <th class="text-center">{{ __('leave.index.status') }}</th>
+                                                            <th class="text-center staff-no-print">{{ __('leave.index.view') }}</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
                                                         @foreach($recentLeaves as $leave)
                                                             <tr>
                                                                 <td>
-                                                                    <span class="badge bg-label-primary">{{ $leave->leaveType?->name ?? 'Leave' }}</span>
+                                                                    <span class="badge bg-label-primary">{{ $leave->leaveType?->localized('name', __('leave.notification.leave')) ?? __('leave.notification.leave') }}</span>
                                                                 </td>
                                                                 <td class="small">
                                                                     <span class="fw-semibold text-heading">{{ $leave->from_date?->format('d M Y') }}</span>
-                                                                    <small class="text-muted d-block">to {{ $leave->to_date?->format('d M Y') }}</small>
+                                                                    <small class="text-muted d-block">{{ __('leave.table.to') }} {{ $leave->to_date?->format('d M Y') }}</small>
                                                                 </td>
                                                                 <td>
                                                                     <span class="fw-bold">{{ $leave->total_days }}</span>
-                                                                    <small class="text-muted">{{ Str::plural('day', $leave->total_days) }}</small>
+                                                                    <small class="text-muted">{{ trans_choice('leave.days', $leave->total_days, ['count' => $leave->total_days]) }}</small>
                                                                 </td>
                                                                 <td class="small text-muted" style="max-width: 190px;">
                                                                     {{ Str::limit($leave->reason, 55) }}
@@ -1796,7 +1796,7 @@
                                                                 <td class="text-center staff-no-print">
                                                                     <a href="{{ route('tenant.leave.show', $leave) }}"
                                                                        class="btn btn-xs btn-icon btn-outline-primary"
-                                                                       title="View Leave Application">
+                                                                       title="{{ __('leave.show.view_application') }}">
                                                                         <i class="ti tabler-eye"></i>
                                                                     </a>
                                                                 </td>

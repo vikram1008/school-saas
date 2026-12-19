@@ -4,7 +4,7 @@
 
 @extends('layouts.tenant')
 
-@section('title', 'Edit ' . $student->full_name)
+@section('title', __('student.admin.edit_title') . ' ' . $student->localized_full_name)
 
 @section('vendor-style')
     @vite(['resources/assets/vendor/libs/bs-stepper/bs-stepper.scss'])
@@ -39,12 +39,12 @@
                                 {{ $student->class_section }}
                             </span>
                             <span style="display:inline-flex; align-items:center; background:rgba(255,255,255,.2); color:rgba(255,255,255,.9); font-size:.72rem; padding:.15rem .65rem; border-radius:50rem;">
-                                Adm: {{ $student->admission_number }}
+                                {{ __('student.admin.admission_number') }}: {{ $student->admission_number }}
                             </span>
                         </div>
-                        <h4 class="mb-1" style="color:#fff; font-weight:700;">Edit Student — {{ $student->full_name }}</h4>
+                        <h4 class="mb-1" style="color:#fff; font-weight:700;">{{ __('student.admin.edit_title') }} — {{ $student->localized_full_name }}</h4>
                         <p class="mb-0" style="color:rgba(255,255,255,.85);">
-                            Update profile details, parent information, and uploaded documents.
+                            {{ __('student.admin.edit_subtitle') }}
                         </p>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
     @if($errors->any())
         <div class="alert alert-danger alert-dismissible mb-4">
             <i class="icon-base ti tabler-alert-circle me-1"></i>
-            <strong>Please fix the following:</strong>
+            <strong>{{ __('student.admin.fix_errors') }}</strong>
             <ul class="mb-0 mt-1">
                 @foreach($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -79,13 +79,13 @@
             {{-- Stepper Header --}}
             <div class="bs-stepper-header">
                 @foreach([
-                    ['step-office',   'tabler-clipboard-list', 'Office Use',      'Admission & Class Details'],
-                    ['step-personal', 'tabler-user',           'Personal',        'Name, DOB, Identity'],
-                    ['step-family',   'tabler-users',          'Family',          'Father, Mother, Guardian'],
-                    ['step-address',  'tabler-map-pin',        'Address / पता',   'Permanent & Correspondence'],
-                    ['step-academic', 'tabler-school',         'Previous School', 'History & TC Details'],
-                    ['step-bank',     'tabler-building-bank',  'Bank / बैंक',     'DBT & Scholarship'],
-                    ['step-documents','tabler-file',           'Documents',       'Upload Certificates'],
+                    ['step-office',   'tabler-clipboard-list', __('student.steps.office'),     __('student.steps.admission_class')],
+                    ['step-personal', 'tabler-user',           __('student.steps.personal'),  __('student.steps.identity')],
+                    ['step-family',   'tabler-users',          __('student.steps.family'),    __('student.steps.family_subtitle')],
+                    ['step-address',  'tabler-map-pin',        __('student.steps.address'),   __('student.steps.address_subtitle')],
+                    ['step-academic', 'tabler-school',         __('student.steps.academic'),  __('student.steps.academic_subtitle')],
+                    ['step-bank',     'tabler-building-bank',  __('student.steps.bank'),      __('student.steps.bank_subtitle')],
+                    ['step-documents','tabler-file',           __('student.steps.documents'), __('student.steps.documents_subtitle')],
                 ] as $i => [$id, $icon, $title, $subtitle])
                     @if($i > 0) <div class="line"></div> @endif
                     <div class="step {{ $i === 0 ? 'active' : '' }}" data-target="#{{ $id }}">
@@ -107,13 +107,13 @@
                 {{-- STEP 1: Office Use --}}
                 <div id="step-office" class="content dstepper-block active show">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Office Use Only / कार्यालय उपयोग</h6>
-                        <small class="text-muted">Fields marked <span class="text-danger">*</span> are required.</small>
+                        <h6 class="mb-0">{{ __('student.admin.office_use') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.required_fields') }}</small>
                     </div>
                     <div class="row g-4">
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                Admission Number / प्रवेश क्रमांक <span class="text-danger">*</span>
+                                {{ __('student.admin.admission_number') }} <span class="text-danger">*</span>
                             </label>
                             <input type="text"
                                    name="admission_number"
@@ -122,42 +122,42 @@
                                    value="{{ old('admission_number', $student->admission_number) }}"
                                    required>
                             <div class="invalid-feedback">
-                                @error('admission_number'){{ $message }}@else Admission number is required.@enderror
+                                @error('admission_number'){{ $message }}@else {{ __('student.validation.admission_number_required') }}@enderror
                             </div>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">SR Number / पंजिका क्रमांक</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.sr_number') }}</label>
                             <input type="text" name="sr_number" class="form-control"
                                    value="{{ old('sr_number', $student->sr_number) }}"
-                                   placeholder="Scholar Register No.">
+                                   placeholder="{{ __('student.placeholders.sr_number') }}">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Admission Date / प्रवेश दिनांक</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.admission_date') }}</label>
                             <input type="text"
                                    name="admission_date"
                                    id="editAdmissionDate"
                                    class="form-control"
-                                   placeholder="Select date"
+                                   placeholder="{{ __('student.placeholders.select_date') }}"
                                    value="{{ old('admission_date', $student->admission_date?->format('Y-m-d')) }}"
                                    autocomplete="off" readonly>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Academic Year</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.academic_year') }}</label>
                             <input type="text" class="form-control bg-light"
-                                   value="{{ $activeYear?->name ?? 'No active year' }}" readonly>
+                                   value="{{ $activeYear?->name ?? __('student.validation.no_active_year') }}" readonly>
                             <input type="hidden" name="academic_year_id" value="{{ $activeYear?->id }}">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Login ID / लॉगिन आईडी</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.login_id') }}</label>
                             <input type="text" class="form-control bg-light font-monospace"
-                                   value="{{ $student->user?->displayLoginId() ?? 'Not generated yet' }}" readonly>
-                            <div class="form-text">Auto-generated permanent Student Portal Login ID.</div>
+                                   value="{{ $student->user?->displayLoginId() ?? __('student.admin.login_not_generated') }}" readonly>
+                            <div class="form-text">{{ __('student.admin.login_description') }}</div>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Class / कक्षा</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.class') }}</label>
                             <select name="class_id" class="form-select" id="classSelect"
                                     onchange="loadSections(this.value)">
-                                <option value="">— Select Class —</option>
+                                <option value="">— {{ __('student.admin.select_class') }} —</option>
                                 @foreach($classes as $class)
                                     <option value="{{ $class->id }}"
                                         {{ old('class_id', $student->class_id) == $class->id ? 'selected' : '' }}>
@@ -167,9 +167,9 @@
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Section / अनुभाग</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.section') }}</label>
                             <select name="section_id" class="form-select" id="sectionSelect">
-                                <option value="">— Select Section —</option>
+                                <option value="">— {{ __('student.admin.select_section') }} —</option>
                                 @foreach($sections as $section)
                                     <option value="{{ $section->id }}"
                                         {{ old('section_id', $student->section_id) == $section->id ? 'selected' : '' }}>
@@ -180,7 +180,7 @@
                         </div>
                         <div class="col-12 d-flex justify-content-end">
                             <button type="button" class="btn btn-primary btn-next" data-step="step-office">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -189,8 +189,8 @@
                 {{-- STEP 2: Personal --}}
                 <div id="step-personal" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Personal Information / व्यक्तिगत जानकारी</h6>
-                        <small class="text-muted">Fields marked <span class="text-danger">*</span> are required.</small>
+                        <h6 class="mb-0">{{ __('student.admin.personal_information') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.required_fields') }}</small>
                     </div>
                     <div class="row g-4">
 
@@ -199,15 +199,15 @@
                             <x-photo-crop-upload
                                 name="photo"
                                 :current-url="$student->photo ? Storage::url($student->photo) : null"
-                                helper-text="Leave empty to keep current photo. Max 2MB."
-                                upload-label="Upload Photo"
-                                change-label="Change Photo"
+                                helper-text="{{ __('student.admin.photo_keep_hint') }}"
+                                upload-label="{{ __('student.admin.upload_photo') }}"
+                                change-label="{{ __('student.admin.change_photo') }}"
                             />
                         </div>
 
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                First Name <span class="text-danger">*</span>
+                                {{ __('student.admin.first_name') }} <span class="text-danger">*</span>
                             </label>
                             <input type="text" name="first_name" id="first_name"
                                    class="form-control @error('first_name') is-invalid @enderror"
@@ -215,21 +215,21 @@
                                    data-hindi-target="[name='first_name_hi']"
                                    required maxlength="100">
                             <div class="invalid-feedback">
-                                @error('first_name'){{ $message }}@else First name is required.@enderror
+                                @error('first_name'){{ $message }}@else {{ __('student.validation.first_name_required') }}@enderror
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                प्रथम नाम <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.first_name_hi') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="first_name_hi" class="form-control"
                                    value="{{ old('first_name_hi', $student->first_name_hi) }}"
-                                   placeholder="प्रथम नाम (हिंदी में)">
+                                   placeholder="{{ __('student.placeholders.first_name_hindi') }}">
                         </div>
 
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                Last Name <span class="text-danger">*</span>
+                                {{ __('student.admin.last_name') }} <span class="text-danger">*</span>
                             </label>
                             <input type="text" name="last_name" id="last_name"
                                    class="form-control @error('last_name') is-invalid @enderror"
@@ -237,27 +237,27 @@
                                    data-hindi-target="[name='last_name_hi']"
                                    required maxlength="100">
                             <div class="invalid-feedback">
-                                @error('last_name'){{ $message }}@else Last name is required.@enderror
+                                @error('last_name'){{ $message }}@else {{ __('student.validation.last_name_required') }}@enderror
                             </div>
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                उपनाम <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.last_name_hi') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="last_name_hi" class="form-control"
                                    value="{{ old('last_name_hi', $student->last_name_hi) }}"
-                                   placeholder="उपनाम (हिंदी में)">
+                                   placeholder="{{ __('student.placeholders.last_name_hindi') }}">
                         </div>
 
                         <div class="col-sm-4">
                             <label class="form-label fw-semibold">
-                                Gender / लिंग <span class="text-danger">*</span>
+                                {{ __('student.admin.gender') }} <span class="text-danger">*</span>
                             </label>
                             <select name="gender" id="gender"
                                     class="form-select @error('gender') is-invalid @enderror"
                                     required>
-                                <option value="">— Select —</option>
-                                @foreach(['male' => 'Male / पुरुष', 'female' => 'Female / महिला', 'other' => 'Other / अन्य'] as $val => $label)
+                                <option value="">— {{ __('student.admin.select') }} —</option>
+                                @foreach(['male' => __('student.admin.male'), 'female' => __('student.admin.female'), 'other' => __('student.admin.other')] as $val => $label)
                                     <option value="{{ $val }}"
                                         {{ old('gender', $student->gender) == $val ? 'selected' : '' }}>
                                         {{ $label }}
@@ -265,20 +265,20 @@
                                 @endforeach
                             </select>
                             <div class="invalid-feedback">
-                                @error('gender'){{ $message }}@else Please select gender.@enderror
+                                @error('gender'){{ $message }}@else {{ __('student.validation.gender_required') }}@enderror
                             </div>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Date of Birth / जन्म तिथि</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.date_of_birth') }}</label>
                             <input type="text" name="date_of_birth" id="editStudentDob"
-                                   class="form-control" placeholder="Select date"
+                                   class="form-control" placeholder="{{ __('student.placeholders.select_date') }}"
                                    value="{{ old('date_of_birth', $student->date_of_birth?->format('Y-m-d')) }}"
                                    autocomplete="off" readonly>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Blood Group</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.blood_group') }}</label>
                             <select name="blood_group" class="form-select">
-                                <option value="">— Select —</option>
+                                <option value="">— {{ __('student.admin.select') }} —</option>
                                 @foreach(['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $bg)
                                     <option value="{{ $bg }}"
                                         {{ old('blood_group', $student->blood_group) == $bg ? 'selected' : '' }}>
@@ -289,37 +289,37 @@
                         </div>
 
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">DOB in Words (English)</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.dob_words_en') }}</label>
                             <input type="text" name="dob_in_words" class="form-control"
                                    value="{{ old('dob_in_words', $student->dob_in_words) }}"
-                                   placeholder="e.g. Fifteen March Two Thousand Ten"
+                                   placeholder="{{ __('student.placeholders.dob_words') }}"
                                    data-hindi-target="[name='dob_in_words_hi']">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                जन्म तिथि शब्दों में <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.dob_words_hi') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="dob_in_words_hi" class="form-control"
                                    value="{{ old('dob_in_words_hi', $student->dob_in_words_hi) }}"
-                                   placeholder="जैसे: पन्द्रह मार्च दो हजार दस">
+                                   placeholder="{{ __('student.placeholders.dob_words_hindi') }}">
                         </div>
 
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Aadhaar / आधार</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.aadhaar') }}</label>
                             <input type="text" name="aadhaar_number" class="form-control"
                                    value="{{ old('aadhaar_number', $student->aadhaar_number) }}"
-                                   placeholder="12-digit" maxlength="12" inputmode="numeric">
+                                   placeholder="{{ __('student.placeholders.aadhaar') }}" maxlength="12" inputmode="numeric">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Jan Aadhaar</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.jan_aadhaar') }}</label>
                             <input type="text" name="jan_aadhaar_number" class="form-control"
                                    value="{{ old('jan_aadhaar_number', $student->jan_aadhaar_number) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Category / वर्ग</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.category') }}</label>
                             <select name="category" class="form-select">
-                                <option value="">— Select —</option>
-                                @foreach(['general'=>'General / सामान्य','sc'=>'SC','st'=>'ST','obc'=>'OBC','mbc'=>'MBC','ews'=>'EWS'] as $val => $label)
+                                <option value="">— {{ __('student.admin.select') }} —</option>
+                                @foreach(['general'=>__('student.admin.general'),'sc'=>'SC','st'=>'ST','obc'=>'OBC','mbc'=>'MBC','ews'=>'EWS'] as $val => $label)
                                     <option value="{{ $val }}"
                                         {{ old('category', $student->category) == $val ? 'selected' : '' }}>
                                         {{ $label }}
@@ -329,70 +329,70 @@
                         </div>
 
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Identification Mark</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.identification_mark') }}</label>
                             <div class="row g-1">
                                 <div class="col-6">
                                     <input type="text" name="identification_mark" class="form-control"
                                            value="{{ old('identification_mark', $student->identification_mark) }}"
-                                           placeholder="English"
+                                           placeholder="{{ __('student.placeholders.identification_mark') }}"
                                            data-hindi-target="[name='identification_mark_hi']">
                                 </div>
                                 <div class="col-6">
                                     <input type="text" name="identification_mark_hi" class="form-control"
                                            value="{{ old('identification_mark_hi', $student->identification_mark_hi) }}"
-                                           placeholder="हिंदी में">
+                                           placeholder="{{ __('student.placeholders.identification_mark_hindi') }}">
                                 </div>
                             </div>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">CWSN / दिव्यांगता</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.cwsn') }}</label>
                             <input type="text" name="cwsn_type" class="form-control"
                                    value="{{ old('cwsn_type', $student->cwsn_type) }}"
-                                   placeholder="Type of disability, if any">
+                                   placeholder="{{ __('student.placeholders.disability') }}">
                         </div>
 
                         <div class="col-sm-3">
-                            <label class="form-label fw-semibold d-block">Minority</label>
+                            <label class="form-label fw-semibold d-block">{{ __('student.admin.minority') }}</label>
                             <div class="form-check form-switch mt-1">
                                 <input class="form-check-input" type="checkbox"
                                        name="minority_status" value="1"
                                        {{ old('minority_status', $student->minority_status) ? 'checked' : '' }}>
-                                <label class="form-check-label">Yes / हाँ</label>
+                                <label class="form-check-label">{{ __('student.admin.yes') }}</label>
                             </div>
                         </div>
                         <div class="col-sm-3">
-                            <label class="form-label fw-semibold d-block">BPL Status</label>
+                            <label class="form-label fw-semibold d-block">{{ __('student.admin.bpl_status') }}</label>
                             <div class="form-check form-switch mt-1">
                                 <input class="form-check-input" type="checkbox"
                                        name="bpl_status" value="1"
                                        {{ old('bpl_status', $student->bpl_status) ? 'checked' : '' }}>
-                                <label class="form-check-label">Yes / हाँ</label>
+                                <label class="form-check-label">{{ __('student.admin.yes') }}</label>
                             </div>
                         </div>
 
-                        <div class="col-12"><hr class="my-1"><small class="fw-semibold text-muted">Contact / संपर्क</small></div>
+                        <div class="col-12"><hr class="my-1"><small class="fw-semibold text-muted">{{ __('student.admin.contact') }}</small></div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Mobile</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.mobile') }}</label>
                             <input type="text" name="phone" class="form-control"
                                    value="{{ old('phone', $student->phone) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">WhatsApp</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.whatsapp') }}</label>
                             <input type="text" name="whatsapp" class="form-control"
                                    value="{{ old('whatsapp', $student->whatsapp) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Contact Email <span class="text-muted small">(Optional)</span></label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.contact_email') }} <span class="text-muted small">({{ __('student.admin.optional') }})</span></label>
                             <input type="email" name="email" class="form-control"
                                    value="{{ old('email', $student->email) }}" placeholder="contact@email.com">
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">
                             <button type="button" class="btn btn-label-secondary btn-prev">
-                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                             </button>
                             <button type="button" class="btn btn-primary btn-next" data-step="step-personal">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -401,101 +401,105 @@
                 {{-- STEP 3: Family --}}
                 <div id="step-family" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Family Details / परिवार विवरण</h6>
-                        <small class="text-muted">Father, Mother and Guardian information.</small>
+                        <h6 class="mb-0">{{ __('student.admin.family_details') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.family_edit_hint') }}</small>
                     </div>
                     @php $family = $student->familyDetail; @endphp
                     <div class="row g-4">
                         <div class="col-12">
                             <p class="fw-semibold text-primary mb-2 border-bottom pb-1">
-                                <i class="icon-base ti tabler-man me-1"></i> Father / पिता
+                                <i class="icon-base ti tabler-man me-1"></i> {{ __('student.admin.father_name') }}
                             </p>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Father's Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.father_name') }}</label>
                             <input type="text" name="father_name" class="form-control"
                                    value="{{ old('father_name', $family?->father_name) }}"
+                                   placeholder="{{ __('student.placeholders.full_name') }}"
                                    data-hindi-target="[name='father_name_hi']">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                पिता का नाम <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.father_name') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="father_name_hi" class="form-control"
-                                   value="{{ old('father_name_hi', $family?->father_name_hi) }}" placeholder="पूरा नाम">
+                                   value="{{ old('father_name_hi', $family?->father_name_hi) }}" placeholder="{{ __('student.placeholders.full_name') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Occupation</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.occupation') }}</label>
                             <input type="text" name="father_occupation" class="form-control"
                                    value="{{ old('father_occupation', $family?->father_occupation) }}"
+                                   placeholder="{{ __('student.placeholders.farmer') }}"
                                    data-hindi-target="[name='father_occupation_hi']">
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label fw-semibold">
-                                व्यवसाय <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.occupation') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="father_occupation_hi" class="form-control"
-                                   value="{{ old('father_occupation_hi', $family?->father_occupation_hi) }}" placeholder="जैसे: कृषक">
+                                   value="{{ old('father_occupation_hi', $family?->father_occupation_hi) }}" placeholder="{{ __('student.placeholders.farmer') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Annual Income</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.annual_income') }}</label>
                             <input type="text" name="father_annual_income" class="form-control"
                                    value="{{ old('father_annual_income', $family?->father_annual_income) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Father's Mobile</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.father_mobile') }}</label>
                             <input type="text" name="father_mobile" class="form-control"
                                    value="{{ old('father_mobile', $family?->father_mobile) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Father's Aadhaar</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.father_aadhaar') }}</label>
                             <input type="text" name="father_aadhaar" class="form-control"
                                    value="{{ old('father_aadhaar', $family?->father_aadhaar) }}" maxlength="12">
                         </div>
 
                         <div class="col-12">
                             <p class="fw-semibold text-danger mb-2 border-bottom pb-1 mt-2">
-                                <i class="icon-base ti tabler-woman me-1"></i> Mother / माता
+                                <i class="icon-base ti tabler-woman me-1"></i> {{ __('student.admin.mother_name') }}
                             </p>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Mother's Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.mother_name') }}</label>
                             <input type="text" name="mother_name" class="form-control"
                                    value="{{ old('mother_name', $family?->mother_name) }}"
+                                   placeholder="{{ __('student.placeholders.full_name') }}"
                                    data-hindi-target="[name='mother_name_hi']">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                माता का नाम <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.mother_name') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="mother_name_hi" class="form-control"
-                                   value="{{ old('mother_name_hi', $family?->mother_name_hi) }}" placeholder="पूरा नाम">
+                                   value="{{ old('mother_name_hi', $family?->mother_name_hi) }}" placeholder="{{ __('student.placeholders.full_name') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Occupation</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.occupation') }}</label>
                             <input type="text" name="mother_occupation" class="form-control"
                                    value="{{ old('mother_occupation', $family?->mother_occupation) }}"
+                                   placeholder="{{ __('student.placeholders.homemaker') }}"
                                    data-hindi-target="[name='mother_occupation_hi']">
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label fw-semibold">
-                                व्यवसाय <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.occupation') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="mother_occupation_hi" class="form-control"
-                                   value="{{ old('mother_occupation_hi', $family?->mother_occupation_hi) }}" placeholder="जैसे: गृहिणी">
+                                   value="{{ old('mother_occupation_hi', $family?->mother_occupation_hi) }}" placeholder="{{ __('student.placeholders.homemaker') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Annual Income</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.annual_income') }}</label>
                             <input type="text" name="mother_annual_income" class="form-control"
                                    value="{{ old('mother_annual_income', $family?->mother_annual_income) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Mother's Mobile</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.mother_mobile') }}</label>
                             <input type="text" name="mother_mobile" class="form-control"
                                    value="{{ old('mother_mobile', $family?->mother_mobile) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Mother's Aadhaar</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.mother_aadhaar') }}</label>
                             <input type="text" name="mother_aadhaar" class="form-control"
                                    value="{{ old('mother_aadhaar', $family?->mother_aadhaar) }}" maxlength="12">
                         </div>
@@ -503,48 +507,50 @@
                         <div class="col-12">
                             <p class="fw-semibold text-warning mb-2 border-bottom pb-1 mt-2">
                                 <i class="icon-base ti tabler-user-heart me-1"></i>
-                                Guardian / अभिभावक
-                                <small class="text-muted fw-normal">(if not living with parents)</small>
+                                {{ __('student.admin.guardian_name') }}
+                                <small class="text-muted fw-normal">({{ __('student.admin.guardian_note') }})</small>
                             </p>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Guardian's Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.guardian_name') }}</label>
                             <input type="text" name="guardian_name" class="form-control"
                                    value="{{ old('guardian_name', $family?->guardian_name) }}"
+                                   placeholder="{{ __('student.placeholders.full_name') }}"
                                    data-hindi-target="[name='guardian_name_hi']">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label fw-semibold">
-                                अभिभावक का नाम <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.guardian_name') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="guardian_name_hi" class="form-control"
-                                   value="{{ old('guardian_name_hi', $family?->guardian_name_hi) }}" placeholder="पूरा नाम">
+                                   value="{{ old('guardian_name_hi', $family?->guardian_name_hi) }}" placeholder="{{ __('student.placeholders.full_name') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Relationship</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.guardian_relationship') }}</label>
                             <input type="text" name="guardian_relationship" class="form-control"
                                    value="{{ old('guardian_relationship', $family?->guardian_relationship) }}"
+                                   placeholder="{{ __('student.placeholders.relationship') }}"
                                    data-hindi-target="[name='guardian_relationship_hi']">
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label fw-semibold">
-                                संबंध <span class="badge bg-label-warning">हिं</span>
+                                {{ __('student.admin.guardian_relationship') }} <span class="badge bg-label-warning">हि</span>
                             </label>
                             <input type="text" name="guardian_relationship_hi" class="form-control"
-                                   value="{{ old('guardian_relationship_hi', $family?->guardian_relationship_hi) }}" placeholder="जैसे: चाचा">
+                                   value="{{ old('guardian_relationship_hi', $family?->guardian_relationship_hi) }}" placeholder="{{ __('student.placeholders.relationship_hindi') }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Guardian Mobile</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.guardian_mobile') }}</label>
                             <input type="text" name="guardian_mobile" class="form-control"
                                    value="{{ old('guardian_mobile', $family?->guardian_mobile) }}">
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">
                             <button type="button" class="btn btn-label-secondary btn-prev">
-                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                             </button>
                             <button type="button" class="btn btn-primary btn-next" data-step="step-family">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -553,8 +559,8 @@
                 {{-- STEP 4: Address --}}
                 <div id="step-address" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Address / पता</h6>
-                        <small class="text-muted">Permanent and correspondence address.</small>
+                        <h6 class="mb-0">{{ __('student.admin.address') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.address_hint') }}</small>
                     </div>
                     @php
                         $addr = $student->relationLoaded('address')
@@ -564,17 +570,17 @@
                     <div class="row g-4">
                         <div class="col-12">
                             <p class="fw-semibold text-primary mb-2 border-bottom pb-1">
-                                Permanent Address / स्थायी पता
+                                {{ __('student.admin.permanent_address') }}
                             </p>
                         </div>
                         @foreach([
-                            ['perm_house_no','perm_house_no_hi','House No. / मकान नं.','House No.','मकान नं.'],
-                            ['perm_street','perm_street_hi','Street / गली','Street','गली'],
-                            ['perm_village_city','perm_village_city_hi','Village/City / ग्राम','Village/City','ग्राम/शहर'],
-                            ['perm_tehsil','perm_tehsil_hi','Tehsil / तहसील','Tehsil','तहसील'],
-                            ['perm_district','perm_district_hi','District / जिला','District','जिला'],
-                            ['perm_state','perm_state_hi','State / राज्य','State','राज्य'],
-                        ] as [$f,$fhi,$label,$ph,$phhi])
+                            ['perm_house_no','perm_house_no_hi',__('student.address_fields.house_no')],
+                            ['perm_street','perm_street_hi',__('student.address_fields.street')],
+                            ['perm_village_city','perm_village_city_hi',__('student.address_fields.village_city')],
+                            ['perm_tehsil','perm_tehsil_hi',__('student.address_fields.tehsil')],
+                            ['perm_district','perm_district_hi',__('student.address_fields.district')],
+                            ['perm_state','perm_state_hi',__('student.address_fields.state')],
+                        ] as [$f,$fhi,$label])
                             <div class="col-sm-6">
                                 <label class="form-label fw-semibold">{{ $label }}</label>
                                 <div class="row g-1">
@@ -582,35 +588,35 @@
                                         <input type="text" name="{{ $f }}"
                                                class="form-control form-control-sm"
                                                value="{{ old($f, $addr?->{$f}) }}"
-                                               placeholder="{{ $ph }}"
+                                               placeholder="{{ __('student.placeholders.enter_english') }}"
                                                data-hindi-target="[name='{{ $fhi }}']">
                                     </div>
                                     <div class="col-6">
                                         <input type="text" name="{{ $fhi }}"
                                                class="form-control form-control-sm"
                                                value="{{ old($fhi, $addr?->{$fhi}) }}"
-                                               placeholder="{{ $phhi }}">
+                                               placeholder="{{ __('student.placeholders.enter_hindi') }}">
                                     </div>
                                 </div>
                             </div>
                         @endforeach
                         <div class="col-sm-3">
-                            <label class="form-label fw-semibold">PIN Code</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.pin_code') }}</label>
                             <input type="text" name="perm_pincode" class="form-control"
                                    value="{{ old('perm_pincode', $addr?->perm_pincode) }}"
-                                   placeholder="6-digit" maxlength="6" inputmode="numeric">
+                                   placeholder="{{ __('student.placeholders.pin_code') }}" maxlength="6" inputmode="numeric">
                         </div>
 
                         <div class="col-12 mt-2">
                             <div class="d-flex justify-content-between align-items-center border-bottom pb-1">
-                                <p class="fw-semibold text-primary mb-0">Correspondence Address / पत्राचार पता</p>
+                                <p class="fw-semibold text-primary mb-0">{{ __('student.admin.correspondence_address') }}</p>
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input" type="checkbox"
                                            name="same_as_permanent" id="sameAsPermanent" value="1"
                                            {{ old('same_as_permanent', $addr?->same_as_permanent ?? true) ? 'checked' : '' }}
                                            onchange="toggleCorrAddress(this)">
                                     <label class="form-check-label small" for="sameAsPermanent">
-                                        Same as permanent
+                                        {{ __('student.admin.same_as_permanent') }}
                                     </label>
                                 </div>
                             </div>
@@ -619,15 +625,20 @@
                              style="{{ old('same_as_permanent', $addr?->same_as_permanent ?? true) ? 'display:none' : '' }}">
                             <div class="row g-3">
                                 @foreach([
-                                    ['corr_house_no','House No.'],['corr_street','Street / गली'],
-                                    ['corr_village_city','Village/City'],['corr_tehsil','Tehsil'],
-                                    ['corr_district','District'],['corr_state','State'],['corr_pincode','PIN Code'],
+                                    ['corr_house_no',__('student.address_fields.house_no')],
+                                    ['corr_street',__('student.address_fields.street')],
+                                    ['corr_village_city',__('student.address_fields.village_city')],
+                                    ['corr_tehsil',__('student.address_fields.tehsil')],
+                                    ['corr_district',__('student.address_fields.district')],
+                                    ['corr_state',__('student.address_fields.state')],
+                                    ['corr_pincode',__('student.admin.pin_code')],
                                 ] as [$field,$label])
                                     <div class="col-sm-4">
                                         <label class="form-label fw-semibold small">{{ $label }}</label>
                                         <input type="text" name="{{ $field }}"
                                                class="form-control form-control-sm"
-                                               value="{{ old($field, $addr?->{$field}) }}">
+                                               value="{{ old($field, $addr?->{$field}) }}"
+                                               placeholder="{{ __('student.placeholders.enter_value') }}">
                                     </div>
                                 @endforeach
                             </div>
@@ -635,10 +646,10 @@
 
                         <div class="col-12 d-flex justify-content-between">
                             <button type="button" class="btn btn-label-secondary btn-prev">
-                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                             </button>
                             <button type="button" class="btn btn-primary btn-next" data-step="step-address">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -647,20 +658,20 @@
                 {{-- STEP 5: Previous School --}}
                 <div id="step-academic" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Previous School History / पूर्व विद्यालय</h6>
+                        <h6 class="mb-0">{{ __('student.admin.previous_school') }}</h6>
                     </div>
                     @php $hist = $student->academicHistory; @endphp
                     <div class="row g-4">
                         <div class="col-sm-8">
-                            <label class="form-label fw-semibold">Previous School Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.previous_school_name') }}</label>
                             <input type="text" name="previous_school_name" class="form-control"
                                    value="{{ old('previous_school_name', $hist?->previous_school_name) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">School Type</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.school_type') }}</label>
                             <select name="previous_school_type" class="form-select">
-                                <option value="">— Select —</option>
-                                @foreach(['government'=>'Government / सरकारी','private'=>'Private / निजी','aided'=>'Aided / अनुदानित'] as $val=>$lbl)
+                                <option value="">— {{ __('student.admin.select') }} —</option>
+                                @foreach(['government'=>__('student.admin.government'),'private'=>__('student.admin.private'),'aided'=>__('student.admin.aided')] as $val=>$lbl)
                                     <option value="{{ $val }}"
                                         {{ old('previous_school_type', $hist?->previous_school_type) == $val ? 'selected' : '' }}>
                                         {{ $lbl }}
@@ -669,15 +680,15 @@
                             </select>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Last Class Attended</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.last_class') }}</label>
                             <input type="text" name="last_class_attended" class="form-control"
                                    value="{{ old('last_class_attended', $hist?->last_class_attended) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Result</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.result') }}</label>
                             <select name="last_result" class="form-select">
-                                <option value="">— Select —</option>
-                                @foreach(['pass'=>'Pass / उत्तीर्ण','fail'=>'Fail / अनुत्तीर्ण','promoted'=>'Promoted / पदोन्नत','na'=>'N/A'] as $val=>$lbl)
+                                <option value="">— {{ __('student.admin.select') }} —</option>
+                                @foreach(['pass'=>__('student.admin.pass'),'fail'=>__('student.admin.fail'),'promoted'=>__('student.admin.promoted'),'na'=>__('student.admin.not_applicable')] as $val=>$lbl)
                                     <option value="{{ $val }}"
                                         {{ old('last_result', $hist?->last_result) == $val ? 'selected' : '' }}>
                                         {{ $lbl }}
@@ -686,15 +697,15 @@
                             </select>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Percentage / Grade</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.percentage_grade') }}</label>
                             <input type="text" name="percentage_grade" class="form-control"
                                    value="{{ old('percentage_grade', $hist?->percentage_grade) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Medium of Instruction</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.medium') }}</label>
                             <select name="medium_of_instruction" class="form-select">
-                                <option value="">— Select —</option>
-                                @foreach(['hindi'=>'Hindi / हिंदी','english'=>'English','other'=>'Other'] as $val=>$lbl)
+                                <option value="">— {{ __('student.admin.select') }} —</option>
+                                @foreach(['hindi'=>__('student.admin.hindi'),'english'=>__('student.admin.english'),'other'=>__('student.admin.other')] as $val=>$lbl)
                                     <option value="{{ $val }}"
                                         {{ old('medium_of_instruction', $hist?->medium_of_instruction) == $val ? 'selected' : '' }}>
                                         {{ $lbl }}
@@ -703,24 +714,24 @@
                             </select>
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">TC Number</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.tc_number') }}</label>
                             <input type="text" name="tc_number" class="form-control"
                                    value="{{ old('tc_number', $hist?->tc_number) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">TC Issue Date</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.tc_issue_date') }}</label>
                             <input type="text" name="tc_issue_date" id="editTcIssueDate"
-                                   class="form-control" placeholder="Select date"
+                                   class="form-control" placeholder="{{ __('student.placeholders.select_date') }}"
                                    value="{{ old('tc_issue_date', $hist?->tc_issue_date?->format('Y-m-d')) }}"
                                    autocomplete="off" readonly>
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">
                             <button type="button" class="btn btn-label-secondary btn-prev">
-                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                             </button>
                             <button type="button" class="btn btn-primary btn-next" data-step="step-academic">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -729,51 +740,51 @@
                 {{-- STEP 6: Bank --}}
                 <div id="step-bank" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Bank Details / बैंक विवरण</h6>
-                        <small class="text-muted">DBT and scholarship payment information.</small>
+                        <h6 class="mb-0">{{ __('student.admin.bank_details') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.bank_notice') }}</small>
                     </div>
                     @php $bank = $student->bankDetail; @endphp
                     <div class="row g-4">
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Bank Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.bank_name') }}</label>
                             <input type="text" name="bank_name" class="form-control"
                                    value="{{ old('bank_name', $bank?->bank_name) }}">
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Branch</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.branch') }}</label>
                             <input type="text" name="bank_branch" class="form-control"
                                    value="{{ old('bank_branch', $bank?->bank_branch) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Account Number</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.account_number') }}</label>
                             <input type="text" name="account_number" class="form-control"
                                    value="{{ old('account_number', $bank?->account_number) }}">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">IFSC Code</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.ifsc_code') }}</label>
                             <input type="text" name="ifsc_code" id="ifscCode" class="form-control"
                                    value="{{ old('ifsc_code', $bank?->ifsc_code) }}"
                                    style="text-transform:uppercase">
                         </div>
                         <div class="col-sm-4">
-                            <label class="form-label fw-semibold">Account Holder</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.account_holder') }}</label>
                             <select name="account_holder" class="form-select">
-                                <option value="parent"  {{ old('account_holder', $bank?->account_holder) == 'parent'  ? 'selected' : '' }}>Parent</option>
-                                <option value="student" {{ old('account_holder', $bank?->account_holder) == 'student' ? 'selected' : '' }}>Student</option>
+                                <option value="parent"  {{ old('account_holder', $bank?->account_holder) == 'parent'  ? 'selected' : '' }}>{{ __('student.admin.parent') }}</option>
+                                <option value="student" {{ old('account_holder', $bank?->account_holder) == 'student' ? 'selected' : '' }}>{{ __('student.admin.student') }}</option>
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label fw-semibold">Account Holder Name</label>
+                            <label class="form-label fw-semibold">{{ __('student.admin.account_holder_name') }}</label>
                             <input type="text" name="account_holder_name" class="form-control"
                                    value="{{ old('account_holder_name', $bank?->account_holder_name) }}">
                         </div>
 
                         <div class="col-12 d-flex justify-content-between">
                             <button type="button" class="btn btn-label-secondary btn-prev">
-                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                                <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                             </button>
                             <button type="button" class="btn btn-primary btn-next" data-step="step-bank">
-                                Next <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
+                                {{ __('student.actions.next') }} <i class="icon-base ti tabler-arrow-right icon-xs ms-1"></i>
                             </button>
                         </div>
                     </div>
@@ -782,12 +793,12 @@
                 {{-- STEP 7: Documents --}}
                 <div id="step-documents" class="content dstepper-block">
                     <div class="content-header mb-4">
-                        <h6 class="mb-0">Documents / दस्तावेज़</h6>
-                        <small class="text-muted">Upload new or replace existing documents. All optional.</small>
+                        <h6 class="mb-0">{{ __('student.admin.documents') }}</h6>
+                        <small class="text-muted">{{ __('student.admin.edit_documents_hint') }}</small>
                     </div>
                     <div class="alert alert-info small mb-3">
                         <i class="icon-base ti tabler-info-circle me-1"></i>
-                        Uploading a new file will replace the existing document for that type.
+                        {{ __('student.admin.replace_document_notice') }}
                     </div>
                     <div class="row g-3">
                         @foreach(\App\Models\StudentDocument::typeLabels() as $type => $label)
@@ -798,7 +809,7 @@
                                         {{ $label }}
                                         @if($existing)
                                             <span class="badge bg-label-success ms-1">
-                                                <i class="icon-base ti tabler-check"></i> Uploaded
+                                                <i class="icon-base ti tabler-check"></i> {{ __('student.admin.uploaded') }}
                                             </span>
                                         @endif
                                     </label>
@@ -815,7 +826,7 @@
                                            class="form-control form-control-sm"
                                            accept=".pdf,.jpg,.jpeg,.png">
                                     @if($existing)
-                                        <div class="form-text">Upload to replace existing file</div>
+                                        <div class="form-text">{{ __('student.admin.replace_file') }}</div>
                                     @endif
                                 </div>
                             </div>
@@ -824,11 +835,11 @@
 
                     <div class="d-flex justify-content-between mt-4">
                         <button type="button" class="btn btn-label-secondary btn-prev">
-                            <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> Previous
+                            <i class="icon-base ti tabler-arrow-left icon-xs me-1"></i> {{ __('student.actions.previous') }}
                         </button>
                         <button type="submit" class="btn btn-success btn-lg">
                             <i class="icon-base ti tabler-device-floppy me-2"></i>
-                            Save Changes / बदलाव सहेजें
+                            {{ __('student.admin.update_student') }}
                         </button>
                     </div>
                 </div>
@@ -855,12 +866,12 @@ document.addEventListener('DOMContentLoaded', function () {
     // NO SweetAlert popups — inline errors are clear enough.
     const stepValidations = {
         'step-office': [
-            { id: 'admission_number', msg: 'Admission number is required.' },
+            { id: 'admission_number', msg: @json(__('student.validation.admission_number_required')) },
         ],
         'step-personal': [
-            { id: 'first_name', msg: 'First name is required.' },
-            { id: 'last_name',  msg: 'Last name is required.' },
-            { id: 'gender',     msg: 'Please select gender.', isSelect: true },
+            { id: 'first_name', msg: @json(__('student.validation.first_name_required')) },
+            { id: 'last_name',  msg: @json(__('student.validation.last_name_required')) },
+            { id: 'gender',     msg: @json(__('student.validation.gender_required')), isSelect: true },
         ],
     };
 
@@ -966,7 +977,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 timerProgressBar: true,
             }).fire({
                 icon: 'warning',
-                title: '<span style="font-size: 20px; line-height: 22px;">Please fill in all required fields.</span>',
+                title: @json(__('student.validation.please_complete_required')),
             });
         }
     });
@@ -977,7 +988,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     window.loadSections = async function(classId) {
         const select = document.getElementById('sectionSelect');
-        select.innerHTML = '<option value="">— Select Section —</option>';
+        select.innerHTML = '<option value="">— ' + @json(__('student.admin.select_section')) + ' —</option>';
         if (!classId) return;
         const sections = await (await fetch(sectionsUrlTemplate.replace('__CLASS__', encodeURIComponent(classId)))).json();
         const currentSection = {{ $student->section_id ?? 'null' }};

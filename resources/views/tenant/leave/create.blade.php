@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Apply for Leave')
+@section('title', __('leave.create.title'))
 
 @section('vendor-style')
     @vite(['resources/assets/vendor/libs/flatpickr/flatpickr.scss', 'resources/assets/vendor/libs/select2/select2.scss'])
@@ -235,26 +235,26 @@
                 <div class="d-flex align-items-center gap-3">
                     <a href="{{ route('tenant.leave.index') }}"
                        class="btn btn-icon btn-label-secondary rounded-circle flex-shrink-0"
-                       title="Back to Leave Portal">
+                       title="{{ __('leave.create.back_to_portal') }}">
                         <i class="icon-base ti tabler-arrow-left fs-5"></i>
                     </a>
                     <div>
-                        <h5 class="mb-0 fw-bold text-heading">Apply for Leave / अवकाश आवेदन</h5>
-                        <p class="mb-0 text-muted small">Choose a leave category, dates, and briefly explain your reason.</p>
+                        <h5 class="mb-0 fw-bold text-heading">{{ __('leave.create.title') }}</h5>
+                        <p class="mb-0 text-muted small">{{ __('leave.create.choose_category_dates_reason') }}</p>
                     </div>
                 </div>
                 <a href="{{ route('tenant.leave.index') }}" class="btn btn-sm btn-label-primary rounded-pill px-3 align-self-start align-self-sm-center">
-                    <i class="icon-base ti tabler-history me-1"></i> My Applications
+                    <i class="icon-base ti tabler-history me-1"></i> {{ __('leave.create.my_applications') }}
                 </a>
             </div>
         </div>
     @else
         {{-- Breadcrumb --}}
-        <nav aria-label="breadcrumb" class="mb-3">
+        <nav aria-label="{{ __('leave.create.breadcrumb') }}" class="mb-3">
             <ol class="breadcrumb breadcrumb-style1 mb-0">
-                <li class="breadcrumb-item"><a href="{{ route($authUser->getDashboardRoute()) }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ route('tenant.leave.index') }}">Leave Management</a></li>
-                <li class="breadcrumb-item active">Apply for Leave</li>
+                <li class="breadcrumb-item"><a href="{{ route($authUser->getDashboardRoute()) }}">{{ __('leave.create.breadcrumb_home') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('tenant.leave.index') }}">{{ __('leave.create.breadcrumb_management') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('leave.create.breadcrumb_apply') }}</li>
             </ol>
         </nav>
 
@@ -267,22 +267,22 @@
                     <div class="d-flex align-items-center gap-3">
                         <a href="{{ route('tenant.leave.index') }}"
                            class="btn btn-icon rounded-circle flex-shrink-0 leave-hero-back"
-                           title="Back to Leave Management">
+                           title="{{ __('leave.create.back_to_management') }}">
                             <i class="icon-base ti tabler-arrow-left fs-5"></i>
                         </a>
                         <div>
                             <span class="app-hero-pill mb-2">
                                 <i class="ti tabler-calendar-plus" style="font-size: 0.85rem;"></i>
-                                Leave Application
+                                {{ __('leave.create.leave_application') }}
                             </span>
-                            <h4 class="mb-1 text-white fw-bold">Apply for Leave / अवकाश आवेदन</h4>
+                            <h4 class="mb-1 text-white fw-bold">{{ __('leave.create.title') }}</h4>
                             <p class="mb-0 app-hero-subtitle">
                                 @if($isAdmin)
-                                    Submit a leave request on behalf of an active student or staff member.
+                                    {{ __('leave.create.submit_for_active') }}
                                 @elseif($isParent)
-                                    Select your child, leave dates, and attach any supporting medical or travel note.
+                                    {{ __('leave.create.select_child_dates') }}
                                 @else
-                                    Submit your leave request with dates and supporting documents for approval.
+                                    {{ __('leave.create.submit_request_documents') }}
                                 @endif
                             </p>
                         </div>
@@ -290,7 +290,7 @@
                     <a href="{{ route('tenant.leave.index') }}"
                        class="btn btn-sm fw-semibold px-3 flex-shrink-0"
                        style="background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #fff; border-radius: 0.65rem;">
-                        <i class="ti tabler-list me-1"></i> View Leave History
+                        <i class="ti tabler-list me-1"></i> {{ __('leave.create.view_history') }}
                     </a>
                 </div>
             </div>
@@ -302,7 +302,7 @@
             <div class="d-flex align-items-start gap-2">
                 <i class="icon-base ti tabler-alert-circle fs-5 mt-1 flex-shrink-0"></i>
                 <div>
-                    <strong>Please review the following:</strong>
+                    <strong>{{ __('leave.create.review_errors') }}</strong>
                     <ul class="mb-0 mt-1 ps-3">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>
@@ -310,7 +310,7 @@
                     </ul>
                 </div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('leave.create.close') }}"></button>
         </div>
     @endif
 
@@ -336,11 +336,11 @@
                             <div class="d-flex align-items-center gap-2">
                                 <span class="leave-step-badge">1</span>
                                 <div>
-                                    <h6 class="mb-0 fw-bold text-heading">Select Applicant</h6>
-                                    <small class="text-muted">Choose whether you are applying for a student or staff member</small>
+                                    <h6 class="mb-0 fw-bold text-heading">{{ __('leave.create.select_applicant') }}</h6>
+                                    <small class="text-muted">{{ __('leave.create.choose_applicant_type') }}</small>
                                 </div>
                             </div>
-                            <span class="badge bg-label-primary rounded-pill">Admin Entry</span>
+                            <span class="badge bg-label-primary rounded-pill">{{ __('leave.create.admin_entry') }}</span>
                         </div>
                         <div class="card-body pt-4">
                             <div class="row g-3 mb-3">
@@ -361,8 +361,8 @@
                                                     </span>
                                                 </div>
                                                 <div>
-                                                    <span class="d-block fw-bold text-heading">Student / छात्र</span>
-                                                    <small class="text-muted">{{ $students->count() }} active {{ Str::plural('student', $students->count()) }}</small>
+                                                    <span class="d-block fw-bold text-heading">{{ __('leave.create.student') }}</span>
+                                                    <small class="text-muted">{{ __('leave.create.active_students', ['count' => $students->count()]) }}</small>
                                                 </div>
                                             </div>
                                             <span class="leave-choice-check">
@@ -388,8 +388,8 @@
                                                     </span>
                                                 </div>
                                                 <div>
-                                                    <span class="d-block fw-bold text-heading">Staff Member / स्टाफ</span>
-                                                    <small class="text-muted">{{ $staffList->count() }} active staff</small>
+                                                    <span class="d-block fw-bold text-heading">{{ __('leave.create.staff_member') }}</span>
+                                                    <small class="text-muted">{{ __('leave.create.active_staff', ['count' => $staffList->count()]) }}</small>
                                                 </div>
                                             </div>
                                             <span class="leave-choice-check">
@@ -405,14 +405,14 @@
 
                             <div id="studentSelectWrap" style="{{ $initialApplicantType === 'student' ? '' : 'display:none;' }}">
                                 <label class="form-label app-form-label" for="studentSelect">
-                                    Student <span class="required-mark">*</span>
+                                    {{ __('leave.create.student') }} <span class="required-mark">*</span>
                                 </label>
                                 <select name="applicant_id"
                                         id="studentSelect"
                                         class="form-select leave-select2 @error('applicant_id') is-invalid @enderror"
-                                        data-placeholder="Search student by name, class, or admission no..."
+                                        data-placeholder="{{ __('leave.create.search_student') }}"
                                         {{ $initialApplicantType === 'student' ? '' : 'disabled' }}>
-                                    <option value="">— Select Student —</option>
+                                    <option value="">— {{ __('leave.create.select_student') }} —</option>
                                     @foreach($students as $student)
                                         @php
                                             $classSection = trim(($student->class?->name ?? '') . ' ' . ($student->section?->name ?? ''));
@@ -422,7 +422,7 @@
                                                 @selected($initialApplicantType === 'student' && (string) $initialApplicantId === (string) $student->id)>
                                             {{ $student->full_name }}
                                             @if($classSection) · {{ $classSection }} @endif
-                                            @if($student->admission_number) · Adm: {{ $student->admission_number }} @endif
+                                            @if($student->admission_number) · {{ __('leave.create.admission_short') }} {{ $student->admission_number }} @endif
                                         </option>
                                     @endforeach
                                 </select>
@@ -433,17 +433,17 @@
 
                             <div id="staffSelectWrap" style="{{ $initialApplicantType === 'staff' ? '' : 'display:none;' }}">
                                 <label class="form-label app-form-label" for="staffSelect">
-                                    Staff Member <span class="required-mark">*</span>
+                                    {{ __('leave.create.staff_member') }} <span class="required-mark">*</span>
                                 </label>
                                 <select name="applicant_id"
                                         id="staffSelect"
                                         class="form-select leave-select2 @error('applicant_id') is-invalid @enderror"
-                                        data-placeholder="Search staff by name, role, or employee code..."
+                                        data-placeholder="{{ __('leave.create.search_staff') }}"
                                         {{ $initialApplicantType === 'staff' ? '' : 'disabled' }}>
-                                    <option value="">— Select Staff Member —</option>
+                                    <option value="">— {{ __('leave.create.select_staff') }} —</option>
                                     @foreach($staffList as $staff)
                                         @php
-                                            $roleOrDesig = $staff->designation ?: ucfirst(str_replace('_', ' ', $staff->staff_type ?? 'Staff'));
+                                            $roleOrDesig = $staff->designation ?: ucfirst(str_replace('_', ' ', $staff->staff_type ?? __('leave.create.staff_member')));
                                         @endphp
                                         <option value="{{ $staff->id }}"
                                                 data-label="{{ $staff->full_name }} ({{ $roleOrDesig }})"
@@ -459,7 +459,7 @@
 
                             <div id="adminApplicantHint" class="text-muted small mt-2 {{ $initialApplicantType ? 'd-none' : '' }}">
                                 <i class="icon-base ti tabler-hand-click me-1"></i>
-                                Select <strong>Student</strong> or <strong>Staff Member</strong> above to choose the applicant and compatible leave types.
+                                {{ __('leave.create.select_applicant_hint') }}
                             </div>
                         </div>
                     </div>
@@ -472,11 +472,11 @@
                             <div class="d-flex align-items-center gap-2">
                                 <span class="leave-step-badge">1</span>
                                 <div>
-                                    <h6 class="mb-0 fw-bold text-heading">Select Child / बच्चे का चयन करें</h6>
-                                    <small class="text-muted">Choose which child this leave application is for</small>
+                                    <h6 class="mb-0 fw-bold text-heading">{{ __('leave.create.select_child') }}</h6>
+                                    <small class="text-muted">{{ __('leave.create.choose_child') }}</small>
                                 </div>
                             </div>
-                            <span class="badge bg-label-info rounded-pill">{{ $students->count() }} {{ Str::plural('Child', $students->count()) }}</span>
+                            <span class="badge bg-label-info rounded-pill">{{ trans_choice('leave.create.children', $students->count(), ['count' => $students->count()]) }}</span>
                         </div>
                         <div class="card-body pt-4">
                             @if($parentHasNoChildren)
@@ -484,8 +484,8 @@
                                     icon="user-off"
                                     color="warning"
                                     compact
-                                    title="No Linked Children Found"
-                                    description="Your parent account is not linked to any active student profile yet. Please contact the school office for assistance."
+                                    :title="__('leave.create.no_linked_children')"
+                                    :description="__('leave.create.no_linked_children_description')"
                                 />
                             @else
                                 <div class="row g-3" id="parentChildCards">
@@ -517,8 +517,8 @@
                                                         <div class="min-w-0">
                                                             <span class="d-block fw-bold text-heading text-truncate">{{ $child->full_name }}</span>
                                                             <small class="text-muted d-block">
-                                                                {{ $childClass ?: 'Class N/A' }}
-                                                                @if($child->admission_number) · Adm: {{ $child->admission_number }} @endif
+                                                                {{ $childClass ?: __('leave.create.class_not_available') }}
+                                                                @if($child->admission_number) · {{ __('leave.create.admission_short') }} {{ $child->admission_number }} @endif
                                                             </small>
                                                         </div>
                                                     </div>
@@ -527,8 +527,8 @@
                                                     </span>
                                                 </div>
                                                 <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
-                                                    <small class="text-muted">Approved in {{ now()->year }}</small>
-                                                    <span class="badge bg-label-secondary rounded-pill">{{ $childUsedTotal }} {{ Str::plural('day', $childUsedTotal) }}</span>
+                                                    <small class="text-muted">{{ __('leave.create.approved_in', ['year' => now()->year]) }}</small>
+                                                    <span class="badge bg-label-secondary rounded-pill">{{ trans_choice('leave.days', $childUsedTotal, ['count' => $childUsedTotal]) }}</span>
                                                 </div>
                                             </label>
                                         </div>
@@ -548,12 +548,12 @@
                         <div class="d-flex align-items-center gap-2">
                             <span class="leave-step-badge">{{ ($isAdmin || $isParent) ? '2' : '1' }}</span>
                             <div>
-                                <h6 class="mb-0 fw-bold text-heading">Leave Type &amp; Dates</h6>
-                                <small class="text-muted">Pick a leave category and select your start and end dates</small>
+                                <h6 class="mb-0 fw-bold text-heading">{{ __('leave.create.leave_type_dates') }}</h6>
+                                <small class="text-muted">{{ __('leave.create.choose_type_dates') }}</small>
                             </div>
                         </div>
                         <span class="badge bg-label-secondary rounded-pill" id="availableTypesCount">
-                            {{ $leaveTypes->count() }} {{ Str::plural('type', $leaveTypes->count()) }}
+                            {{ trans_choice('leave.create.types', $leaveTypes->count(), ['count' => $leaveTypes->count()]) }}
                         </span>
                     </div>
                     <div class="card-body pt-4">
@@ -561,10 +561,10 @@
                         {{-- Leave Type Grid --}}
                         <div class="mb-4">
                             <label class="form-label app-form-label d-flex justify-content-between align-items-center">
-                                <span>Leave Category <span class="required-mark">*</span></span>
+                                <span>{{ __('leave.create.leave_category') }} <span class="required-mark">*</span></span>
                                 @if(!$isAdmin)
                                     <span class="text-muted fw-normal text-none" style="text-transform:none; letter-spacing:0;">
-                                        Usage shown for {{ now()->year }}
+                                        {{ __('leave.create.usage_year', ['year' => now()->year]) }}
                                     </span>
                                 @endif
                             </label>
@@ -589,7 +589,7 @@
                                                name="leave_type_id"
                                                id="lt_{{ $lt->id }}"
                                                value="{{ $lt->id }}"
-                                               data-name="{{ $lt->name }}"
+                                               data-name="{{ $lt->localized('name') }}"
                                                data-requires-doc="{{ $lt->requires_document ? '1' : '0' }}"
                                                data-max="{{ $lt->max_days_per_year }}"
                                                data-used="{{ $used }}"
@@ -604,10 +604,7 @@
                                                         </span>
                                                     </span>
                                                     <div class="min-w-0">
-                                                        <span class="d-block fw-semibold text-heading" style="font-size: 0.88rem; line-height: 1.25;">{{ $lt->name }}</span>
-                                                        @if($lt->name_hi)
-                                                            <span class="d-block text-muted text-truncate" style="font-size: 0.74rem;">{{ $lt->name_hi }}</span>
-                                                        @endif
+                                                        <span class="d-block fw-semibold text-heading" style="font-size: 0.88rem; line-height: 1.25;">{{ $lt->localized('name') }}</span>
                                                     </div>
                                                 </div>
                                                 <span class="leave-choice-check">
@@ -618,14 +615,14 @@
                                             <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 pt-2 border-top">
                                                 <span class="badge bg-label-primary leave-quota-badge" style="font-size: 0.68rem;">
                                                     @if($isAdmin)
-                                                        Max {{ $lt->max_days_per_year }} days/yr
+                                                        {{ __('leave.create.max_days_year', ['count' => $lt->max_days_per_year]) }}
                                                     @else
-                                                        {{ $remaining }} / {{ $lt->max_days_per_year }}d left
+                                                        {{ __('leave.create.days_left_short', ['remaining' => $remaining, 'max' => $lt->max_days_per_year]) }}
                                                     @endif
                                                 </span>
                                                 @if($lt->requires_document)
                                                     <span class="badge bg-label-warning" style="font-size: 0.66rem;">
-                                                        <i class="icon-base ti tabler-paperclip me-1" style="font-size: 0.7rem;"></i>Doc req.
+                                                        <i class="icon-base ti tabler-paperclip me-1" style="font-size: 0.7rem;"></i>{{ __('leave.create.document_required_short') }}
                                                     </span>
                                                 @endif
                                             </div>
@@ -650,14 +647,14 @@
 
                         {{-- Quick Date Presets --}}
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                            <span class="form-label app-form-label mb-0">Leave Duration <span class="required-mark">*</span></span>
+                            <span class="form-label app-form-label mb-0">{{ __('leave.create.leave_duration') }} <span class="required-mark">*</span></span>
                             <div class="d-flex flex-wrap align-items-center gap-2" id="quickDatePresets">
-                                <span class="text-muted small me-1">Quick pick:</span>
-                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="1">Today (1d)</button>
-                                <button type="button" class="leave-preset-btn" data-offset="1" data-days="1">Tomorrow (1d)</button>
-                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="2">2 Days</button>
-                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="3">3 Days</button>
-                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="5">5 Days</button>
+                                <span class="text-muted small me-1">{{ __('leave.create.quick_pick') }}</span>
+                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="1">{{ __('leave.create.today') }} (1)</button>
+                                <button type="button" class="leave-preset-btn" data-offset="1" data-days="1">{{ __('leave.create.tomorrow') }} (1)</button>
+                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="2">{{ __('leave.create.days_count', ['count' => 2]) }}</button>
+                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="3">{{ __('leave.create.days_count', ['count' => 3]) }}</button>
+                                <button type="button" class="leave-preset-btn" data-offset="0" data-days="5">{{ __('leave.create.days_count', ['count' => 5]) }}</button>
                             </div>
                         </div>
 
@@ -665,7 +662,7 @@
                         <div class="row g-3 align-items-end">
                             <div class="col-md-5">
                                 <label class="form-label fw-semibold small" for="fromDate">
-                                    From Date <span class="text-danger">*</span>
+                                    {{ __('leave.create.from_date') }} <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="icon-base ti tabler-calendar-event"></i></span>
@@ -673,7 +670,7 @@
                                            name="from_date"
                                            id="fromDate"
                                            class="form-control flatpickr-input @error('from_date') is-invalid @enderror"
-                                           placeholder="Select start date"
+                                           placeholder="{{ __('leave.create.select_start_date') }}"
                                            value="{{ old('from_date') }}"
                                            autocomplete="off"
                                            readonly>
@@ -685,7 +682,7 @@
 
                             <div class="col-md-5">
                                 <label class="form-label fw-semibold small" for="toDate">
-                                    To Date <span class="text-danger">*</span>
+                                    {{ __('leave.create.to_date') }} <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="icon-base ti tabler-calendar-due"></i></span>
@@ -693,7 +690,7 @@
                                            name="to_date"
                                            id="toDate"
                                            class="form-control flatpickr-input @error('to_date') is-invalid @enderror"
-                                           placeholder="Select end date"
+                                           placeholder="{{ __('leave.create.select_end_date') }}"
                                            value="{{ old('to_date') }}"
                                            autocomplete="off"
                                            readonly>
@@ -706,7 +703,7 @@
                             <div class="col-md-2">
                                 <div class="leave-days-pill" id="daysPreviewBox">
                                     <div class="fw-bold fs-4 text-primary lh-1" id="daysCount">—</div>
-                                    <small class="text-muted" id="daysLabel" style="font-size: 0.72rem;">Days</small>
+                                    <small class="text-muted" id="daysLabel" style="font-size: 0.72rem;">{{ __('leave.create.days') }}</small>
                                 </div>
                             </div>
                         </div>
@@ -726,8 +723,8 @@
                         <div class="d-flex align-items-center gap-2">
                             <span class="leave-step-badge">{{ ($isAdmin || $isParent) ? '3' : '2' }}</span>
                             <div>
-                                <h6 class="mb-0 fw-bold text-heading">Reason &amp; Supporting Document</h6>
-                                <small class="text-muted">Provide context for the reviewer and attach any proof if applicable</small>
+                                <h6 class="mb-0 fw-bold text-heading">{{ __('leave.create.reason_document') }}</h6>
+                                <small class="text-muted">{{ __('leave.create.reason_document_description') }}</small>
                             </div>
                         </div>
                     </div>
@@ -737,19 +734,19 @@
                         <div class="mb-4">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                                 <label class="form-label app-form-label mb-0" for="reasonField">
-                                    Detailed Reason <span class="required-mark">*</span>
+                                    {{ __('leave.create.detailed_reason') }} <span class="required-mark">*</span>
                                 </label>
                                 <div class="d-flex flex-wrap gap-1">
                                     @foreach([
-                                        'Fever / Illness' => 'Suffering from fever and doctor has advised rest for recovery.',
-                                        'Medical Checkup' => 'Scheduled medical appointment and checkup.',
-                                        'Family Function' => 'Need to attend an important family ceremony out of town.',
-                                        'Personal Work' => 'Urgent personal/family work that requires my presence.',
+                                        __('leave.create.fever_illness') => __('leave.create.fever_template'),
+                                        __('leave.create.medical_checkup') => __('leave.create.medical_template'),
+                                        __('leave.create.family_function') => __('leave.create.family_template'),
+                                        __('leave.create.personal_work') => __('leave.create.personal_template'),
                                     ] as $chipLabel => $chipText)
                                         <button type="button"
                                                 class="btn btn-xs btn-label-secondary rounded-pill reason-chip"
                                                 data-reason="{{ $chipText }}"
-                                                title="Insert template">
+                                                title="{{ __('leave.create.insert_template') }}">
                                             + {{ $chipLabel }}
                                         </button>
                                     @endforeach
@@ -761,7 +758,7 @@
                                       class="form-control @error('reason') is-invalid @enderror"
                                       rows="4"
                                       maxlength="1000"
-                                      placeholder="Describe the reason for leave clearly. For medical leave, briefly mention the condition or consultation details.">{{ old('reason') }}</textarea>
+                                      placeholder="{{ __('leave.create.reason_placeholder') }}">{{ old('reason') }}</textarea>
                             <div class="d-flex justify-content-between align-items-center mt-1">
                                 <div>
                                     @error('reason')
@@ -776,12 +773,12 @@
                         <div id="documentSection">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                                 <label class="form-label app-form-label mb-0" for="documentInput">
-                                    Supporting Document
+                                    {{ __('leave.create.supporting_document') }}
                                 </label>
                                 <span id="docRequiredBadge" class="badge bg-label-warning d-none">
-                                    <i class="icon-base ti tabler-alert-circle me-1"></i>Required for selected type
+                                    <i class="icon-base ti tabler-alert-circle me-1"></i>{{ __('leave.create.required_for_selected_type') }}
                                 </span>
-                                <span id="docOptionalBadge" class="badge bg-label-secondary">Optional</span>
+                                <span id="docOptionalBadge" class="badge bg-label-secondary">{{ __('leave.create.optional') }}</span>
                             </div>
 
                             <div class="leave-dropzone p-4 text-center position-relative @error('document') has-error @enderror" id="dropZone">
@@ -792,16 +789,16 @@
                                         </span>
                                     </span>
                                     <p class="fw-semibold mb-1 text-heading">
-                                        Drag &amp; drop file here or <span class="text-primary text-decoration-underline">browse</span>
+                                        {{ __('leave.create.drop_file') }} <span class="text-primary text-decoration-underline">{{ __('leave.create.browse') }}</span>
                                     </p>
-                                    <p class="text-muted small mb-0">PDF, JPG, JPEG, or PNG · Maximum 2 MB</p>
-                                    <small class="text-muted">(e.g., doctor's prescription, medical certificate, invitation card)</small>
+                                    <p class="text-muted small mb-0">{{ __('leave.create.file_limits') }}</p>
+                                    <small class="text-muted">{{ __('leave.create.file_examples') }}</small>
                                 </div>
 
                                 <div id="filePreviewContent" class="d-none">
                                     <div class="d-flex align-items-center justify-content-between gap-3 text-start flex-wrap">
                                         <div class="d-flex align-items-center gap-3 min-w-0">
-                                            <img id="fileImageThumb" src="" alt="Preview" class="leave-doc-thumb d-none">
+                                            <img id="fileImageThumb" src="" alt="{{ __('leave.create.preview') }}" class="leave-doc-thumb d-none">
                                             <div class="avatar avatar-md flex-shrink-0" id="filePdfIconWrap">
                                                 <span class="avatar-initial rounded bg-label-success">
                                                     <i class="icon-base ti tabler-file-check fs-4"></i>
@@ -814,10 +811,10 @@
                                         </div>
                                         <div class="d-flex align-items-center gap-2">
                                             <button type="button" class="btn btn-sm btn-outline-primary" id="replaceFileBtn">
-                                                <i class="icon-base ti tabler-refresh me-1"></i>Replace
+                                                <i class="icon-base ti tabler-refresh me-1"></i>{{ __('leave.create.replace') }}
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger" id="removeFile" title="Remove file">
-                                                <i class="icon-base ti tabler-trash me-1"></i>Remove
+                                            <button type="button" class="btn btn-sm btn-outline-danger" id="removeFile" title="{{ __('leave.create.remove') }}">
+                                                <i class="icon-base ti tabler-trash me-1"></i>{{ __('leave.create.remove') }}
                                             </button>
                                         </div>
                                     </div>
@@ -846,10 +843,10 @@
                             id="submitBtn"
                             @if($parentHasNoChildren) disabled @endif>
                         <i class="icon-base ti tabler-send me-1"></i>
-                        Submit Leave Application
+                        {{ __('leave.create.submit_application') }}
                     </button>
                     <a href="{{ route('tenant.leave.index') }}" class="btn btn-outline-secondary btn-lg px-4 app-btn">
-                        Cancel
+                        {{ __('leave.index.cancel') }}
                     </a>
                 </div>
 
@@ -865,43 +862,43 @@
                     <div class="{{ $sidebarCardClass }}">
                         <div class="card-header app-card-header-bordered d-flex align-items-center justify-content-between">
                             <h6 class="mb-0 fw-bold text-heading">
-                                <i class="icon-base ti tabler-clipboard-check me-2 text-primary"></i>Application Summary
+                                <i class="icon-base ti tabler-clipboard-check me-2 text-primary"></i>{{ __('leave.create.summary') }}
                             </h6>
-                            <span class="badge bg-label-warning rounded-pill">Draft</span>
+                            <span class="badge bg-label-warning rounded-pill">{{ __('leave.create.draft') }}</span>
                         </div>
                         <div class="card-body pt-3">
                             <div class="leave-summary-row">
-                                <span class="text-muted">Applicant</span>
+                                <span class="text-muted">{{ __('leave.create.applicant') }}</span>
                                 <span class="fw-semibold text-end text-heading" id="summaryApplicant">
                                     @if($isStudentPortal)
                                         {{ $studentProfile->full_name }}
                                     @elseif($isStaff)
                                         {{ $staffProfile?->full_name ?? $authUser?->name }}
                                     @else
-                                        Not selected
+                                        {{ __('leave.create.not_selected') }}
                                     @endif
                                 </span>
                             </div>
                             <div class="leave-summary-row">
-                                <span class="text-muted">Category</span>
+                                <span class="text-muted">{{ __('leave.create.category') }}</span>
                                 <span class="fw-semibold text-end" id="summaryLeaveType">
-                                    <span class="text-muted fw-normal">Not selected</span>
+                                    <span class="text-muted fw-normal">{{ __('leave.create.not_selected') }}</span>
                                 </span>
                             </div>
                             <div class="leave-summary-row">
-                                <span class="text-muted">Date Range</span>
+                                <span class="text-muted">{{ __('leave.create.date_range') }}</span>
                                 <span class="fw-semibold text-end text-heading" id="summaryDates">
-                                    <span class="text-muted fw-normal">Select dates</span>
+                                    <span class="text-muted fw-normal">{{ __('leave.create.select_dates') }}</span>
                                 </span>
                             </div>
                             <div class="leave-summary-row">
-                                <span class="text-muted">Total Duration</span>
+                                <span class="text-muted">{{ __('leave.create.total_duration') }}</span>
                                 <span class="fw-bold text-primary text-end" id="summaryDays">—</span>
                             </div>
                             <div class="leave-summary-row">
-                                <span class="text-muted">Attachment</span>
+                                <span class="text-muted">{{ __('leave.create.attachment') }}</span>
                                 <span class="text-end" id="summaryAttachment">
-                                    <span class="badge bg-label-secondary">Optional</span>
+                                    <span class="badge bg-label-secondary">{{ __('leave.create.optional') }}</span>
                                 </span>
                             </div>
                         </div>
@@ -911,7 +908,7 @@
                     <div class="{{ $sidebarCardClass }}">
                         <div class="card-header app-card-header-bordered">
                             <h6 class="mb-0 fw-bold text-heading">
-                                <i class="icon-base ti tabler-info-circle me-2 text-primary"></i>Leave Guidelines
+                                <i class="icon-base ti tabler-info-circle me-2 text-primary"></i>{{ __('leave.create.guidelines') }}
                             </h6>
                         </div>
                         <div class="card-body pt-3">
@@ -924,11 +921,11 @@
                                     </span>
                                     <small class="text-muted">
                                         @if($isStaff)
-                                            Staff leave applications are reviewed and approved by the School Administrator.
+                                            {{ __('leave.create.staff_guideline') }}
                                         @elseif($isAdmin)
-                                            Applications submitted here are recorded as Pending and can be approved immediately from the details page.
+                                            {{ __('leave.create.admin_guideline') }}
                                         @else
-                                            Student leave requests are reviewed by the Class Teacher or School Administrator.
+                                            {{ __('leave.create.student_guideline') }}
                                         @endif
                                     </small>
                                 </li>
@@ -939,7 +936,7 @@
                                         </span>
                                     </span>
                                     <small class="text-muted">
-                                        Leave types marked <strong>Doc req.</strong> (such as Medical Leave) require a supporting document (PDF/image, max 2 MB).
+                                        {{ __('leave.create.document_guideline') }}
                                     </small>
                                 </li>
                                 <li class="d-flex gap-2 mb-3">
@@ -949,7 +946,7 @@
                                         </span>
                                     </span>
                                     <small class="text-muted">
-                                        Pending applications can be cancelled anytime before they are approved or rejected.
+                                        {{ __('leave.create.cancel_guideline') }}
                                     </small>
                                 </li>
                                 <li class="d-flex gap-2">
@@ -959,7 +956,7 @@
                                         </span>
                                     </span>
                                     <small class="text-muted">
-                                        Accurate dates and clear reasons help speed up approval and attendance adjustments.
+                                        {{ __('leave.create.dates_guideline') }}
                                     </small>
                                 </li>
                             </ul>
@@ -980,6 +977,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const isAdmin = @json($isAdmin);
     const isParent = @json($isParent);
     const usedDaysByStudent = @json($usedDaysByStudent);
+    const leaveText = @json(__('leave.create'));
 
     const form = document.getElementById('leaveForm');
     const submitBtn = document.getElementById('submitBtn');
@@ -995,7 +993,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const $el = window.jQuery(this);
             $el.select2({
                 width: '100%',
-                placeholder: $el.data('placeholder') || 'Select...',
+                placeholder: $el.data('placeholder') || leaveText.select_option,
                 allowClear: true
             });
         });
@@ -1011,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isAdmin) {
             const t = getSelectedApplicantType();
             if (!t) {
-                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">Not selected</span>';
+                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">' + leaveText.not_selected + '</span>';
                 return;
             }
             const sel = document.getElementById(t === 'student' ? 'studentSelect' : 'staffSelect');
@@ -1019,14 +1017,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (opt && opt.value) {
                 summaryApplicant.textContent = opt.dataset.label || opt.textContent.trim();
             } else {
-                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">Select ' + t + '</span>';
+                const applicantLabel = t === 'student' ? leaveText.student : leaveText.staff_member;
+                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">' + leaveText.select_option_for_applicant.replace(':applicant', applicantLabel) + '</span>';
             }
         } else if (isParent) {
             const checkedChild = document.querySelector('.parent-child-radio:checked');
             if (checkedChild) {
-                summaryApplicant.textContent = checkedChild.dataset.label || 'Selected child';
+                summaryApplicant.textContent = checkedChild.dataset.label || leaveText.selected_child;
             } else {
-                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">Select child</span>';
+                summaryApplicant.innerHTML = '<span class="text-muted fw-normal">' + leaveText.select_child + '</span>';
             }
         }
     }
@@ -1067,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             if (availableCountBadge) {
-                availableCountBadge.textContent = visibleTypes + ' ' + (visibleTypes === 1 ? 'type' : 'types');
+                availableCountBadge.textContent = (visibleTypes === 1 ? leaveText.type_count_one : leaveText.type_count_other).replace(':count', visibleTypes);
             }
             updateSummaryApplicant();
         }
@@ -1101,7 +1100,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const used = parseInt(childUsage[radio.value] || '0', 10);
                 const left = Math.max(0, max - used);
                 radio.dataset.used = String(used);
-                badge.textContent = left + ' / ' + max + 'd left';
+                badge.textContent = leaveText.days_left_short.replace(':remaining', left).replace(':max', max);
             });
 
             const checkedType = document.querySelector('.leave-type-radio:checked');
@@ -1204,18 +1203,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (diff > 0) {
             daysCount.textContent = diff;
-            daysLabel.textContent = diff === 1 ? 'Day' : 'Days';
+            daysLabel.textContent = diff === 1 ? leaveText.day : leaveText.days;
             daysPreviewBox.classList.add('has-days');
 
             const fromFmt = f.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
             const toFmt = t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
             summaryDates.textContent = diff === 1 ? toFmt : (fromFmt + ' → ' + toFmt);
-            summaryDays.textContent = diff + (diff === 1 ? ' Day' : ' Days');
+            summaryDays.textContent = leaveText.days_count.replace(':count', diff);
         } else {
             daysCount.textContent = '—';
-            daysLabel.textContent = 'Days';
+            daysLabel.textContent = leaveText.days;
             daysPreviewBox.classList.remove('has-days');
-            summaryDates.innerHTML = '<span class="text-muted fw-normal">Select dates</span>';
+            summaryDates.innerHTML = '<span class="text-muted fw-normal">' + leaveText.select_dates + '</span>';
             summaryDays.textContent = '—';
         }
 
@@ -1236,12 +1235,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!isAdmin && diff > remaining) {
             durationWarningText.textContent =
-                'This request (' + diff + ' days) exceeds your remaining ' +
-                checkedType.dataset.name + ' balance (' + remaining + ' of ' + maxDays + ' days left this year).';
+                leaveText.quota_warning_remaining
+                    .replace(':count', diff)
+                    .replace(':type', checkedType.dataset.name)
+                    .replace(':remaining', remaining)
+                    .replace(':max', maxDays);
             durationWarningBox.classList.remove('d-none');
         } else if (diff > maxDays) {
             durationWarningText.textContent =
-                'Requested duration (' + diff + ' days) exceeds the annual limit (' + maxDays + ' days/year) for this category.';
+                leaveText.quota_warning_limit.replace(':count', diff).replace(':max', maxDays);
             durationWarningBox.classList.remove('d-none');
         } else {
             durationWarningBox.classList.add('d-none');
@@ -1263,11 +1265,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const hasFile = !!(fileInput && fileInput.files && fileInput.files.length > 0);
 
         if (hasFile) {
-            summaryAttachment.innerHTML = '<span class="badge bg-label-success"><i class="icon-base ti tabler-check me-1"></i>Attached</span>';
+            summaryAttachment.innerHTML = '<span class="badge bg-label-success"><i class="icon-base ti tabler-check me-1"></i>' + leaveText.attached + '</span>';
         } else if (requiresDoc) {
-            summaryAttachment.innerHTML = '<span class="badge bg-label-warning">Required</span>';
+            summaryAttachment.innerHTML = '<span class="badge bg-label-warning">' + leaveText.required + '</span>';
         } else {
-            summaryAttachment.innerHTML = '<span class="badge bg-label-secondary">Optional</span>';
+            summaryAttachment.innerHTML = '<span class="badge bg-label-secondary">' + leaveText.optional + '</span>';
         }
     }
 
@@ -1276,7 +1278,7 @@ document.addEventListener('DOMContentLoaded', function () {
             docRequiredBadge.classList.add('d-none');
             docOptionalBadge.classList.remove('d-none');
             leaveTypeAlert.classList.add('d-none');
-            summaryLeaveType.innerHTML = '<span class="text-muted fw-normal">Not selected</span>';
+            summaryLeaveType.innerHTML = '<span class="text-muted fw-normal">' + leaveText.not_selected + '</span>';
             docClientError.classList.add('d-none');
             updateAttachmentSummary();
             checkQuotaWarning();
@@ -1295,12 +1297,12 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('dropZone')?.classList.remove('has-error');
         }
 
-        let msg = radio.dataset.name + ': Maximum ' + maxDays + ' days/year';
+        let msg = radio.dataset.name + ': ' + leaveText.max_days_year.replace(':count', maxDays);
         if (!isAdmin) {
-            msg += ' (' + remaining + ' days remaining this year)';
+            msg += ' (' + leaveText.days_remaining.replace(':count', remaining) + ')';
         }
         if (requiresDoc) {
-            msg += ' · Supporting document required.';
+            msg += ' · ' + leaveText.document_required_sentence;
         }
         leaveTypeAlertText.textContent = msg;
         leaveTypeAlert.classList.remove('d-none');
@@ -1425,9 +1427,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!allowedExt.includes(ext)) {
             Swal.fire({
                 icon: 'error',
-                title: 'Unsupported file format',
-                text: 'Please upload a PDF, JPG, JPEG, or PNG file.',
-                confirmButtonText: 'OK',
+                title: leaveText.unsupported_file,
+                text: leaveText.supported_file_types,
+                confirmButtonText: leaveText.ok,
                 customClass: { confirmButton: 'btn btn-primary' },
                 buttonsStyling: false
             });
@@ -1437,9 +1439,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (file.size > 2 * 1024 * 1024) {
             Swal.fire({
                 icon: 'error',
-                title: 'File too large',
-                text: 'Maximum allowed file size is 2 MB.',
-                confirmButtonText: 'OK',
+                title: leaveText.file_too_large,
+                text: leaveText.file_size_limit,
+                confirmButtonText: leaveText.ok,
                 customClass: { confirmButton: 'btn btn-primary' },
                 buttonsStyling: false
             });
@@ -1487,41 +1489,41 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isAdmin) {
             const type = getSelectedApplicantType();
             if (!type) {
-                errorMsg = 'Please select whether the leave is for a student or staff member.';
+                errorMsg = leaveText.select_applicant_type_error;
                 focusTarget = document.getElementById('applicantTypeStudent');
             } else {
                 const sel = document.getElementById(type === 'student' ? 'studentSelect' : 'staffSelect');
                 if (!sel || !sel.value) {
-                    errorMsg = 'Please select the ' + type + ' applying for leave.';
+                    errorMsg = leaveText.select_applicant_error.replace(':applicant', type === 'student' ? leaveText.student : leaveText.staff_member);
                     focusTarget = sel;
                 }
             }
         } else if (isParent) {
             const checkedChild = document.querySelector('.parent-child-radio:checked');
             if (!checkedChild) {
-                errorMsg = 'Please select a child for this leave application.';
+                errorMsg = leaveText.select_child_error;
                 focusTarget = document.getElementById('parentChildCards');
             }
         }
 
         const checkedType = document.querySelector('.leave-type-radio:checked');
         if (!errorMsg && !checkedType) {
-            errorMsg = 'Please choose a leave category.';
+            errorMsg = leaveText.select_category_error;
             focusTarget = document.getElementById('leaveTypeCards');
         }
 
         if (!errorMsg && (!fpFrom.selectedDates[0] || !fpTo.selectedDates[0])) {
-            errorMsg = 'Please select both From Date and To Date.';
+            errorMsg = leaveText.select_both_dates_error;
             focusTarget = document.getElementById('fromDate');
         }
 
         if (!errorMsg && (!reasonField || !reasonField.value.trim())) {
-            errorMsg = 'Please enter a reason for this leave request.';
+            errorMsg = leaveText.enter_reason_error;
             focusTarget = reasonField;
         }
 
         if (!errorMsg && checkedType?.dataset.requiresDoc === '1' && (!fileInput.files || fileInput.files.length === 0)) {
-            errorMsg = 'This leave category requires a supporting document (PDF or image).';
+            errorMsg = leaveText.document_required_error;
             docClientError.textContent = errorMsg;
             docClientError.classList.remove('d-none');
             dropZone.classList.add('has-error');
@@ -1533,9 +1535,9 @@ document.addEventListener('DOMContentLoaded', function () {
             focusTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             Swal.fire({
                 icon: 'warning',
-                title: 'Missing Information',
+                title: leaveText.missing_information,
                 text: errorMsg,
-                confirmButtonText: 'OK',
+                confirmButtonText: leaveText.ok,
                 customClass: { confirmButton: 'btn btn-primary' },
                 buttonsStyling: false
             });
@@ -1545,7 +1547,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Apply loading spinner only after validation passes
         if (submitBtn && !submitBtn.disabled) {
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting…';
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + leaveText.submitting;
         }
     });
 });

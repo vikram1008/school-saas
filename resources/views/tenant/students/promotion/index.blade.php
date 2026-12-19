@@ -1,6 +1,6 @@
 @extends('layouts.tenant')
 
-@section('title', 'Student Promotion')
+@section('title', __('student.promotion.page_title'))
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
@@ -14,15 +14,15 @@
                 <div>
                     <span style="display:inline-flex; align-items:center; gap:.4rem; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); color:#fff; font-size:.72rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:.25rem .85rem; border-radius:50rem; margin-bottom:.75rem;">
                         <i class="ti tabler-arrow-up-right" style="font-size:.85rem;"></i>
-                        Session Transition
+                        {{ __('student.promotion.session_transition') }}
                     </span>
-                    <h4 class="mb-1" style="color:#fff; font-weight:700;">Student Promotion & Class Transfer / कक्षा प्रोन्नति</h4>
-                    <p class="mb-0" style="color:rgba(255,255,255,.85);">Promote students to the next academic session or new class standard in bulk.</p>
+                    <h4 class="mb-1" style="color:#fff; font-weight:700;">{{ __('student.promotion.title') }}</h4>
+                    <p class="mb-0" style="color:rgba(255,255,255,.85);">{{ __('student.promotion.description') }}</p>
                 </div>
                 <a href="{{ route('tenant.students.index') }}"
                    class="btn fw-semibold px-3"
                    style="background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: .75rem;">
-                    <i class="ti tabler-arrow-left me-1"></i> Student List
+                    <i class="ti tabler-arrow-left me-1"></i> {{ __('student.promotion.student_list') }}
                 </a>
             </div>
         </div>
@@ -49,24 +49,24 @@
     {{-- Step 1: Filter Source Students --}}
     <div class="card mb-4">
         <div class="card-header border-bottom">
-            <h5 class="card-title mb-0">Step 1: Select Current Class & Session</h5>
+            <h5 class="card-title mb-0">{{ __('student.promotion.step_source') }}</h5>
         </div>
         <div class="card-body pt-3">
             <form method="GET" action="{{ route('tenant.students.promotion') }}" class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label small fw-medium">Source Academic Year <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-medium">{{ __('student.promotion.source_year') }} <span class="text-danger">*</span></label>
                     <select name="from_year_id" class="form-select form-select-sm" required>
                         @foreach($academicYears as $year)
                             <option value="{{ $year->id }}" {{ $fromYearId == $year->id ? 'selected' : '' }}>
-                                {{ $year->name }} {{ $year->is_active ? '(Active)' : '' }}
+                                {{ $year->name }} {{ $year->is_active ? __('student.promotion.active') : '' }}
                             </option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small fw-medium">Source Class <span class="text-danger">*</span></label>
+                    <label class="form-label small fw-medium">{{ __('student.promotion.source_class') }} <span class="text-danger">*</span></label>
                     <select name="from_class_id" id="from_class_id" class="form-select form-select-sm" required>
-                        <option value="">-- Select Class --</option>
+                        <option value="">{{ __('student.promotion.select_class') }}</option>
                         @foreach($classes as $cls)
                             <option value="{{ $cls->id }}" {{ $fromClassId == $cls->id ? 'selected' : '' }}>
                                 {{ $cls->name }}
@@ -75,9 +75,9 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small fw-medium">Source Section</label>
+                    <label class="form-label small fw-medium">{{ __('student.promotion.source_section') }}</label>
                     <select name="from_section_id" id="from_section_id" class="form-select form-select-sm">
-                        <option value="">All Sections</option>
+                        <option value="">{{ __('student.promotion.all_sections') }}</option>
                         @if($fromClassId)
                             @php $selectedClass = $classes->firstWhere('id', $fromClassId); @endphp
                             @if($selectedClass)
@@ -92,7 +92,7 @@
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-sm btn-primary w-100">
-                        <i class="ti tabler-search me-1"></i> Find Students
+                        <i class="ti tabler-search me-1"></i> {{ __('student.promotion.find_students') }}
                     </button>
                 </div>
             </form>
@@ -107,8 +107,8 @@
                     <x-empty-state
                         icon="user-search"
                         color="secondary"
-                        title="No Active Students Found"
-                        description="There are no active students matching the selected class and academic year."
+                        :title="__('student.promotion.empty_title')"
+                        :description="__('student.promotion.empty_description')"
                     />
                 </div>
             </div>
@@ -119,36 +119,36 @@
 
                 <div class="card mb-4 border-primary">
                     <div class="card-header bg-label-primary">
-                        <h5 class="card-title mb-0 text-primary">Step 2: Target Promotion Settings</h5>
+                        <h5 class="card-title mb-0 text-primary">{{ __('student.promotion.step_target') }}</h5>
                     </div>
                     <div class="card-body pt-3">
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label small fw-medium">Promote to Academic Year <span class="text-danger">*</span></label>
+                                <label class="form-label small fw-medium">{{ __('student.promotion.target_year') }} <span class="text-danger">*</span></label>
                                 <select name="to_year_id" class="form-select form-select-sm" required>
-                                    <option value="">-- Select Next Session --</option>
+                                    <option value="">{{ __('student.promotion.select_session') }}</option>
                                     @foreach($academicYears as $year)
                                         @if($year->id != $fromYearId)
                                             <option value="{{ $year->id }}">
-                                                {{ $year->name }} {{ $year->is_active ? '(Active)' : '' }}
+                                                {{ $year->name }} {{ $year->is_active ? __('student.promotion.active') : '' }}
                                             </option>
                                         @endif
                                     @endforeach
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-medium">Default Target Class</label>
+                                <label class="form-label small fw-medium">{{ __('student.promotion.target_class') }}</label>
                                 <select name="target_class_id" id="global_target_class" class="form-select form-select-sm">
-                                    <option value="">-- Keep Same Class --</option>
+                                    <option value="">{{ __('student.promotion.keep_same_class') }}</option>
                                     @foreach($classes as $cls)
                                         <option value="{{ $cls->id }}">{{ $cls->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-medium">Default Target Section</label>
+                                <label class="form-label small fw-medium">{{ __('student.promotion.target_section') }}</label>
                                 <select name="target_section_id" id="global_target_section" class="form-select form-select-sm">
-                                    <option value="">-- None / Keep Unassigned --</option>
+                                    <option value="">{{ __('student.promotion.keep_unassigned') }}</option>
                                 </select>
                             </div>
                         </div>
@@ -158,10 +158,10 @@
                 {{-- Student List Table --}}
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">Step 3: Select Students to Promote ({{ $students->count() }} found)</h5>
+                        <h5 class="card-title mb-0">{{ __('student.promotion.step_students', ['count' => $students->count()]) }}</h5>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-xs btn-outline-secondary" id="btnSelectAll">Select All</button>
-                            <button type="button" class="btn btn-xs btn-outline-secondary" id="btnDeselectAll">Deselect All</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" id="btnSelectAll">{{ __('student.promotion.select_all') }}</button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" id="btnDeselectAll">{{ __('student.promotion.deselect_all') }}</button>
                         </div>
                     </div>
                     <div class="table-responsive text-nowrap">
@@ -171,11 +171,11 @@
                                     <th style="width: 40px;">
                                         <input type="checkbox" class="form-check-input" id="checkAll">
                                     </th>
-                                    <th>Adm No</th>
-                                    <th>Student Name</th>
-                                    <th>Current Section</th>
-                                    <th>Promotion Action</th>
-                                    <th>Target Class Override</th>
+                                    <th>{{ __('student.promotion.admission_no') }}</th>
+                                    <th>{{ __('student.promotion.student_name') }}</th>
+                                    <th>{{ __('student.promotion.current_section') }}</th>
+                                    <th>{{ __('student.promotion.promotion_action') }}</th>
+                                    <th>{{ __('student.promotion.target_override') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -191,25 +191,22 @@
                                         </td>
                                         <td class="fw-medium">{{ $stu->admission_number }}</td>
                                         <td>
-                                            <strong class="d-block">{{ $stu->first_name }} {{ $stu->last_name }}</strong>
-                                            @if($stu->first_name_hi)
-                                                <small class="text-muted">{{ $stu->first_name_hi }} {{ $stu->last_name_hi }}</small>
-                                            @endif
+                                            <strong class="d-block">{{ $stu->localized_full_name }}</strong>
                                         </td>
                                         <td>
-                                            <span class="badge bg-label-info">{{ $stu->section?->name ?? 'None' }}</span>
+                                            <span class="badge bg-label-info">{{ $stu->section?->name ?? __('student.promotion.none') }}</span>
                                         </td>
                                         <td>
                                             <select name="students[{{ $index }}][action]" class="form-select form-select-sm action-select">
-                                                <option value="promote" selected>Promote to Next Class</option>
-                                                <option value="repeat">Repeat in Same Class</option>
-                                                <option value="graduate">Graduate (Completed School)</option>
-                                                <option value="leave">Transfer / TC Issued</option>
+                                                <option value="promote" selected>{{ __('student.promotion.promote_next') }}</option>
+                                                <option value="repeat">{{ __('student.promotion.repeat_class') }}</option>
+                                                <option value="graduate">{{ __('student.promotion.graduate') }}</option>
+                                                <option value="leave">{{ __('student.promotion.transfer_tc') }}</option>
                                             </select>
                                         </td>
                                         <td>
                                             <select name="students[{{ $index }}][target_class_id]" class="form-select form-select-sm row-target-class">
-                                                <option value="">(Use default target class)</option>
+                                                <option value="">{{ __('student.promotion.use_default_class') }}</option>
                                                 @foreach($classes as $cls)
                                                     <option value="{{ $cls->id }}">{{ $cls->name }}</option>
                                                 @endforeach
@@ -221,9 +218,9 @@
                         </table>
                     </div>
                     <div class="card-footer d-flex justify-content-between align-items-center">
-                        <span class="text-muted small" id="selectedCountText">All students selected.</span>
-                        <button type="submit" class="btn btn-primary" onclick="return confirm('Are you sure you want to process promotion for the selected students? This will update their class and academic session.')">
-                            <i class="ti tabler-arrow-ramp-right me-1"></i> Execute Promotion
+                        <span class="text-muted small" id="selectedCountText">{{ __('student.promotion.all_selected') }}</span>
+                        <button type="submit" class="btn btn-primary" onclick="return confirm(@js(__('student.promotion.confirm_promotion')))">
+                            <i class="ti tabler-arrow-ramp-right me-1"></i> {{ __('student.promotion.execute') }}
                         </button>
                     </div>
                 </div>
@@ -245,7 +242,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateCount() {
         const count = Array.from(checkboxes).filter(cb => cb.checked).length;
         if (selectedCountText) {
-            selectedCountText.innerText = `${count} of ${checkboxes.length} students selected for promotion.`;
+            selectedCountText.innerText = @js(__('student.promotion.selected_count', ['count' => ':count', 'total' => ':total']))
+                .replace(':count', count)
+                .replace(':total', checkboxes.length);
         }
     }
 
@@ -283,7 +282,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (globalTargetClass && globalTargetSection) {
         globalTargetClass.addEventListener('change', async function() {
             const classId = this.value;
-            globalTargetSection.innerHTML = '<option value="">-- None / Keep Unassigned --</option>';
+            globalTargetSection.innerHTML = `<option value="">${@js(__('student.promotion.keep_unassigned'))}</option>`;
             if (!classId) return;
 
             try {

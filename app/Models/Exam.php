@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLocalizedAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Exam extends Model
 {
-    use SoftDeletes;
+    use HasLocalizedAttributes, SoftDeletes;
 
     protected $connection = 'tenant';
 
@@ -43,12 +44,12 @@ class Exam extends Model
     public static function typeLabels(): array
     {
         return [
-            'unit_test' => 'Unit Test / इकाई परीक्षा',
-            'half_yearly' => 'Half Yearly / अर्द्धवार्षिक',
-            'annual' => 'Annual / वार्षिक',
-            'quarterly' => 'Quarterly / त्रैमासिक',
-            'pre_board' => 'Pre Board / प्री बोर्ड',
-            'other' => 'Other / अन्य',
+            'unit_test' => __('student.exam_types.unit_test'),
+            'half_yearly' => __('student.exam_types.half_yearly'),
+            'annual' => __('student.exam_types.annual'),
+            'quarterly' => __('student.exam_types.quarterly'),
+            'pre_board' => __('student.exam_types.pre_board'),
+            'other' => __('student.exam_types.other'),
         ];
     }
 
